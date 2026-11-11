@@ -94,7 +94,7 @@
 								<span class="text-[12.5px] font-semibold text-base-content">
 									{weekdayLabel(session.weekday)}
 									{formatSessionRange(session)}
-									<span class="font-normal text-outline">
+									<span class="font-normal whitespace-nowrap text-outline">
 										· {m.contracts_hours_short({ hours: minutesToHours(sessionMinutes(session)) })}
 									</span>
 								</span>

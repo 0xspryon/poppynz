@@ -165,7 +165,7 @@
 		<span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-success-content">
 			<i class="las la-user-shield text-2xl text-success" aria-hidden="true"></i>
 		</span>
-		<div class="min-w-0 flex-1">
+		<div class="min-w-40 flex-1">
 			<div class="flex flex-wrap items-center gap-2.5">
 				<span class="font-display text-lg font-bold text-base-content">{verifiedLabel}</span>
 				<StatusChip status="approved" />
@@ -191,7 +191,7 @@
 		<span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-info-content">
 			<i class="las la-hourglass-half text-2xl text-info" aria-hidden="true"></i>
 		</span>
-		<div class="min-w-0 flex-1">
+		<div class="min-w-40 flex-1">
 			<div class="flex flex-wrap items-center gap-2.5">
 				<span class="font-display text-lg font-bold text-base-content"
 					>{m.approval_under_review()}</span
@@ -209,7 +209,7 @@
 			<span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-error-content">
 				<i class="las la-user-slash text-2xl text-error" aria-hidden="true"></i>
 			</span>
-			<div class="min-w-0 flex-1">
+			<div class="min-w-40 flex-1">
 				<div class="flex flex-wrap items-center gap-2.5">
 					<span class="font-display text-lg font-bold text-base-content">
 						{m.approval_revoked_heading()}
@@ -243,7 +243,7 @@
 			<span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-error-content">
 				<i class="las la-exclamation-circle text-2xl text-error" aria-hidden="true"></i>
 			</span>
-			<div class="min-w-0 flex-1">
+			<div class="min-w-40 flex-1">
 				<div class="flex flex-wrap items-center gap-2.5">
 					<span class="font-display text-lg font-bold text-base-content">
 						{m.approval_rejected_heading()}
@@ -279,7 +279,7 @@
 		<span class="flex size-13 shrink-0 items-center justify-center rounded-full bg-base-300">
 			<i class="las la-user-shield text-2xl text-outline" aria-hidden="true"></i>
 		</span>
-		<div class="min-w-0 flex-1">
+		<div class="min-w-40 flex-1">
 			<span class="font-display text-lg font-bold text-base-content"
 				>{m.approval_not_submitted_heading()}</span
 			>

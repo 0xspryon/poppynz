@@ -40,7 +40,7 @@
 						data-testid="unpaid-extra-session"
 					>
 						<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-							<span class="min-w-0 flex-1 font-medium text-base-content">
+							<span class="min-w-40 flex-1 font-medium text-base-content">
 								{item.serviceName} · {formatDateWithWeekday(item.date)} · {formatSessionRange({
 									weekday: 0,
 									startMinutes: item.startMinutes,

@@ -117,7 +117,7 @@
 				class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-card-border bg-base-100 px-4 py-3"
 				data-testid="card-dispute"
 			>
-				<div class="min-w-0 flex-1">
+				<div class="min-w-40 flex-1">
 					<p class="font-semibold text-base-content">
 						{formatMoney(item.amountCents)}
 						<span class="font-normal text-base-content-muted">

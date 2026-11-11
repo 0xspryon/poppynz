@@ -183,7 +183,57 @@
 		{#if billing.payments.length === 0}
 			<p class="text-sm text-base-content-muted">{m.family_billing_no_payments()}</p>
 		{:else}
-			<div class="overflow-x-auto rounded-xl border border-card-border bg-base-100">
+			<!-- Phones: one card per payment; the table needs more width than a phone has. -->
+			<ul
+				class="divide-y divide-card-border rounded-xl border border-card-border bg-base-100 sm:hidden"
+				data-testid="payments-cards"
+			>
+				{#each billing.payments as row (row.id)}
+					<li class="px-4 py-3.5">
+						<div class="flex items-start justify-between gap-3">
+							<div class="min-w-0 text-sm font-medium text-base-content">{row.description}</div>
+							<div class="shrink-0 text-sm font-semibold text-base-content tabular-nums">
+								{money(row.totalCents, row.currency)}
+							</div>
+						</div>
+						{#if row.taxLines.length > 0}
+							<div class="mt-0.5 text-xs text-base-content-muted">
+								{m.family_billing_taxes_included({
+									taxes: row.taxLines
+										.map(
+											(line) =>
+												`${localizeTaxLabel(line.label)} ${money(line.taxCents, row.currency)}`
+										)
+										.join(' · ')
+								})}
+							</div>
+						{/if}
+						<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+							<span class="text-base-content-muted">{formatDate(row.createdAt)}</span>
+							<StatusChip status={chip[row.status].status} label={chip[row.status].label} />
+							{#if row.receiptUrl}
+								<a
+									class="link ml-auto text-sm"
+									href={row.receiptUrl}
+									target="_blank"
+									rel="external noopener noreferrer"
+								>
+									{m.family_billing_receipt()}
+								</a>
+							{/if}
+						</div>
+						{#if row.refunds && row.refunds.length > 0}
+							<div class="mt-2">
+								<PaymentRefunds refunds={row.refunds} />
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			<div
+				class="hidden overflow-x-auto rounded-xl border border-card-border bg-base-100 sm:block"
+				data-testid="payments-table"
+			>
 				<table class="table">
 					<thead>
 						<tr>

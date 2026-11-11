@@ -176,7 +176,7 @@
 		</div>
 	{:else}
 		<header class="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-			<div class="min-w-0 flex-1">
+			<div class="min-w-40 flex-1">
 				<h1 class="font-display text-xl font-bold text-base-content lg:text-2xl">
 					{m.contracts_cycle_heading({ number: cycle.index + 1 })}
 				</h1>
@@ -195,7 +195,7 @@
 				class="flex flex-wrap items-center gap-3 rounded-lg border border-error/30 bg-error-content px-4 py-3"
 			>
 				<i class="las la-exclamation-circle shrink-0 text-error" aria-hidden="true"></i>
-				<p class="min-w-0 flex-1 text-[12.5px] leading-relaxed text-error">
+				<p class="min-w-40 flex-1 text-[12.5px] leading-relaxed text-error">
 					{m.contracts_cycle_retry_body()}
 				</p>
 				<button

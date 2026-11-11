@@ -146,7 +146,7 @@
 </script>
 
 <section
-	class="rounded-xl border border-card-border bg-base-100 px-5 py-4"
+	class="@container rounded-xl border border-card-border bg-base-100 px-5 py-4"
 	data-testid="contract-billing"
 >
 	<h3 class="mb-2 text-[11px] font-semibold tracking-[0.08em] text-outline uppercase">
@@ -202,7 +202,10 @@
 			{#each shown as cycle (cycle.id)}
 				{@const chip = cycleChip(cycle)}
 				<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[13px]">
-					<span class="min-w-0 flex-1 font-medium text-base-content">
+					<!-- In a narrow panel (phones, the desktop side column) the dates
+						 take their own line and the amount, status and Details sit
+						 beneath it; side by side once the panel is wide enough. -->
+					<span class="min-w-0 basis-full font-medium text-base-content @sm:basis-0 @sm:flex-1">
 						{formatDateWithWeekday(cycle.startsOn)}{cycle.endsOn !== cycle.startsOn
 							? ` – ${formatDateWithWeekday(cycle.endsOn)}`
 							: ''}
@@ -237,7 +240,7 @@
 					<StatusChip status={chip.status} label={chip.label} />
 					{#if cycleHref}
 						<a
-							class="text-[12px] font-semibold text-secondary hover:underline"
+							class="ml-auto text-[12px] font-semibold text-secondary hover:underline @sm:ml-0"
 							href={cycleHref(cycle.id)}
 							aria-label={m.contracts_cycle_details_aria({
 								dates: `${formatDateWithWeekday(cycle.startsOn)} – ${formatDateWithWeekday(cycle.endsOn)}`

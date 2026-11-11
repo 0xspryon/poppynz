@@ -271,7 +271,7 @@
 					{#if initials}{initials}{:else}<i class="las la-user text-3xl"></i>{/if}
 				</span>
 			{/if}
-			<div class="min-w-0 flex-1">
+			<div class="min-w-40 flex-1">
 				<h2 class="text-base font-bold text-base-content">{m.profile_photo_heading()}</h2>
 				<p class="mt-0.5 text-xs text-base-content-muted">
 					{photoRequired && !profile?.image ? requiredPhotoHint : photoHint}

@@ -67,7 +67,7 @@
 					data-testid="helper-transfer"
 				>
 					<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-						<div class="min-w-0 flex-1">
+						<div class="min-w-40 flex-1">
 							<p class="font-semibold text-base-content">
 								{transfer.familyName ?? m.transfers_family_unknown()}
 								{#if transfer.sequence > 1}

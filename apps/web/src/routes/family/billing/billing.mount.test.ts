@@ -77,9 +77,14 @@ describe('family billing page', () => {
 		const app = mount(BillingPage, { target: document.body });
 		await settle();
 		const text = document.body.textContent?.replace(/\s+/g, ' ') ?? '';
-		const receipts = [...document.querySelectorAll('a')].filter((a) =>
-			a.textContent?.includes('Receipt')
+		// The desktop table and the phone cards show the same payments.
+		const receipts = [...document.querySelectorAll('[data-testid="payments-table"] a')].filter(
+			(a) => a.textContent?.includes('Receipt')
 		);
+		const cardReceipts = [...document.querySelectorAll('[data-testid="payments-cards"] a')].filter(
+			(a) => a.textContent?.includes('Receipt')
+		);
+		const cards = document.querySelectorAll('[data-testid="payments-cards"] > li').length;
 		const replace = button('Replace card');
 		unmount(app);
 
@@ -92,6 +97,10 @@ describe('family billing page', () => {
 		expect(text).toContain('Incl. HST (ON) 13% $9.75');
 		expect(receipts).toHaveLength(1);
 		expect(receipts[0]?.getAttribute('href')).toBe('https://pay.stripe.com/receipts/r1');
+		expect(cardReceipts.map((a) => a.getAttribute('href'))).toEqual([
+			'https://pay.stripe.com/receipts/r1'
+		]);
+		expect(cards).toBe(2);
 	});
 
 	it('offers Add a card when there is none', async () => {
@@ -262,12 +271,17 @@ describe('family billing page', () => {
 		);
 		const app = mount(BillingPage, { target: document.body });
 		await settle();
-		const rows = [...document.querySelectorAll('[data-testid="payment-refund"]')].map(
-			(row) => row.textContent?.replace(/\s+/g, ' ') ?? ''
-		);
-		const receipts = [...document.querySelectorAll('[data-testid="payment-refund"] a')].map((a) =>
-			a.getAttribute('href')
-		);
+		const rows = [
+			...document.querySelectorAll('[data-testid="payments-table"] [data-testid="payment-refund"]')
+		].map((row) => row.textContent?.replace(/\s+/g, ' ') ?? '');
+		const receipts = [
+			...document.querySelectorAll(
+				'[data-testid="payments-table"] [data-testid="payment-refund"] a'
+			)
+		].map((a) => a.getAttribute('href'));
+		const cardRefunds = document.querySelectorAll(
+			'[data-testid="payments-cards"] [data-testid="payment-refund"]'
+		).length;
 		unmount(app);
 
 		expect(rows).toHaveLength(2);
@@ -277,5 +291,6 @@ describe('family billing page', () => {
 		expect(rows[1]).toContain('Failed');
 		expect(rows[1]).toContain('Our team will contact you.');
 		expect(receipts).toEqual(['/family/billing/refunds/refund-1']);
+		expect(cardRefunds).toBe(2);
 	});
 });

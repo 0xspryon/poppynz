@@ -217,7 +217,7 @@
 				data-testid="payout-queue-item"
 			>
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<div class="min-w-0 flex-1">
+					<div class="min-w-40 flex-1">
 						<p class="font-semibold text-base-content">
 							{item.helperName}
 							<span class="text-[12px] font-normal text-outline">
@@ -247,7 +247,7 @@
 						{#each item.manualPayouts as payout (payout.id)}
 							{@const pchip = payoutChip(payout.status)}
 							<li class="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-payout">
-								<span class="min-w-0 flex-1 text-base-content">
+								<span class="min-w-40 flex-1 text-base-content">
 									{m.admin_money_payout_line({
 										method: methodLabel(payout.method),
 										reference: payout.reference,

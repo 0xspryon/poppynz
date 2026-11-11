@@ -881,7 +881,7 @@
 						data-testid="contract-replaces"
 					>
 						<i class="las la-user-friends shrink-0 text-neutral" aria-hidden="true"></i>
-						<p class="min-w-0 flex-1 text-[12.5px] leading-relaxed text-neutral">
+						<p class="min-w-40 flex-1 text-[12.5px] leading-relaxed text-neutral">
 							{m.replacement_detail_note({ count: contract.replaces.sessionCount })}
 						</p>
 						<a
@@ -1004,22 +1004,24 @@
 
 				{#if contract.viewerSide === 'family' && contract.acceptedVersion && (contract.status === 'active' || contract.status === 'ending' || contract.status === 'ended')}
 					<!-- UAT round 2 #7b -->
-					<div
-						class="flex flex-col gap-3 rounded-xl border border-card-border bg-base-100 px-5 py-4 sm:flex-row sm:items-center sm:gap-4"
-					>
-						<p class="min-w-0 flex-1 text-[12px] leading-relaxed text-base-content-muted">
-							{m.contracts_renew_hint()}
-						</p>
-						<button
-							type="button"
-							class="btn shrink-0 gap-1.5 btn-outline btn-sm btn-secondary"
-							disabled={busy}
-							onclick={() => void handleRenew()}
-							data-testid="renew-contract"
-						>
-							<i class="las la-copy" aria-hidden="true"></i>
-							{m.contracts_renew_button()}
-						</button>
+					<!-- Stacks by its own width, not the screen's: on desktop it sits in
+						 the narrow side column. -->
+					<div class="@container rounded-xl border border-card-border bg-base-100 px-5 py-4">
+						<div class="flex flex-col gap-3 @md:flex-row @md:items-center @md:gap-4">
+							<p class="min-w-0 flex-1 text-[12px] leading-relaxed text-base-content-muted">
+								{m.contracts_renew_hint()}
+							</p>
+							<button
+								type="button"
+								class="btn shrink-0 gap-1.5 btn-outline btn-sm btn-secondary"
+								disabled={busy}
+								onclick={() => void handleRenew()}
+								data-testid="renew-contract"
+							>
+								<i class="las la-copy" aria-hidden="true"></i>
+								{m.contracts_renew_button()}
+							</button>
+						</div>
 					</div>
 				{/if}
 			</div>

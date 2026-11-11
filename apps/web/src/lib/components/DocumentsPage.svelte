@@ -84,7 +84,8 @@
 
 	const requiredDocs = $derived(documents?.filter((doc) => !doc.isOptional) ?? []);
 	const allRequiredIn = $derived(
-		requiredDocs.length > 0 && requiredDocs.every((doc) => doc.status !== 'missing' && doc.status !== 'expired')
+		requiredDocs.length > 0 &&
+			requiredDocs.every((doc) => doc.status !== 'missing' && doc.status !== 'expired')
 	);
 	// Invite the applicant onward the moment the last required document lands:
 	// nothing until then, nothing once they're approved or already in review.
@@ -128,7 +129,7 @@
 				>
 					<i class="las la-user-shield text-xl text-success" aria-hidden="true"></i>
 				</span>
-				<div class="min-w-0 flex-1">
+				<div class="min-w-40 flex-1">
 					<div class="font-display text-[15px] font-bold text-base-content">
 						{m.documents_all_required_in()}
 					</div>

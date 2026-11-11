@@ -7,9 +7,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { syncLocaleWithProfile } from '$lib/locale-sync';
-	import { fetchSession, getSession } from '$lib/api/profile';
+	import { fetchSession, getSession, type MockSession } from '$lib/api/profile';
 	import { getAccountantAccess, type AccountantAccess } from '$lib/api/accountant';
 	import BrandMark from '$lib/components/BrandMark.svelte';
+	import ImpersonationBanner from '$lib/components/ImpersonationBanner.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
 	import SidebarNav, { type SidebarItem } from '$lib/components/SidebarNav.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
@@ -23,11 +24,16 @@
 	let { children }: Props = $props();
 	let access = $state<AccountantAccess | null>(null);
 	let drawerOpen = $state(false);
+	/** Measured height of the impersonation bar, so the sticky sidebar can sit
+	 * just beneath it (the bar is sticky on desktop too). */
+	let bannerHeight = $state(0);
+	let session = $state<MockSession | null>(browser ? getSession() : null);
 
 	onMount(() => {
 		void (async () => {
-			const session = await fetchSession();
-			if (!session) {
+			const fresh = await fetchSession();
+			session = fresh;
+			if (!fresh) {
 				await goto(resolve('/auth/sign-in'));
 				return;
 			}
@@ -48,10 +54,12 @@
 		})();
 	});
 
-	const session = $derived(browser ? getSession() : null);
 	const email = $derived(session?.email ?? '');
 	const initial = $derived(email.charAt(0).toUpperCase());
 	const isAdmin = $derived(session?.role === 'admin');
+	// An admin driving the accountant's session (12d): the same pink bar and
+	// stop button as every other impersonated user.
+	const impersonated = $derived(session?.impersonatedBy != null);
 
 	const groupTax = m.nav_group_tax();
 	const groupBooks = m.nav_group_books();
@@ -153,11 +161,20 @@
 </script>
 
 {#if access}
-	<div class="flex min-h-screen bg-base-200">
+	{#if impersonated && session}
+		<div class="lg:sticky lg:top-0 lg:z-40" bind:clientHeight={bannerHeight}>
+			<ImpersonationBanner {session} />
+		</div>
+	{/if}
+	<div
+		class="flex min-h-screen bg-base-200"
+		style:--nav-top="{impersonated && session ? bannerHeight : 0}px"
+	>
 		<aside
-			class="sticky top-0 hidden h-dvh w-[250px] shrink-0 flex-col gap-1 bg-secondary p-5 lg:flex"
+			class="sticky top-(--nav-top) hidden h-[calc(100dvh-var(--nav-top))] w-[250px] shrink-0
+				flex-col gap-1 bg-secondary p-5 lg:flex"
 		>
-			<SidebarNav kicker={m.nav_role_accountant()} {items} {email} {roleLabel} />
+			<SidebarNav kicker={m.nav_role_accountant()} {items} {email} {roleLabel} {impersonated} />
 		</aside>
 
 		<div class="flex min-w-0 flex-1 flex-col">
@@ -198,6 +215,7 @@
 		{items}
 		{email}
 		{roleLabel}
+		{impersonated}
 	/>
 {/if}
 

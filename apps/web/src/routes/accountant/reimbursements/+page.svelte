@@ -207,7 +207,7 @@
 				{#each items as item (item.key)}
 					<tr class="hover" data-testid="reimbursement-row">
 						<td class="whitespace-nowrap">{formatDate(item.occurredAt)}</td>
-						<td>{reimbursementTypeLabel(item.type)}</td>
+						<td class="min-w-36">{reimbursementTypeLabel(item.type)}</td>
 						<td>
 							<StatusChip
 								status={reimbursementStatusTone(item.status)}

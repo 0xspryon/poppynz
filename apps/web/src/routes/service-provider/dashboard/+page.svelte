@@ -266,7 +266,7 @@
 			class="mt-6 flex flex-wrap items-center gap-4 rounded-lg border border-card-border
 				bg-base-300 px-6 py-5"
 		>
-			<div class="min-w-0 flex-1">
+			<div class="min-w-40 flex-1">
 				{#if approved}
 					<div class="font-display text-base font-bold text-base-content">
 						{m.provider_dashboard_approved_title()}

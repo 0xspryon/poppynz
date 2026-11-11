@@ -25,7 +25,7 @@
 			data-testid="payment-refund"
 		>
 			<i class="las la-undo-alt text-outline" aria-hidden="true"></i>
-			<span class="min-w-0 flex-1 text-base-content">
+			<span class="min-w-40 flex-1 text-base-content">
 				{refund.sessionDate
 					? m.refunds_billing_line({
 							date: formatDateWithWeekday(refund.sessionDate),

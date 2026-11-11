@@ -268,7 +268,7 @@
 					<span class="text-sm font-semibold text-base-content">{item.name}</span>
 					{#if item.isSafetyGate}
 						<span
-							class="badge badge-sm badge-primary ml-2 font-semibold"
+							class="badge badge-sm badge-primary ml-2 font-semibold whitespace-nowrap"
 							title={m.admin_doctypes_gate_title()}
 						>
 							{m.admin_doctypes_safety_gate()}

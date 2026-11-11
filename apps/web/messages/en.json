@@ -2939,6 +2939,7 @@
 	"shell_impersonation_banner_before": "You are impersonating",
 	"shell_impersonation_stop": "Stop impersonating",
 	"shell_impersonation_stop_failed": "Could not stop impersonating. Please try again.",
+	"shell_impersonation_lapsed": "Your impersonation of {email} ran out — you are back on your admin account.",
 	"shell_impersonation_stopped": "Stopped impersonating {email}.",
 	"shell_impersonation_stopping": "Stopping…",
 	"shell_impersonation_time_left": "{time} left",

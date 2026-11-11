@@ -444,7 +444,7 @@ export const sampleAgreementValues = (locale: TcLocale): TemplateValues => {
     'fees.commissionTaxes': [{ label: fr ? 'TPS' : 'GST', amount: money(78) }],
     'fees.helperWeeklyShare': money(8762),
     'billing.cycleDays': '3',
-    'billing.holdLeadHours': '48',
+    'billing.holdLeadHours': '24',
     'billing.retryHours': '12',
     'billing.extraSessionDelayMinutes': '60',
     'billing.extraSessionLookbackDays': '14',

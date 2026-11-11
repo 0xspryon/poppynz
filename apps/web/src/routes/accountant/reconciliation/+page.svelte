@@ -292,7 +292,7 @@
 								{formatDate(run.periodFrom)} – {formatDate(run.periodTo)}
 							</td>
 							<td>{runStatusLabel(run.status)}</td>
-							<td class="text-xs">
+							<td class="min-w-48 text-xs">
 								{m.books_recon_run_counts({
 									imported: String(run.importedCount),
 									matched: String(run.matchedCount),

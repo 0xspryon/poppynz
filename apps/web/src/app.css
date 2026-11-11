@@ -151,6 +151,12 @@
 	text-transform: uppercase;
 }
 
+/* DaisyUI's .label never wraps; a field's hint under it must, or a long one
+ * runs off a phone screen. */
+.fieldset p.label {
+	white-space: normal;
+}
+
 /* Design: "fetchable via Credibled" toggles use the Credibled orange as their
  * on-state (all other toggles stay sky). Mirrors DaisyUI's toggle-<color>. */
 .toggle-credibled:checked,

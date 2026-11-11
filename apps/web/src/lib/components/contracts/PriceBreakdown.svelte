@@ -49,55 +49,69 @@
 		<p class="text-[12.5px] leading-relaxed text-base-content-muted">{unavailableMessage}</p>
 	{:else}
 		<dl class="space-y-1 text-[13px]">
-			<div class="flex justify-between">
+			<div class="flex justify-between gap-3">
 				<dt class="text-base-content-muted">{m.contracts_price_care()}</dt>
-				<dd class="tabular-nums text-base-content">{formatMoney(pricing.serviceCents)}</dd>
+				<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
+					{formatMoney(pricing.serviceCents)}
+				</dd>
 			</div>
 			{#each pricing.serviceTaxLines as line (line.label)}
-				<div class="flex justify-between">
+				<div class="flex justify-between gap-3">
 					<dt class="text-base-content-muted">{localizeTaxLabel(line.label)}</dt>
-					<dd class="tabular-nums text-base-content">{formatMoney(line.taxCents)}</dd>
+					<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
+						{formatMoney(line.taxCents)}
+					</dd>
 				</div>
 			{/each}
 			{#if pricing.side === 'family'}
-				<div class="flex justify-between">
+				<div class="flex justify-between gap-3">
 					<dt class="text-base-content-muted">
 						{m.contracts_price_service_fee({ percent: percent(pricing.feeBps) })}
 					</dt>
-					<dd class="tabular-nums text-base-content">+{formatMoney(pricing.feeCents)}</dd>
+					<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
+						+{formatMoney(pricing.feeCents)}
+					</dd>
 				</div>
 				{#each pricing.feeTaxLines as line (line.label)}
-					<div class="flex justify-between">
+					<div class="flex justify-between gap-3">
 						<dt class="text-base-content-muted">
 							{m.contracts_price_tax_on_fee({ tax: localizeTaxLabel(line.label) })}
 						</dt>
-						<dd class="tabular-nums text-base-content">+{formatMoney(line.taxCents)}</dd>
+						<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
+							+{formatMoney(line.taxCents)}
+						</dd>
 					</div>
 				{/each}
-				<div class="flex justify-between border-t border-base-300 pt-1 font-semibold">
+				<div class="flex justify-between gap-3 border-t border-base-300 pt-1 font-semibold">
 					<dt class="text-base-content">{m.contracts_price_you_pay()}</dt>
-					<dd class="tabular-nums text-secondary">{formatMoney(pricing.totalCents)}</dd>
+					<dd class="shrink-0 whitespace-nowrap tabular-nums text-secondary">
+						{formatMoney(pricing.totalCents)}
+					</dd>
 				</div>
 			{:else}
-				<div class="flex justify-between">
+				<div class="flex justify-between gap-3">
 					<dt class="text-base-content-muted">
 						{m.contracts_price_commission({ percent: percent(pricing.commissionBps) })}
 					</dt>
-					<dd class="tabular-nums text-base-content">
+					<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
 						−{formatMoney(pricing.commissionCents)}
 					</dd>
 				</div>
 				{#each pricing.commissionTaxLines as line (line.label)}
-					<div class="flex justify-between">
+					<div class="flex justify-between gap-3">
 						<dt class="text-base-content-muted">
 							{m.contracts_price_tax_on_commission({ tax: localizeTaxLabel(line.label) })}
 						</dt>
-						<dd class="tabular-nums text-base-content">−{formatMoney(line.taxCents)}</dd>
+						<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
+							−{formatMoney(line.taxCents)}
+						</dd>
 					</div>
 				{/each}
-				<div class="flex justify-between border-t border-base-300 pt-1 font-semibold">
+				<div class="flex justify-between gap-3 border-t border-base-300 pt-1 font-semibold">
 					<dt class="text-base-content">{m.contracts_price_you_receive()}</dt>
-					<dd class="tabular-nums text-secondary">{formatMoney(pricing.shareCents)}</dd>
+					<dd class="shrink-0 whitespace-nowrap tabular-nums text-secondary">
+						{formatMoney(pricing.shareCents)}
+					</dd>
 				</div>
 			{/if}
 		</dl>

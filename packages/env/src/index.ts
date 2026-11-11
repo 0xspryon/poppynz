@@ -15,11 +15,11 @@ export const environmentConfig = Config.string('ENVIRONMENT').pipe(
     return isAppEnvironment(value)
       ? Either.right(value)
       : Either.left(
-        ConfigError.InvalidData(
-          [],
-          `ENVIRONMENT must be one of: ${appEnvironments.join(', ')} — got "${raw}"`
-        )
-      );
+          ConfigError.InvalidData(
+            [],
+            `ENVIRONMENT must be one of: ${appEnvironments.join(', ')} — got "${raw}"`
+          )
+        );
   })
 );
 
@@ -35,6 +35,20 @@ const adminAccountsList = Config.string('ADMIN_ACCOUNTS').pipe(
 
 export const adminAccountConfig = Config.all({
   adminAccounts: adminAccountsList
+});
+
+// How long an admin's impersonation session lasts, in seconds (better-auth's
+// default is an hour). Shorten it in dev to try what happens when one lapses:
+// the admin is switched back to their own session.
+export const impersonationConfig = Config.all({
+  sessionSeconds: Config.integer('IMPERSONATION_SESSION_SECONDS').pipe(
+    Config.withDefault(3600),
+    Config.validate({
+      message:
+        'IMPERSONATION_SESSION_SECONDS must be a whole number of seconds between 60 and 86400',
+      validation: (value) => value >= 60 && value <= 86_400
+    })
+  )
 });
 
 // Semicolon-separated UI origins allowed as magic-link callback targets.
@@ -224,9 +238,10 @@ export const safetyVerificationConfig = Config.all({
 // re-fetched by the worker after PAYMENTS_SETTLE_AFTER_MINUTES and cancelled
 // after PAYMENTS_ABANDON_AFTER_HOURS, which returns its order to the basket.
 export const stripeConfig = Config.all({
-  provider: Config.literal('mock', 'stripe')('PAYMENTS_PROVIDER').pipe(
-    Config.withDefault('mock' as const)
-  ),
+  provider: Config.literal(
+    'mock',
+    'stripe'
+  )('PAYMENTS_PROVIDER').pipe(Config.withDefault('mock' as const)),
   secretKey: Config.option(Config.redacted('STRIPE_SECRET_KEY')),
   webhookSecret: Config.option(Config.redacted('STRIPE_WEBHOOK_SECRET')),
   // The Connect endpoint's signing secret (account.updated on connected
@@ -338,7 +353,8 @@ export const cardDisputeConfig = Config.all({
   evidenceMessageDays: Config.integer('CONTRACT_DISPUTE_EVIDENCE_MESSAGE_DAYS').pipe(
     Config.withDefault(14),
     Config.validate({
-      message: 'CONTRACT_DISPUTE_EVIDENCE_MESSAGE_DAYS must be a whole number of days between 1 and 365',
+      message:
+        'CONTRACT_DISPUTE_EVIDENCE_MESSAGE_DAYS must be a whole number of days between 1 and 365',
       validation: (value) => value >= 1 && value <= 365
     })
   ),
@@ -393,7 +409,8 @@ export const extraSessionConfig = Config.all({
   lookbackDays: Config.integer('CONTRACT_EXTRA_SESSION_LOOKBACK_DAYS').pipe(
     Config.withDefault(14),
     Config.validate({
-      message: 'CONTRACT_EXTRA_SESSION_LOOKBACK_DAYS must be a whole number of days between 0 and 60',
+      message:
+        'CONTRACT_EXTRA_SESSION_LOOKBACK_DAYS must be a whole number of days between 0 and 60',
       validation: (value) => value >= 0 && value <= 60
     })
   ),
@@ -432,7 +449,8 @@ export const extraSessionConfig = Config.all({
   minMinutes: Config.integer('CONTRACT_EXTRA_SESSION_MIN_MINUTES').pipe(
     Config.withDefault(15),
     Config.validate({
-      message: 'CONTRACT_EXTRA_SESSION_MIN_MINUTES must be a whole number of minutes between 1 and 720',
+      message:
+        'CONTRACT_EXTRA_SESSION_MIN_MINUTES must be a whole number of minutes between 1 and 720',
       validation: (value) => value >= 1 && value <= 720
     })
   )
@@ -476,9 +494,7 @@ export const payoutsConfig = Config.all({
     Config.withDefault('https://app.poppynz.com'),
     Config.map((origin) => origin.trim().replace(/\/+$/, ''))
   ),
-  refreshAfterMinutes: Config.integer('PAYOUTS_REFRESH_AFTER_MINUTES').pipe(
-    Config.withDefault(60)
-  )
+  refreshAfterMinutes: Config.integer('PAYOUTS_REFRESH_AFTER_MINUTES').pipe(Config.withDefault(60))
 });
 
 // Staging UAT: the ready-made accounts and the admin billing fast-forward.

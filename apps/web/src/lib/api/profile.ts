@@ -20,6 +20,34 @@ export interface MockSession {
 }
 
 const SESSION_KEY = 'poppynz:session';
+/** The email whose impersonation just ran out, for the admin's toast. */
+const LAPSED_IMPERSONATION_KEY = 'poppynz:impersonation-lapsed';
+
+/** Asks the API to swap back to the admin session parked when an
+ * impersonation started; false when there is none to restore. */
+async function restoreParkedAdmin(): Promise<boolean> {
+	try {
+		const res = await fetch('/api/auth/admin/restore-admin-session', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'content-type': 'application/json' },
+			body: '{}'
+		});
+		if (!res.ok) return false;
+		const body = (await res.json()) as { restored?: boolean } | null;
+		return body?.restored === true;
+	} catch {
+		return false;
+	}
+}
+
+/** Reads (once) the email of an impersonation that just ran out. */
+export function takeLapsedImpersonation(): string | null {
+	if (!browser) return null;
+	const email = sessionStorage.getItem(LAPSED_IMPERSONATION_KEY);
+	sessionStorage.removeItem(LAPSED_IMPERSONATION_KEY);
+	return email;
+}
 
 const isSessionRole = (value: unknown): value is SessionRole =>
 	value === 'family' || value === 'service-provider' || value === 'admin' || value === 'accountant';
@@ -39,7 +67,17 @@ export async function fetchSession(): Promise<MockSession | null> {
 		} | null;
 		const email = body?.user?.email;
 		if (!email) {
+			const previous = getSession();
 			endSession();
+			// An impersonation that ran out: switch back to the admin's own
+			// session (parked by better-auth) instead of signing them out.
+			if (previous?.impersonatedBy != null && (await restoreParkedAdmin())) {
+				sessionStorage.setItem(LAPSED_IMPERSONATION_KEY, previous.email);
+				window.location.replace('/admin/users');
+				// The page is going away: hold callers so no guard redirects
+				// (to sign-in, or a role landing) race the navigation.
+				return await new Promise<never>(() => {});
+			}
 			return null;
 		}
 		const session: MockSession = {

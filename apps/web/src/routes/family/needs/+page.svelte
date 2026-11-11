@@ -259,7 +259,7 @@
 							<span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-base-400">
 								<i class="las la-heart text-lg text-secondary" aria-hidden="true"></i>
 							</span>
-							<div class="min-w-0 flex-1">
+							<div class="min-w-40 flex-1">
 								<div class="text-sm font-semibold text-base-content">{service.name}</div>
 								<div class="text-xs text-base-content-muted">
 									{#if service.catalogueServiceId !== null}

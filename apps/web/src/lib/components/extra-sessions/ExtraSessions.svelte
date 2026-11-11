@@ -221,7 +221,7 @@
 				class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3"
 				data-testid="extra-session-invite"
 			>
-				<p class="min-w-0 flex-1 text-[12.5px] leading-relaxed text-base-content">
+				<p class="min-w-40 flex-1 text-[12.5px] leading-relaxed text-base-content">
 					{m.extra_sessions_empty_invite()}
 				</p>
 				<button
@@ -253,7 +253,7 @@
 					{@const tone = extraSessionTone(row)}
 					<li class="flex flex-col gap-1.5 py-2.5 text-[13px]" data-testid="extra-session-row">
 						<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-							<span class="min-w-0 flex-1 font-medium text-base-content">
+							<span class="min-w-40 flex-1 font-medium text-base-content">
 								{extraSessionLabel(row)}
 							</span>
 							<StatusChip status={chip.status} label={chip.label} />

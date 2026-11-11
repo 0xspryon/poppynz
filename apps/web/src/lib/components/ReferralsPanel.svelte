@@ -129,7 +129,7 @@
 	<form class="mb-5 rounded-xl border border-card-border bg-base-100 p-5 lg:p-6" onsubmit={send}>
 		<div class="mb-3 text-[15px] font-bold text-base-content">{m.referrals_invite_by_email()}</div>
 		<div class="flex flex-col gap-2.5 sm:flex-row">
-			<label class="input min-w-0 flex-1">
+			<label class="input w-full min-w-0 sm:flex-1">
 				<i class="las la-envelope text-base text-outline" aria-hidden="true"></i>
 				<input
 					type="email"

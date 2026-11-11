@@ -24,6 +24,21 @@
 		return () => clearInterval(timer);
 	});
 
+	const expired = $derived(
+		session.sessionExpiresAt != null && new Date(session.sessionExpiresAt).getTime() <= now
+	);
+
+	// At 0:00 the impersonated session lapses on the server: re-read the
+	// session, and fetchSession switches back to the parked admin session
+	// (then lands on /admin/users). Retried every few seconds in case this
+	// clock runs ahead of the server's.
+	$effect(() => {
+		if (!expired) return;
+		void fetchSession();
+		const retry = setInterval(() => void fetchSession(), 5000);
+		return () => clearInterval(retry);
+	});
+
 	const remaining = $derived.by(() => {
 		if (!session.sessionExpiresAt) return null;
 		const ms = new Date(session.sessionExpiresAt).getTime() - now;

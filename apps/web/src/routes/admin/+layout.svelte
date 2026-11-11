@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { syncLocaleWithProfile } from '$lib/locale-sync';
-	import { fetchSession, getSession } from '$lib/api/profile';
+	import { fetchSession, getSession, takeLapsedImpersonation } from '$lib/api/profile';
+	import { toast } from '$lib/toast.svelte';
 	import { getAccountantAccess } from '$lib/api/accountant';
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
@@ -29,6 +30,8 @@
 		void fetchSession().then((session) => {
 			if (session?.role === 'admin') {
 				authorized = true;
+				const lapsed = takeLapsedImpersonation();
+				if (lapsed) toast.info(m.shell_impersonation_lapsed({ email: lapsed }));
 				void syncLocaleWithProfile();
 				void getAccountantAccess().then((result) => {
 					taxAccess =

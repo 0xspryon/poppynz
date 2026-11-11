@@ -8,6 +8,8 @@ import { organization } from 'better-auth/plugins';
 import { i18n } from '@better-auth/i18n';
 import { openAPI } from 'better-auth/plugins';
 import { roles, appAc } from './auth-roles';
+import { impersonationRestore } from './impersonation-restore';
+import { impersonationConfig } from '@repo/env';
 import { resolveUiOrigin, trustedUiOrigins } from './ui-origin';
 import {
   db,
@@ -233,8 +235,11 @@ export const auth = betterAuth({
   plugins: [
     admin({
       ac: appAc,
-      roles
+      roles,
+      impersonationSessionDuration: Effect.runSync(impersonationConfig).sessionSeconds
     }),
+    // Switches back to the admin's own session once an impersonation lapses.
+    impersonationRestore(),
     openAPI(),
     apiKey(),
     organization(),

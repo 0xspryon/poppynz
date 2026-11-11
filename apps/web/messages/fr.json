@@ -2869,6 +2869,7 @@
 	"shell_impersonation_banner_before": "Vous êtes connecté(e) en tant que",
 	"shell_impersonation_stop": "Mettre fin à la session",
 	"shell_impersonation_stop_failed": "Impossible de mettre fin à la connexion en tant que cet utilisateur. Veuillez réessayer.",
+	"shell_impersonation_lapsed": "Le temps d’emprunt de l’identité de {email} est écoulé — vous êtes de retour sur votre compte administrateur.",
 	"shell_impersonation_stopped": "Vous n’êtes plus connecté(e) en tant que {email}.",
 	"shell_impersonation_stopping": "Arrêt en cours…",
 	"shell_impersonation_time_left": "Il reste {time}",

@@ -45,6 +45,39 @@ export function printAgreement(title: string, markdown: string, footer: Readonly
 	return true;
 }
 
+/** Lower-case ASCII words joined by dashes ("Zoé O'Neil" → "zoe-o-neil"). */
+const slug = (value: string) =>
+	value
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+
+/**
+ * A signed agreement's file name, readable first and unique last:
+ * `service-agreement-v2-helper-hana-helper-terms-v1-<contract id>.md`. The
+ * leading version is the agreement's (the one its text states); the terms
+ * version is the contract's, named as such so the two are never confused.
+ */
+export function agreementFilename(signature: {
+	contractId: string;
+	templateVersion: number;
+	contractVersion: number;
+	side: 'family' | 'helper';
+	signerName: string;
+}) {
+	const parts = [
+		'service-agreement',
+		`v${signature.templateVersion}`,
+		signature.side,
+		slug(signature.signerName),
+		`terms-v${signature.contractVersion}`,
+		signature.contractId
+	];
+	return `${parts.filter((part) => part !== '').join('-')}.md`;
+}
+
 /** Saves the agreement text (markdown, with the signing lines) as a file. */
 export function downloadAgreement(
 	filename: string,

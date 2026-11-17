@@ -218,7 +218,7 @@
 							{#if cycle.status === 'scheduled'}
 								· {isFamily
 									? m.contracts_billing_held_from({ date: formatDateTime(cycle.holdAt) })
-									: m.contracts_billing_charged_from({ date: formatDateTime(cycle.holdAt) })}
+									: m.contracts_billing_charged_from({ date: formatDateTime(cycle.captureAt) })}
 							{/if}
 							{#if cycle.taxLines.length > 0}
 								<!-- B7: the helper's amount is what's left after the deduction — never "incl." -->

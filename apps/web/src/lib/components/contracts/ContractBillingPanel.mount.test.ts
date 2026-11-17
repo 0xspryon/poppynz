@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
+import { formatDateTime } from '$lib/date';
 import ContractBillingPanel from './ContractBillingPanel.svelte';
 
 const text = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -79,6 +80,24 @@ describe('ContractBillingPanel', () => {
 		const app = render({ status: 'scheduled', holdLeadHours: 24 });
 		expect(text()).toContain('held on your card 1 day before it starts');
 		unmount(app);
+	});
+
+	it("dates a scheduled cycle by the family's hold, and the helper's by the charge", () => {
+		const scheduled = cycle({ status: 'scheduled', amountCents: null, taxLines: [] });
+		const held = formatDateTime(scheduled.holdAt);
+		const charged = formatDateTime(scheduled.captureAt);
+
+		const family = render({ status: 'scheduled', cycles: [scheduled] }, 'family');
+		expect(text()).toContain(`held from ${held}`);
+		unmount(family);
+		document.body.innerHTML = '';
+
+		// The agreement charges the family on the cycle's first day — the
+		// capture, not the hold a day earlier.
+		const helper = render({ status: 'scheduled', cycles: [scheduled] }, 'provider');
+		expect(text()).toContain(`charged from ${charged}`);
+		expect(text()).not.toContain(held);
+		unmount(helper);
 	});
 
 	it('offers the family Retry payment on a declined payment, never the helper (UAT round 2 #13)', () => {

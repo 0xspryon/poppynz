@@ -10,7 +10,7 @@
 		type SignedAgreement
 	} from '$lib/api/agreements';
 	import { agreementErrorToast } from '$lib/agreement-errors';
-	import { downloadAgreement, printAgreement } from '$lib/agreement-print';
+	import { agreementFilename, downloadAgreement, printAgreement } from '$lib/agreement-print';
 	import MarkdownView from '$lib/components/MarkdownView.svelte';
 	import { formatDateTime } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
@@ -72,21 +72,20 @@
 			})
 		);
 
+	const fileName = (signature: AgreementSignature) =>
+		agreementFilename({ ...signature, contractId });
+
 	function print() {
 		if (!selected) return;
 		const title = agreement?.title ?? m.agreement_signed_title();
 		if (!printAgreement(title, selected.content, signingLines())) {
-			downloadAgreement(`service-agreement-${contractId}.md`, selected.content, signingLines());
+			downloadAgreement(fileName(selected), selected.content, signingLines());
 		}
 	}
 
 	function download() {
 		if (!selected) return;
-		downloadAgreement(
-			`service-agreement-${contractId}-v${selected.contractVersion}-${selected.side}.md`,
-			selected.content,
-			signingLines()
-		);
+		downloadAgreement(fileName(selected), selected.content, signingLines());
 	}
 </script>
 

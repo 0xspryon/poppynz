@@ -148,30 +148,25 @@ const post = (
 
 const complete = { uuid: 'check-1', data_type: 'background_check', application_status: 'Complete' };
 
-// TEMPORARY — the five signature cases below are skipped while enforcement is
-// disabled in the handler for the staging verification run. They are this
-// suite's reason for existing: un-skip them in the same change that restores
-// the enforcement block in credibled.ts. The malformed-json and oversized-body
-// cases stay live — they never depended on the signature.
 describe('credibled webhook — authenticity', () => {
-  it.skip('rejects a delivery with no signature', async () => {
+  it('rejects a delivery with no signature', async () => {
     const res = await post(makeApp(), complete, { signature: null });
     expect(res.status).toBe(401);
   });
 
-  it.skip('rejects a forged signature', async () => {
+  it('rejects a forged signature', async () => {
     const res = await post(makeApp(), complete, { signature: 'a'.repeat(64) });
     expect(res.status).toBe(401);
   });
 
-  it.skip('rejects a signature made with a different secret', async () => {
+  it('rejects a signature made with a different secret', async () => {
     const res = await post(makeApp(), complete, {
       signature: credibledSignature(complete, 'b'.repeat(64))
     });
     expect(res.status).toBe(401);
   });
 
-  it.skip('rejects a payload tampered with after signing', async () => {
+  it('rejects a payload tampered with after signing', async () => {
     const res = await post(
       makeApp(),
       { ...complete, application_status: 'Cancelled' },
@@ -180,7 +175,7 @@ describe('credibled webhook — authenticity', () => {
     expect(res.status).toBe(401);
   });
 
-  it.skip('refuses to process anything when no secret is configured', async () => {
+  it('refuses to process anything when no secret is configured', async () => {
     delete process.env.CREDIBLED_WEBHOOK_SECRET;
     const touched: Array<string> = [];
     const res = await post(
@@ -443,7 +438,7 @@ describe('credibled webhook — application', () => {
     expect(touched).toHaveLength(0);
   });
 
-  it('records a delivery aimed at a retired per-audience path without applying it', async () => {
+  it('does not serve the retired per-audience paths', async () => {
     const touched: Array<string> = [];
     const res = await post(
       makeApp({ onUpdate: (id) => touched.push(id), onComplete: (id) => touched.push(id) }),
@@ -451,7 +446,7 @@ describe('credibled webhook — application', () => {
       { path: '/webhooks/credibled/service-provider' }
     );
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(404);
     expect(touched).toHaveLength(0);
   });
 

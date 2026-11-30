@@ -15,9 +15,9 @@ const secretValue = (value: Option.Option<Redacted.Redacted<string>>) =>
 
 /**
  * The `Payments` layer both the API and the worker build, chosen by
- * PAYMENTS_PROVIDER (default `mock`). With `stripe`, a missing or live secret
- * key fails the layer — and so the process — at boot: this piece is test mode
- * only, and a misconfigured deploy must not limp along on the mock.
+ * PAYMENTS_PROVIDER (default `mock`). With `stripe`, a missing secret key
+ * fails the layer — and so the process — at boot: a misconfigured deploy must
+ * not limp along on the mock. Test or live mode follows the key.
  */
 export const PaymentsLive = Layer.effect(
   Payments,
@@ -33,11 +33,6 @@ export const PaymentsLive = Layer.effect(
           ['STRIPE_SECRET_KEY'],
           'PAYMENTS_PROVIDER=stripe needs STRIPE_SECRET_KEY'
         )
-      );
-    }
-    if (!secretKey.startsWith('sk_test_') && !secretKey.startsWith('rk_test_')) {
-      return yield* Effect.fail(
-        ConfigError.InvalidData(['STRIPE_SECRET_KEY'], 'Only Stripe test-mode keys are accepted')
       );
     }
     const webhookSecret = secretValue(config.webhookSecret);

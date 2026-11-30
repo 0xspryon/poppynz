@@ -35,12 +35,13 @@ describe('PaymentsLive', () => {
     expect(Exit.isFailure(await providerUnder({ PAYMENTS_PROVIDER: 'stripe' }))).toBe(true);
   });
 
-  it('refuses a live key — this piece is test mode only', async () => {
+  it('builds the Stripe adapter from a live key', async () => {
     const exit = await providerUnder({
       PAYMENTS_PROVIDER: 'stripe',
-      STRIPE_SECRET_KEY: 'sk_live_123'
+      STRIPE_SECRET_KEY: 'sk_live_123',
+      STRIPE_WEBHOOK_SECRET: 'whsec_123'
     });
-    expect(Exit.isFailure(exit)).toBe(true);
+    expect(exit).toEqual(Exit.succeed('stripe'));
   });
 
   it('refuses an unknown provider name', async () => {

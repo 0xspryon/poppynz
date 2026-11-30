@@ -24,8 +24,8 @@ import { constructEventWithAnySecret } from './webhook-secrets';
  * Stripe adapter for the `Payments` port. The ONLY file in the monorepo that
  * imports `stripe`.
  *
- * Cards only, automatic capture, test mode only (the layer refuses a live
- * key). The client is injected so tests run against a fake.
+ * Cards only, automatic capture; test or live mode follows the secret
+ * key. The client is injected so tests run against a fake.
  */
 
 /** The API version this adapter was written against — the one pinned by the

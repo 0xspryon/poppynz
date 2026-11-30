@@ -7,17 +7,6 @@
 #   LANDING_HOST          public host of the static landing page (Caddy), e.g.
 #                         staging.poppynz.com; its /app/... redirects to
 #                         app.<LANDING_HOST>/..., which must be APP_HOST
-#   FILES_HOST            public host of object storage (rustfs), e.g.
-#                         files.staging.poppynz.com; RUSTFS_PUBLIC_ENDPOINT is
-#                         https://$FILES_HOST so presigned links open in browsers
-#   DB_NAME, DB_USER, DB_PASS        postgres; DATABASE_URL points at host `postgres`
-#   TYPESENSE_API_KEY, RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY
-#                         keys of the bundled typesense and rustfs
-# Postgres, redis, typesense and rustfs run in this stack on its own
-# `internal` network. Only services Traefik routes to also join the shared
-# `dokploy-network`, so another deployment's `postgres` never answers here.
-# Inside the stack, reach rustfs as `objs` (RUSTFS_ENDPOINT=http://objs:9000):
-# the service name is also visible on dokploy-network, the alias is not.
 #   ENVIRONMENT           dev | staging | production; gates outbound mail
 #                         (@repo/mail) and defaults to "dev" when unset, which
 #                         only mails @poppynz.com addresses and the admin accounts
@@ -33,6 +22,9 @@
 #   UAT_HELPER_PAYOUT_ACCOUNT  Stripe TEST acct_… linked to Hana
 #   BILLING_TIME_TRAVEL   enabled: Admin › Billing clock (needs sk_test_ keys)
 #   BILLING_TIME_TRAVEL_MAX_DAYS  how far ahead an admin may run (default 60)
+# Postgres, redis and typesense are separate dokploy services (database
+# services and the typesense template), so dokploy can back them up; object
+# storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and RUSTFS_* point at them.
 # The `:?` interpolation makes a missing host fail the deploy instead of
 # silently routing nothing.
 name: ${DEPLOY_NAME:?DEPLOY_NAME is required}
@@ -50,11 +42,7 @@ services:
     environment:
       <<: *app-env
     networks:
-      - internal
       - dokploy-network
-    depends_on:
-      postgres:
-        condition: service_healthy
 
   seeds:
     build:
@@ -65,7 +53,6 @@ services:
     environment:
       <<: *app-env
     networks:
-      - internal
       - dokploy-network
     depends_on:
       migrations:
@@ -82,7 +69,6 @@ services:
     expose:
       - "3000"
     networks:
-      - internal
       - dokploy-network
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health || exit 1"]
@@ -93,7 +79,6 @@ services:
     labels:
       - traefik.enable=true
       # More specific rule than the web router, so /api/* wins by priority.
-      - traefik.docker.network=dokploy-network
       - traefik.http.routers.${DEPLOY_NAME}-api.rule=Host(`${APP_HOST:?APP_HOST is required}`) && (PathPrefix(`/api`) || PathPrefix(`/webhooks`))
       - traefik.http.routers.${DEPLOY_NAME}-api.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-api.tls.certresolver=letsencrypt
@@ -103,12 +88,6 @@ services:
         condition: service_completed_successfully
       seeds:
         condition: service_completed_successfully
-      redis:
-        condition: service_healthy
-      typesense:
-        condition: service_started
-      rustfs:
-        condition: service_started
 
   worker:
     build:
@@ -122,19 +101,12 @@ services:
     expose:
       - "3000"
     networks:
-      - internal
       - dokploy-network
     depends_on:
       migrations:
         condition: service_completed_successfully
       seeds:
         condition: service_completed_successfully
-      redis:
-        condition: service_healthy
-      typesense:
-        condition: service_started
-      rustfs:
-        condition: service_started
 
   web:
     build:
@@ -149,7 +121,6 @@ services:
     expose:
       - "3000"
     networks:
-      - internal
       - dokploy-network
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
@@ -159,7 +130,6 @@ services:
       start_period: 20s
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dokploy-network
       - traefik.http.routers.${DEPLOY_NAME}-web.rule=Host(`${APP_HOST:?APP_HOST is required}`)
       - traefik.http.routers.${DEPLOY_NAME}-web.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-web.tls.certresolver=letsencrypt
@@ -178,7 +148,6 @@ services:
       STORE_PATH: ${DRIZZLE_GATEWAY_STORE_PATH}
       MASTERPASS: ${DRIZZLE_GATEWAY_MASTERPASS}
     networks:
-      - internal
       - dokploy-network
     expose:
       - "3000"
@@ -186,12 +155,10 @@ services:
       - drizzle-gateway:${DRIZZLE_GATEWAY_STORE_PATH}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dokploy-network
       - traefik.http.routers.${DEPLOY_NAME}-db.rule=Host(`${DRIZZLE_GATEWAY_HOST:?DRIZZLE_GATEWAY_HOST is required}`)
       - traefik.http.routers.${DEPLOY_NAME}-db.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-db.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-db.loadbalancer.server.port=3000
-
 
   landing:
     build:
@@ -208,106 +175,9 @@ services:
       - traefik.http.routers.${DEPLOY_NAME}-landing.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-landing.loadbalancer.server.port=80
 
-  postgres:
-    image: postgres:18.1-alpine3.23
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
-      POSTGRES_USER: ${DB_USER:?DB_USER is required}
-      POSTGRES_PASSWORD: ${DB_PASS:?DB_PASS is required}
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7.4-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis-data:/data
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  typesense:
-    image: typesense/typesense:30.2
-    restart: unless-stopped
-    command: "--data-dir /data --api-key=${TYPESENSE_API_KEY:?TYPESENSE_API_KEY is required}"
-    volumes:
-      - typesense-data:/data
-    networks:
-      - internal
-
-  rustfs-permissions:
-    image: alpine:3.22
-    restart: "no"
-    command: sh -c "chown -R 10001:10001 /data0 /data1 /data2 /data3 /logs"
-    volumes:
-      - rustfs-data-0:/data0
-      - rustfs-data-1:/data1
-      - rustfs-data-2:/data2
-      - rustfs-data-3:/data3
-      - rustfs-logs:/logs
-
-  rustfs:
-    image: rustfs/rustfs:latest
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
-      RUSTFS_VOLUMES: /data/rustfs{0...3}
-      RUSTFS_ADDRESS: 0.0.0.0:9000
-      RUSTFS_CONSOLE_ENABLE: "false"
-      RUSTFS_CORS_ALLOWED_ORIGINS: https://${APP_HOST}
-      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
-    volumes:
-      - rustfs-data-0:/data/rustfs0
-      - rustfs-data-1:/data/rustfs1
-      - rustfs-data-2:/data/rustfs2
-      - rustfs-data-3:/data/rustfs3
-      - rustfs-logs:/app/logs
-    expose:
-      - "9000"
-    networks:
-      internal:
-        aliases:
-          - objs
-      dokploy-network: {}
-    depends_on:
-      rustfs-permissions:
-        condition: service_completed_successfully
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=dokploy-network
-      - traefik.http.routers.${DEPLOY_NAME}-files.rule=Host(`${FILES_HOST:?FILES_HOST is required}`)
-      - traefik.http.routers.${DEPLOY_NAME}-files.entrypoints=websecure
-      - traefik.http.routers.${DEPLOY_NAME}-files.tls.certresolver=letsencrypt
-      - traefik.http.services.${DEPLOY_NAME}-files.loadbalancer.server.port=9000
-
 volumes:
   drizzle-gateway:
-  postgres-data:
-  redis-data:
-  typesense-data:
-  rustfs-data-0:
-  rustfs-data-1:
-  rustfs-data-2:
-  rustfs-data-3:
-  rustfs-logs:
 
 networks:
-  internal:
   dokploy-network:
     external: true

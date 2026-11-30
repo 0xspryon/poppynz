@@ -30,7 +30,6 @@ const review = [
 ];
 const data = [
   ['la-lock', 'End-to-end encrypted messaging', 'Conversations between families and helpers are encrypted in transit and at rest.'],
-  ['la-balance-scale', 'PIPEDA-compliant', 'We follow Canada’s federal privacy law: collect only what we need, say why, and let you access or delete it.'],
   ['la-envelope-open-text', 'Passwordless sign-in', 'A magic link by email. No password to reuse, leak or forget.'],
   ['la-eye-slash', 'Check results stay private', 'Background-check documents are visible to admins only. Families see the Vetted badge and credential tags, never the files.'],
 ];

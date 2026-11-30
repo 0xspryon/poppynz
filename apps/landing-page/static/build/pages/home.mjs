@@ -76,7 +76,7 @@ ${deco()}
         <span class="go" style="border-radius:8px;background:#1A3375">Become a helper <i class="las la-arrow-right"></i></span>
       </a>
     </div>
-    <p class="trust"><i class="las la-shield-alt"></i>Background-checked helpers · PIPEDA-compliant · End-to-end encrypted</p>
+    <p class="trust"><i class="las la-shield-alt"></i>Background-checked helpers · End-to-end encrypted</p>
   </div>
   <div style="position:relative;height:clamp(320px,45vw,640px)">
     <div style="position:absolute;inset:0;border-radius:14px;overflow:hidden;box-shadow:0 28px 60px -30px rgba(0,29,90,.4)">${video({ id: 'home-hero', poster: 'https://images.pexels.com/videos/7102352/art-beads-beads-bracelets-building-blocks-7102352.jpeg?auto=compress&w=1260', src: 'https://videos.pexels.com/video-files/7102352/7102352-hd_1920_1080_30fps.mp4', page: 'https://www.pexels.com/video/mom-telling-story-to-her-child-7102352/', credit: 'Video: RDNE Stock project / Pexels' })}</div>
@@ -127,7 +127,7 @@ ${deco()}
       <h3 class="h3-lg" style="color:#fff">Reviewed by Real People</h3>
       <p style="font:400 15px/1.6 'Inter';color:#B9C6E8">Before a helper appears in search, a member of the Poppynz team personally reviews their documents. Automated checks help us along, but a real person makes the call.</p>
       <p style="font:400 15px/1.6 'Inter';color:#B9C6E8">Know someone who’d make a great Mom Helper? Members can refer them, and referrals go through the very same review.</p>
-      <p class="note-light" style="margin-top:auto"><i class="las la-lock" style="font-size:16px"></i>PIPEDA-compliant · End-to-end encrypted messaging</p>
+      <p class="note-light" style="margin-top:auto"><i class="las la-lock" style="font-size:16px"></i>End-to-end encrypted messaging</p>
     </div>
     <div class="panel">
       <span class="bubble bubble-48"><i class="las la-home"></i></span>

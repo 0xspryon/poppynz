@@ -198,10 +198,10 @@ export const mailConfig = Config.all({
 //
 // Keys and webhook secrets are Redacted so they can't leak into a log line or
 // an error message by accident; read them with `Redacted.value` at the call
-// site only. Each Credibled AUDIENCE (helpers, families) is a separate account
-// with its own key and its own webhook secret, and their webhook payload
-// identifies neither — so the one shared webhook endpoint tries each secret
-// and takes the audience from the order the check belongs to.
+// site only. One Credibled account serves both AUDIENCES (helpers and
+// families): CREDIBLED_API_KEY places every order and CREDIBLED_WEBHOOK_SECRET
+// signs every delivery, so a delivery's audience comes from the order the
+// check belongs to.
 //
 // Without an API key the client stays in dev log-mode: orders are logged and
 // answered with a synthetic check id instead of being sent (and paid for).
@@ -209,12 +209,8 @@ export const credibledConfig = Config.all({
   baseUrl: Config.string('CREDIBLED_BASE_URL').pipe(
     Config.withDefault('https://api.credibled.com/api/external/v1')
   ),
-  providerApiKey: Config.option(Config.redacted('CREDIBLED_PROVIDER_API_KEY')),
-  providerWebhookSecret: Config.option(Config.redacted('CREDIBLED_PROVIDER_WEBHOOK_SECRET')),
-  // The family account isn't wired up yet; both stay empty until its key is
-  // issued, at which point enabling it is configuration rather than code.
-  familyApiKey: Config.option(Config.redacted('CREDIBLED_PROVIDER_API_KEY')),
-  familyWebhookSecret: Config.option(Config.redacted('CREDIBLED_PROVIDER_WEBHOOK_SECRET')),
+  apiKey: Config.option(Config.redacted('CREDIBLED_API_KEY')),
+  webhookSecret: Config.option(Config.redacted('CREDIBLED_WEBHOOK_SECRET')),
   requestTimeoutMillis: Config.integer('CREDIBLED_REQUEST_TIMEOUT_MS').pipe(
     Config.withDefault(15000)
   )

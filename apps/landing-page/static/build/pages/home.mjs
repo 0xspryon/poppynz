@@ -106,7 +106,7 @@ ${deco()}
 </section>
 
 <section data-section="Two-way safety" class="sec wrap">
-  <div class="stack-16" style="max-width:800px;margin-bottom:48px">
+  <div class="stack-16" style="margin-bottom:48px">
     <p class="eyebrow">Trusted Care, Both Ways</p>
     <h2 class="h2">Peace of mind for families, and dignity for helpers. Every Mom Helper is verified before you can find them, and every family is verified before helpers can find you.</h2>
   </div>

@@ -29,7 +29,7 @@ ${deco()}
       <a href="/app/auth/sign-up" class="btn-primary-15">Register interest</a>
       <a href="#daycares" class="btn-outline-14">I run a daycare</a>
     </div>
-    <p class="trust" style="align-items:center;line-height:normal"><i class="las la-shield-alt"></i>Your details are only shared with a daycare when a spot matches · PIPEDA-compliant</p>
+    <p class="trust" style="align-items:center;line-height:normal"><i class="las la-shield-alt"></i>Your details are only shared with a daycare when a spot matches</p>
   </div>
   <div style="height:clamp(320px,42vw,560px);border-radius:14px;overflow:hidden;box-shadow:0 28px 60px -30px rgba(0,29,90,.4)">${video({ id: 'dc-hero', poster: 'https://images.pexels.com/videos/8612324/pexels-photo-8612324.jpeg?auto=compress&w=1260', src: 'https://videos.pexels.com/video-files/8612324/8612324-hd_1920_1080_25fps.mp4', page: 'https://www.pexels.com/video/woman-reading-a-book-to-the-children-8612324/', credit: 'Video: Yan Krukau / Pexels' })}</div>
 </section>

@@ -42,7 +42,7 @@ ${deco()}
       <a href="/app/auth/sign-up" class="btn-primary-15">Find a helper</a>
       <a href="#how" class="btn-outline-14">See how it works</a>
     </div>
-    <p class="trust"><i class="las la-shield-alt"></i>Background-checked helpers · Human-reviewed approvals · PIPEDA-compliant</p>
+    <p class="trust"><i class="las la-shield-alt"></i>Background-checked helpers · Human-reviewed approvals</p>
   </div>
   <div style="height:clamp(320px,42vw,560px);border-radius:14px;overflow:hidden;box-shadow:0 28px 60px -30px rgba(0,29,90,.4)">${video({ id: 'fam-hero', poster: 'https://images.pexels.com/videos/4499352/pexels-photo-4499352.jpeg?auto=compress&w=1260', src: 'https://videos.pexels.com/video-files/4499352/4499352-hd_1920_1080_25fps.mp4', page: 'https://www.pexels.com/video/mother-helping-her-son-on-his-homework-4499352/', credit: 'Video: Julia M Cameron / Pexels' })}</div>
 </section>
@@ -106,7 +106,7 @@ ${deco()}
       </li>`).join('\n      ')}
     </ol>
     <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
-      <p class="note-light" style="font-size:14px"><i class="las la-lock" style="font-size:16px"></i>Record checks via our partner Credibled · PIPEDA-compliant · End-to-end encrypted messaging</p>
+      <p class="note-light" style="font-size:14px"><i class="las la-lock" style="font-size:16px"></i>Record checks via our partner Credibled · End-to-end encrypted messaging</p>
       <a href="/safety-and-trust" class="btn-ghost-light-15" style="padding:12px 20px">Read every check in plain language <i class="las la-arrow-right"></i></a>
     </div>
   </div>

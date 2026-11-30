@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "dokploy": {
+      "command": "bunx",
+      "args": ["-y", "@dokploy/mcp@latest"],
+      "env": {
+        "DOKPLOY_URL": "https://cloud.poppynz.com",
+        "DOKPLOY_API_KEY": "${DOKPLOY_API_KEY}",
+        "DOKPLOY_TOOL_PRESET": "deploy"
+      }
+    }
+  }
+}

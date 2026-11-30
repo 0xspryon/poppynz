@@ -23,8 +23,7 @@ import { NoopNotificationHubTest } from '@repo/notify';
 const SECRET = 'dbf737da5fe6b3cee97607a76f05081b2ce7620bbe06a84753c1dc91e33c6d1b';
 
 beforeEach(() => {
-  process.env.CREDIBLED_PROVIDER_WEBHOOK_SECRET = SECRET;
-  process.env.CREDIBLED_FAMILY_WEBHOOK_SECRET = SECRET;
+  process.env.CREDIBLED_WEBHOOK_SECRET = SECRET;
 });
 
 // A delivery moves an ORDER; completing one is what creates a verdict. The
@@ -182,7 +181,7 @@ describe('credibled webhook — authenticity', () => {
   });
 
   it.skip('refuses to process anything when no secret is configured', async () => {
-    delete process.env.CREDIBLED_PROVIDER_WEBHOOK_SECRET;
+    delete process.env.CREDIBLED_WEBHOOK_SECRET;
     const touched: Array<string> = [];
     const res = await post(
       makeApp({ onUpdate: (id) => touched.push(id), onComplete: (id) => touched.push(id) }),

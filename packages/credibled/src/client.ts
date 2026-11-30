@@ -40,24 +40,24 @@ export type CredibledCreatedCheck = {
 
 export class CredibledNotConfiguredError extends Data.TaggedError('CredibledNotConfiguredError')<{
   audience: CredibledAudience;
-}> { }
+}> {}
 
 export class CredibledRequestError extends Data.TaggedError('CredibledRequestError')<{
   operation: 'listCheckTypes' | 'createCheck' | 'checkStatus' | 'reportPdf';
   status: number | null;
   cause: unknown;
-}> { }
+}> {}
 
 export class CredibledUnknownCheckTypeError extends Data.TaggedError(
   'CredibledUnknownCheckTypeError'
-)<{ value: string }> { }
+)<{ value: string }> {}
 
 /** Credibled returns 409 with the existing check when an equivalent one is
  * already open for the same email on the same account. That's a success for
  * our purposes — we adopt the check it points at rather than paying twice. */
 export class CredibledDuplicateCheckError extends Data.TaggedError('CredibledDuplicateCheckError')<{
   existingUuid: string | null;
-}> { }
+}> {}
 
 export class Credibled extends Context.Tag('@repo/credibled/Credibled')<
   Credibled,
@@ -87,7 +87,7 @@ export class Credibled extends Context.Tag('@repo/credibled/Credibled')<
       uuid: string
     ) => Effect.Effect<Uint8Array, CredibledNotConfiguredError | CredibledRequestError>;
   }
->() { }
+>() {}
 
 type ResolvedConfig = {
   baseUrl: string;
@@ -123,7 +123,7 @@ const makeCredibled = (config: ResolvedConfig): Context.Tag.Service<Credibled> =
     path: string,
     init: RequestInit = {}
   ) =>
-    Effect.gen(function*() {
+    Effect.gen(function* () {
       const apiKey = yield* keyFor(audience);
 
       return yield* Effect.tryPromise({
@@ -171,7 +171,7 @@ const makeCredibled = (config: ResolvedConfig): Context.Tag.Service<Credibled> =
     audience: CredibledAudience,
     values: ReadonlyArray<CredibledCheckTypeValue>
   ) =>
-    Effect.gen(function*() {
+    Effect.gen(function* () {
       let cached = uuidCache.get(audience);
       const missing = () => values.filter((value) => !cached?.has(value));
 
@@ -198,7 +198,7 @@ const makeCredibled = (config: ResolvedConfig): Context.Tag.Service<Credibled> =
     isConfigured: (audience) => config.keys[audience] !== null,
 
     createBackgroundCheck: ({ audience, email, checkTypeValues }) =>
-      Effect.gen(function*() {
+      Effect.gen(function* () {
         const unsupported = checkTypeValues.find((value) => !isCredibledCheckTypeValue(value));
         if (unsupported) {
           return yield* Effect.fail(new CredibledUnknownCheckTypeError({ value: unsupported }));
@@ -252,7 +252,7 @@ const makeCredibled = (config: ResolvedConfig): Context.Tag.Service<Credibled> =
       }),
 
     getCheckStatus: (audience, uuid) =>
-      Effect.gen(function*() {
+      Effect.gen(function* () {
         const response = yield* request(
           'checkStatus',
           audience,
@@ -298,7 +298,7 @@ const makeCredibled = (config: ResolvedConfig): Context.Tag.Service<Credibled> =
       }),
 
     getReportPdf: (audience, uuid) =>
-      Effect.gen(function*() {
+      Effect.gen(function* () {
         const response = yield* request(
           'reportPdf',
           audience,
@@ -341,29 +341,29 @@ const makeCredibledLogMode = (
     inner.isConfigured(input.audience)
       ? inner.createBackgroundCheck(input)
       : Effect.sync(() => {
-        const uuid = `log-mode-${crypto.randomUUID()}`;
-        console.log(
-          `[credibled:log-mode] would order ${input.checkTypeValues.join(', ')} for ` +
-          `${input.audience} applicant — synthetic check ${uuid}`
-        );
-        return {
-          uuid,
-          email: input.email,
-          applicationStatus: 'Waiting On Candidate',
-          applicationUrl: null
-        };
-      }),
+          const uuid = `log-mode-${crypto.randomUUID()}`;
+          console.log(
+            `[credibled:log-mode] would order ${input.checkTypeValues.join(', ')} for ` +
+              `${input.audience} applicant — synthetic check ${uuid}`
+          );
+          return {
+            uuid,
+            email: input.email,
+            applicationStatus: 'Waiting On Candidate',
+            applicationUrl: null
+          };
+        }),
   getCheckStatus: (audience, uuid) =>
     inner.isConfigured(audience)
       ? inner.getCheckStatus(audience, uuid)
       : Effect.succeed({
-        uuid,
-        applicationStatus: 'Waiting On Candidate',
-        checkStatuses: []
-      })
+          uuid,
+          applicationStatus: 'Waiting On Candidate',
+          checkStatuses: []
+        })
 });
 
-const resolveConfig = credibledConfig.pipe(
+export const resolveCredibledConfig = credibledConfig.pipe(
   Effect.map((config): ResolvedConfig => {
     const read = (value: Option.Option<Redacted.Redacted<string>>) =>
       Option.match(value, {
@@ -379,20 +379,24 @@ const resolveConfig = credibledConfig.pipe(
       baseUrl: config.baseUrl.replace(/\/+$/, ''),
       requestTimeoutMillis: config.requestTimeoutMillis,
       keys: {
-        'service-provider': read(config.providerApiKey),
-        family: read(config.providerApiKey)
+        // One account serves both audiences.
+        'service-provider': read(config.apiKey),
+        family: read(config.apiKey)
       }
     };
   })
 );
 
-export const CredibledLive = Layer.effect(Credibled, resolveConfig.pipe(Effect.map(makeCredibled)));
+export const CredibledLive = Layer.effect(
+  Credibled,
+  resolveCredibledConfig.pipe(Effect.map(makeCredibled))
+);
 
 /** Live where a key exists, logged no-op where it doesn't. This is the layer
  * the API and worker should wire — never `CredibledLive` directly. */
 export const CredibledDefault = Layer.effect(
   Credibled,
-  resolveConfig.pipe(Effect.map((config) => makeCredibledLogMode(makeCredibled(config))))
+  resolveCredibledConfig.pipe(Effect.map((config) => makeCredibledLogMode(makeCredibled(config))))
 );
 
 export const makeCredibledTest = (implementation: Partial<Context.Tag.Service<Credibled>>) =>

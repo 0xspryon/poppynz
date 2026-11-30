@@ -78,13 +78,14 @@ const secretValue = (option: Option.Option<Redacted.Redacted<string>>) =>
     }
   });
 
-/** Every audience whose account has a webhook secret configured. */
+/** The audiences the webhook secret signs for: both, since one Credibled
+ * account serves helpers and families. */
 const configuredSecrets = credibledConfig.pipe(
   Effect.map((config) =>
     (
       [
-        { audience: 'service-provider', secret: secretValue(config.providerWebhookSecret) },
-        { audience: 'family', secret: secretValue(config.familyWebhookSecret) }
+        { audience: 'service-provider', secret: secretValue(config.webhookSecret) },
+        { audience: 'family', secret: secretValue(config.webhookSecret) }
       ] as const
     ).flatMap(
       ({ audience, secret }): Array<AudienceSecret> =>

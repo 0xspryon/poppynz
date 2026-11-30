@@ -6,7 +6,10 @@
 #   DRIZZLE_GATEWAY_HOST  public host of drizzle-gate, e.g. db.staging.poppynz.com
 #   LANDING_HOST          public host of the static landing page (Caddy), e.g.
 #                         staging.poppynz.com; its /app/... redirects to
-#                         app.<LANDING_HOST>/..., which must be APP_HOST
+#                         app.<LANDING_HOST>/..., which must be APP_HOST.
+#                         www.<LANDING_HOST> redirects to it (needs DNS).
+# Plain HTTP on APP_HOST, DRIZZLE_GATEWAY_HOST and LANDING_HOST (and www.)
+# is redirected to HTTPS by Traefik.
 #   ENVIRONMENT           dev | staging | production; gates outbound mail
 #                         (@repo/mail) and defaults to "dev" when unset, which
 #                         only mails @poppynz.com addresses and the admin accounts
@@ -134,6 +137,13 @@ services:
       - traefik.http.routers.${DEPLOY_NAME}-web.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-web.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-web.loadbalancer.server.port=3000
+      # Plain HTTP on every host of this stack -> HTTPS (the routers named
+      # *-http below use this middleware; it is defined once, here).
+      - traefik.http.middlewares.${DEPLOY_NAME}-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.${DEPLOY_NAME}-https.redirectscheme.permanent=true
+      - traefik.http.routers.${DEPLOY_NAME}-web-http.rule=Host(`${APP_HOST}`)
+      - traefik.http.routers.${DEPLOY_NAME}-web-http.entrypoints=web
+      - traefik.http.routers.${DEPLOY_NAME}-web-http.middlewares=${DEPLOY_NAME}-https
     depends_on:
       api:
         condition: service_healthy
@@ -159,6 +169,9 @@ services:
       - traefik.http.routers.${DEPLOY_NAME}-db.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-db.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-db.loadbalancer.server.port=3000
+      - traefik.http.routers.${DEPLOY_NAME}-db-http.rule=Host(`${DRIZZLE_GATEWAY_HOST}`)
+      - traefik.http.routers.${DEPLOY_NAME}-db-http.entrypoints=web
+      - traefik.http.routers.${DEPLOY_NAME}-db-http.middlewares=${DEPLOY_NAME}-https
 
   landing:
     build:
@@ -170,10 +183,14 @@ services:
       - dokploy-network
     labels:
       - traefik.enable=true
-      - traefik.http.routers.${DEPLOY_NAME}-landing.rule=Host(`${LANDING_HOST:?LANDING_HOST is required}`)
+      # www.<LANDING_HOST> reaches Caddy too, which redirects it to <LANDING_HOST>.
+      - traefik.http.routers.${DEPLOY_NAME}-landing.rule=Host(`${LANDING_HOST:?LANDING_HOST is required}`) || Host(`www.${LANDING_HOST}`)
       - traefik.http.routers.${DEPLOY_NAME}-landing.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-landing.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-landing.loadbalancer.server.port=80
+      - traefik.http.routers.${DEPLOY_NAME}-landing-http.rule=Host(`${LANDING_HOST}`) || Host(`www.${LANDING_HOST}`)
+      - traefik.http.routers.${DEPLOY_NAME}-landing-http.entrypoints=web
+      - traefik.http.routers.${DEPLOY_NAME}-landing-http.middlewares=${DEPLOY_NAME}-https
 
 volumes:
   drizzle-gateway:

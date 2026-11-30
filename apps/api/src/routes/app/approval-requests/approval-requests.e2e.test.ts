@@ -192,6 +192,8 @@ const makeApp = (
       makeObjectStorageTest({
         ensureBucketExists: () => Effect.void,
         ensurePublicReadBucket: () => Effect.void,
+        ensureBucketCors: () => Effect.void,
+        checkBucketExists: () => Effect.void,
         createPresignedPutUrl: () =>
           Effect.succeed({ uploadUrl: 'https://example.com', expiresAt: new Date() }),
         createPresignedGetUrl: () =>

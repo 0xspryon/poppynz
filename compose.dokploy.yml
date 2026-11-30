@@ -4,6 +4,9 @@
 #                         Must be unique per dokploy host or routers collide.
 #   APP_HOST              public host of web + api, e.g. app.staging.poppynz.com
 #   DRIZZLE_GATEWAY_HOST  public host of drizzle-gate, e.g. db.staging.poppynz.com
+#   LANDING_HOST          public host of the static landing page (Caddy), e.g.
+#                         staging.poppynz.com; its /app/... redirects to
+#                         app.<LANDING_HOST>/..., which must be APP_HOST
 #   ENVIRONMENT           dev | staging | production; gates outbound mail
 #                         (@repo/mail) and defaults to "dev" when unset, which
 #                         only mails @poppynz.com addresses and the admin accounts
@@ -19,6 +22,9 @@
 #   UAT_HELPER_PAYOUT_ACCOUNT  Stripe TEST acct_… linked to Hana
 #   BILLING_TIME_TRAVEL   enabled: Admin › Billing clock (needs sk_test_ keys)
 #   BILLING_TIME_TRAVEL_MAX_DAYS  how far ahead an admin may run (default 60)
+# Postgres, redis and typesense are separate dokploy services (database
+# services and the typesense template), so dokploy can back them up; object
+# storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and S3_* point at them.
 # The `:?` interpolation makes a missing host fail the deploy instead of
 # silently routing nothing.
 name: ${DEPLOY_NAME:?DEPLOY_NAME is required}
@@ -153,6 +159,21 @@ services:
       - traefik.http.routers.${DEPLOY_NAME}-db.entrypoints=websecure
       - traefik.http.routers.${DEPLOY_NAME}-db.tls.certresolver=letsencrypt
       - traefik.http.services.${DEPLOY_NAME}-db.loadbalancer.server.port=3000
+
+  landing:
+    build:
+      context: ./apps/landing-page/static
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${DEPLOY_NAME}-landing.rule=Host(`${LANDING_HOST:?LANDING_HOST is required}`)
+      - traefik.http.routers.${DEPLOY_NAME}-landing.entrypoints=websecure
+      - traefik.http.routers.${DEPLOY_NAME}-landing.tls.certresolver=letsencrypt
+      - traefik.http.services.${DEPLOY_NAME}-landing.loadbalancer.server.port=80
 
 volumes:
   drizzle-gateway:

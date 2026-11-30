@@ -114,6 +114,8 @@ const makeLayer = (
     makeObjectStorageTest({
       ensureBucketExists: () => Effect.void,
       ensurePublicReadBucket: () => Effect.void,
+      ensureBucketCors: () => Effect.void,
+      checkBucketExists: () => Effect.void,
       createPresignedGetUrl: (input) =>
         Effect.succeed({
           url: `https://files.test/${input.bucket}/${input.key}`,
@@ -876,9 +878,11 @@ describe('vouch privacy and photos (UAT #35, #36)', () => {
   it('records nothing when the applicant names themself', async () => {
     const undelivered: Array<UndeliveredVouchRequest> = [];
     await Effect.runPromiseExit(
-      requestVouchProgram(asSession(applicant), { email: applicant.email, relationship: 'Me' }, ctx).pipe(
-        Effect.provide(makeLayer({ undelivered }))
-      )
+      requestVouchProgram(
+        asSession(applicant),
+        { email: applicant.email, relationship: 'Me' },
+        ctx
+      ).pipe(Effect.provide(makeLayer({ undelivered })))
     );
     expect(undelivered).toEqual([]);
   });

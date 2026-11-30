@@ -21,7 +21,7 @@ code now does about them, and what to check on staging.
   means the reverse proxy (the API is down or timed out), not our handler.
 - **A photo that can't be signed no longer fails the search.** Each result's
   photo is a presigned object-storage link; a storage or env problem
-  (`OBJS_PUBLIC_BUCKET`, `RUSTFS_*`) used to fail the whole request with a 502.
+  (`OBJS_PUBLIC_BUCKET`, `S3_*`) used to fail the whole request with a 502.
   Results now come back without the photo and the API logs
   `search: profile photo could not be signed`.
 - **The city filter is optional.** A facet failure leaves the dropdown empty
@@ -40,7 +40,7 @@ code now does about them, and what to check on staging.
    (defaults `service_providers_current` / `service_providers_v1`),
    `TYPESENSE_FAMILY_COLLECTION_ALIAS` / `_VERSION`
    (defaults `families_current` / `families_v2`), `OBJS_PUBLIC_BUCKET`,
-   `RUSTFS_PUBLIC_ENDPOINT`.
+   `S3_PUBLIC_ENDPOINT`.
 3. **Aliases exist**:
    `curl -H "X-TYPESENSE-API-KEY: $KEY" $TYPESENSE/aliases` should list both
    `service_providers_current → service_providers_v1` and

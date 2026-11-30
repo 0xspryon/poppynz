@@ -306,6 +306,8 @@ const makeLayer = (
     makeObjectStorageTest({
       ensureBucketExists: () => Effect.void,
       ensurePublicReadBucket: () => Effect.void,
+      ensureBucketCors: () => Effect.void,
+      checkBucketExists: () => Effect.void,
       createPresignedPutUrl: () =>
         Effect.fail(
           new ObjectStorageError({
@@ -535,9 +537,13 @@ describe('date of birth validation (UAT #13)', () => {
 
   it('refuses an implausible date of birth on update', async () => {
     const { validateProfileUpdateInput } = await import('./profile.validator');
-    const exit = await Effect.runPromiseExit(validateProfileUpdateInput({ dateOfBirth: '198501-01-01' }));
+    const exit = await Effect.runPromiseExit(
+      validateProfileUpdateInput({ dateOfBirth: '198501-01-01' })
+    );
     expect(Exit.isFailure(exit)).toBe(true);
-    const ok = await Effect.runPromiseExit(validateProfileUpdateInput({ dateOfBirth: '1985-01-01' }));
+    const ok = await Effect.runPromiseExit(
+      validateProfileUpdateInput({ dateOfBirth: '1985-01-01' })
+    );
     expect(Exit.isSuccess(ok)).toBe(true);
   });
 });

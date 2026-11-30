@@ -152,9 +152,13 @@ const makeLayer = (
     makeObjectStorageTest({
       ensureBucketExists: () => Effect.void,
       ensurePublicReadBucket: () => Effect.void,
+      ensureBucketCors: () => Effect.void,
+      checkBucketExists: () => Effect.void,
       createPresignedGetUrl: (input) =>
         options.storageFails
-          ? Effect.fail(new ObjectStorageError({ operation: 'presign-get', cause: 'down' } as never))
+          ? Effect.fail(
+              new ObjectStorageError({ operation: 'presign-get', cause: 'down' } as never)
+            )
           : Effect.succeed({
               url: `https://files.test/${input.bucket}/${input.key}`,
               expiresAt: new Date('2026-08-01T00:05:00.000Z')
@@ -165,11 +169,9 @@ const makeLayer = (
 };
 
 describe('admin safety verification queue (UAT #29)', () => {
-  it("names the applicant and the document instead of a bare user id", async () => {
+  it('names the applicant and the document instead of a bare user id', async () => {
     const result = await Effect.runPromise(
-      listSafetyVerificationsForReviewRouteProgram(new Headers()).pipe(
-        Effect.provide(makeLayer())
-      )
+      listSafetyVerificationsForReviewRouteProgram(new Headers()).pipe(Effect.provide(makeLayer()))
     );
     expect(result.verifications[0]).toMatchObject({
       id: 'sv-1',

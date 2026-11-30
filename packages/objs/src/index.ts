@@ -1,23 +1,29 @@
 import {
+  type BucketLocationConstraint,
   CreateBucketCommand,
   GetBucketPolicyCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutObjectCommand,
   S3Client,
   type S3ClientConfig
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { rustfsConfig } from '@repo/env';
-import { Context, Data, Effect, Either, Layer } from 'effect';
+import { s3Config } from '@repo/env';
+import { Context, Data, Effect, Either, Layer, Option } from 'effect';
 
 export type ObjectStorageConfig = {
-  endpoint: string;
-  publicEndpoint: string;
+  // None on AWS: the SDK derives the endpoint from the region.
+  endpoint: Option.Option<string>;
+  // Where browsers reach presigned URLs; falls back to endpoint.
+  publicEndpoint: Option.Option<string>;
   accessKeyId: string;
   secretAccessKey: string;
   region: string;
+  // None: path-style with a custom endpoint, virtual-hosted on AWS.
+  forcePathStyle: Option.Option<boolean>;
 };
 
 export type PresignedPutInput = {
@@ -52,6 +58,7 @@ export class ObjectStorageError extends Data.TaggedError('ObjectStorageError')<{
     | 'createBucket'
     | 'getBucketPolicy'
     | 'putBucketPolicy'
+    | 'putBucketCors'
     | 'presignPutObject'
     | 'presignGetObject';
   bucket: string;
@@ -66,6 +73,13 @@ export class ObjectStorage extends Context.Tag('@repo/objs/ObjectStorage')<
   {
     ensureBucketExists: (bucket: string) => Effect.Effect<void, ObjectStorageError>;
     ensurePublicReadBucket: (bucket: string) => Effect.Effect<void, ObjectStorageError>;
+    // Lets the given browser origins PUT presigned uploads and GET objects.
+    ensureBucketCors: (
+      bucket: string,
+      allowedOrigins: ReadonlyArray<string>
+    ) => Effect.Effect<void, ObjectStorageError>;
+    // Fails when the bucket is missing or unreachable; never creates it.
+    checkBucketExists: (bucket: string) => Effect.Effect<void, ObjectStorageError>;
     createPresignedPutUrl: (
       input: PresignedPutInput
     ) => Effect.Effect<PresignedPutResult, ObjectStorageError>;
@@ -75,19 +89,48 @@ export class ObjectStorage extends Context.Tag('@repo/objs/ObjectStorage')<
   }
 >() {}
 
-const makeS3Client = (config: ObjectStorageConfig, endpoint: string) => {
-  const clientConfig: S3ClientConfig = {
-    endpoint,
-    region: config.region,
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey
-    }
-  };
+export const makeS3ClientConfig = (
+  config: ObjectStorageConfig,
+  endpoint: Option.Option<string>
+): S3ClientConfig => ({
+  ...Option.match(endpoint, { onNone: () => ({}), onSome: (value) => ({ endpoint: value }) }),
+  region: config.region,
+  forcePathStyle: Option.getOrElse(config.forcePathStyle, () => Option.isSome(endpoint)),
+  // Since @aws-sdk/client-s3 3.729 every request carries a CRC32 checksum by
+  // default. In a presigned PUT that is the checksum of an empty body, so S3
+  // rejects the browser's real upload (BadDigest). Only send checksums for
+  // the operations that require one.
+  requestChecksumCalculation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED',
+  credentials: {
+    accessKeyId: config.accessKeyId,
+    secretAccessKey: config.secretAccessKey
+  }
+});
 
-  return new S3Client(clientConfig);
-};
+// Outside us-east-1, S3 refuses a CreateBucket without the region as its
+// location constraint (IllegalLocationConstraintException).
+export const createBucketInput = (bucket: string, region: string) =>
+  region === 'us-east-1'
+    ? { Bucket: bucket }
+    : {
+        Bucket: bucket,
+        CreateBucketConfiguration: {
+          LocationConstraint: region as BucketLocationConstraint
+        }
+      };
+
+// Browsers PUT uploads straight to presigned URLs with a Content-Type header,
+// which needs a CORS preflight the bucket must answer.
+export const bucketCorsRules = (allowedOrigins: ReadonlyArray<string>) => [
+  {
+    AllowedOrigins: [...allowedOrigins],
+    AllowedMethods: ['GET', 'HEAD', 'PUT'],
+    AllowedHeaders: ['*'],
+    ExposeHeaders: ['ETag'],
+    MaxAgeSeconds: 3600
+  }
+];
 
 const isMissingBucketError = (cause: unknown) => {
   if (!cause || typeof cause !== 'object') {
@@ -130,9 +173,16 @@ const publicReadPolicy = (bucket: string) =>
     ]
   });
 
-const makeObjectStorage = (config: ObjectStorageConfig): Context.Tag.Service<ObjectStorage> => {
-  const internalClient = makeS3Client(config, config.endpoint);
-  const publicClient = makeS3Client(config, config.publicEndpoint);
+export const makeObjectStorage = (
+  config: ObjectStorageConfig
+): Context.Tag.Service<ObjectStorage> => {
+  const internalClient = new S3Client(makeS3ClientConfig(config, config.endpoint));
+  const publicClient = new S3Client(
+    makeS3ClientConfig(
+      config,
+      Option.orElse(config.publicEndpoint, () => config.endpoint)
+    )
+  );
 
   const ensureBucketExists = (bucket: string) =>
     Effect.tryPromise({
@@ -147,7 +197,9 @@ const makeObjectStorage = (config: ObjectStorageConfig): Context.Tag.Service<Obj
         }
 
         try {
-          await internalClient.send(new CreateBucketCommand({ Bucket: bucket }));
+          await internalClient.send(
+            new CreateBucketCommand(createBucketInput(bucket, config.region))
+          );
         } catch (cause) {
           if (isAlreadyExistsError(cause)) {
             return;
@@ -164,6 +216,22 @@ const makeObjectStorage = (config: ObjectStorageConfig): Context.Tag.Service<Obj
 
   return {
     ensureBucketExists,
+    checkBucketExists: (bucket) =>
+      Effect.tryPromise({
+        try: () => internalClient.send(new HeadBucketCommand({ Bucket: bucket })),
+        catch: (cause) => new ObjectStorageError({ operation: 'headBucket', bucket, cause })
+      }).pipe(Effect.asVoid),
+    ensureBucketCors: (bucket, allowedOrigins) =>
+      Effect.tryPromise({
+        try: () =>
+          internalClient.send(
+            new PutBucketCorsCommand({
+              Bucket: bucket,
+              CORSConfiguration: { CORSRules: bucketCorsRules(allowedOrigins) }
+            })
+          ),
+        catch: (cause) => new ObjectStorageError({ operation: 'putBucketCors', bucket, cause })
+      }).pipe(Effect.asVoid),
     ensurePublicReadBucket: (bucket) =>
       Effect.gen(function* () {
         yield* ensureBucketExists(bucket);
@@ -245,7 +313,7 @@ const makeObjectStorage = (config: ObjectStorageConfig): Context.Tag.Service<Obj
 
 export const ObjectStorageLive = Layer.effect(
   ObjectStorage,
-  rustfsConfig.pipe(Effect.map(makeObjectStorage))
+  s3Config.pipe(Effect.map(makeObjectStorage))
 );
 
 export const makeObjectStorageTest = (implementation: Context.Tag.Service<ObjectStorage>) =>

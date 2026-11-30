@@ -184,6 +184,8 @@ const makeLayer = (
     makeObjectStorageTest({
       ensureBucketExists: () => Effect.void,
       ensurePublicReadBucket: () => Effect.void,
+      ensureBucketCors: () => Effect.void,
+      checkBucketExists: () => Effect.void,
       createPresignedPutUrl: () =>
         Effect.fail(
           new ObjectStorageError({

@@ -24,7 +24,7 @@
 #   BILLING_TIME_TRAVEL_MAX_DAYS  how far ahead an admin may run (default 60)
 # Postgres, redis and typesense are separate dokploy services (database
 # services and the typesense template), so dokploy can back them up; object
-# storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and RUSTFS_* point at them.
+# storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and S3_* point at them.
 # The `:?` interpolation makes a missing host fail the deploy instead of
 # silently routing nothing.
 name: ${DEPLOY_NAME:?DEPLOY_NAME is required}

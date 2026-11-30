@@ -10,7 +10,7 @@ services:
     command: sh -c "bun install --frozen-lockfile && bun --cwd /usr/src/app/apps/api dev"
     env_file: './apps/api/.env'
     environment:
-      RUSTFS_ENDPOINT: http://rustfs:9000
+      S3_ENDPOINT: http://rustfs:9000
       TYPESENSE_HOST: typesense
       REDIS_URL: redis://redis:6379
     volumes:

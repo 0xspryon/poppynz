@@ -54,7 +54,8 @@ In the Stripe dashboard, **test mode**, add two endpoints, both pointing at
    `STRIPE_CONNECT_WEBHOOK_SECRET`: `account.updated`, `payout.paid`,
    `payout.failed`.
 
-See also `docs/activating-stripe-connect.md`.
+See also `docs/activating-stripe-connect.md`. Object storage (S3 buckets, CORS,
+IAM policy and the `S3_*` variables) is in `docs/s3-storage.md`.
 
 ## 2. The UAT accounts
 

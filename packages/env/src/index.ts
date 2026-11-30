@@ -59,12 +59,42 @@ export const trustedOriginsConfig = Config.all({
   )
 });
 
-export const rustfsConfig = Config.all({
-  endpoint: Config.string('RUSTFS_ENDPOINT'),
-  publicEndpoint: Config.string('RUSTFS_PUBLIC_ENDPOINT'),
-  accessKeyId: Config.string('RUSTFS_ACCESS_KEY'),
-  secretAccessKey: Config.string('RUSTFS_SECRET_KEY'),
-  region: Config.string('RUSTFS_REGION').pipe(Config.withDefault('us-east-1'))
+// S3-compatible object storage: AWS S3 on staging and production, rustfs in
+// the local compose stack.
+//   S3_ENDPOINT          custom endpoint for an S3-compatible store
+//                        (http://rustfs:9000). Leave unset for AWS: the SDK
+//                        derives it from S3_REGION.
+//   S3_PUBLIC_ENDPOINT   endpoint browsers reach presigned URLs on
+//                        (http://localhost:9000); defaults to S3_ENDPOINT.
+//   S3_FORCE_PATH_STYLE  host/bucket/key URLs instead of bucket.host/key.
+//                        Defaults to true with a custom endpoint, false on AWS.
+//   S3_MANAGE_BUCKETS    on startup, create the buckets and set their CORS and
+//                        the public bucket's read policy (default true, for
+//                        local rustfs). Set false when the buckets are
+//                        provisioned outside the app (AWS): startup then only
+//                        checks that they exist, and the keys need no
+//                        bucket-admin permissions.
+//   S3_CORS_ALLOWED_ORIGINS  ;-separated browser origins (the web app) that
+//                        may PUT presigned uploads. With S3_MANAGE_BUCKETS the
+//                        app writes them as both buckets' CORS rules; unset
+//                        leaves CORS alone (local rustfs allows every origin).
+export const s3Config = Config.all({
+  endpoint: Config.option(Config.string('S3_ENDPOINT')),
+  publicEndpoint: Config.option(Config.string('S3_PUBLIC_ENDPOINT')),
+  accessKeyId: Config.string('S3_ACCESS_KEY_ID'),
+  secretAccessKey: Config.string('S3_SECRET_ACCESS_KEY'),
+  region: Config.string('S3_REGION').pipe(Config.withDefault('us-east-1')),
+  forcePathStyle: Config.option(Config.boolean('S3_FORCE_PATH_STYLE')),
+  manageBuckets: Config.boolean('S3_MANAGE_BUCKETS').pipe(Config.withDefault(true)),
+  corsAllowedOrigins: Config.string('S3_CORS_ALLOWED_ORIGINS').pipe(
+    Config.withDefault(''),
+    Config.map((raw) =>
+      raw
+        .split(';')
+        .map((origin) => origin.trim().replace(/\/$/, ''))
+        .filter((origin) => origin.length > 0)
+    )
+  )
 });
 
 export const objectBucketsConfig = Config.all({
@@ -73,7 +103,7 @@ export const objectBucketsConfig = Config.all({
 });
 
 export const objectStorageConfig = Config.all({
-  rustfs: rustfsConfig,
+  s3: s3Config,
   buckets: objectBucketsConfig
 });
 

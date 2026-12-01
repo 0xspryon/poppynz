@@ -5,7 +5,12 @@
 
 ARG BUN_VERSION=1.3.14
 
-FROM oven/bun:${BUN_VERSION}-alpine AS build
+FROM oven/bun:${BUN_VERSION}-alpine AS bun
+
+# Bun installs the dependencies; Node runs the vite build and the prerender, which died with
+# SIGILL under Bun on the Dokploy host.
+FROM node:24-alpine AS build
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /usr/src/app
 # The lockfile covers every workspace, so --frozen-lockfile needs all their manifests;
 # --filter then installs only the landing app's dependencies.
@@ -34,7 +39,7 @@ COPY packages/ui/package.json packages/ui/
 RUN bun install --frozen-lockfile --filter landing
 COPY apps/landing apps/landing
 WORKDIR /usr/src/app/apps/landing
-RUN bun run build
+RUN npx --no-install vite build
 
 FROM caddy:2-alpine
 COPY apps/landing/Caddyfile /etc/caddy/Caddyfile

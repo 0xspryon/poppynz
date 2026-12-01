@@ -6,6 +6,9 @@ export type FooterLink = { label: string; page?: PageKey; url?: string; contact?
 export type FooterContent = {
   tagline: string;
   trust: string;
+  /** Company name, then the postal address one line per entry. */
+  address: string[];
+  phone: string;
   email: string;
   columns: { heading: string; links: FooterLink[] }[];
   copyright: string;
@@ -16,6 +19,8 @@ export const FOOTER: Localized<FooterContent> = {
   en: {
     tagline: "Vetted Mom Helpers for Canadian families. Trust runs both ways.",
     trust: "Background-checked · End-to-end encrypted",
+    address: ["Poppynz Inc.", "200 Bay Street, Suite 1200, Office 1338", "Toronto, ON M5J 2J2"],
+    phone: "647-792-7762",
     email: "support@poppynz.com",
     columns: [
       { heading: "Poppynz", links: [
@@ -34,6 +39,8 @@ export const FOOTER: Localized<FooterContent> = {
   fr: {
     tagline: "Des aides familiales vérifiées pour les familles canadiennes. La confiance va dans les deux sens.",
     trust: "Vérification des antécédents · Chiffrement de bout en bout",
+    address: ["Poppynz Inc.", "200, rue Bay, bureau 1200, local 1338", "Toronto (Ontario) M5J 2J2"],
+    phone: "647-792-7762",
     email: "support@poppynz.com",
     columns: [
       { heading: "Poppynz", links: [

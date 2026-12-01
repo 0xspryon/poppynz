@@ -19,7 +19,13 @@
 			<p style="display:flex;align-items:flex-start;gap:8px;font:400 13px/1.5 'Inter',sans-serif;color:#444650">
 				<i class="las la-shield-alt" style="font-size:16px;color:#005782"></i>{c.trust}
 			</p>
-			<a href="mailto:{c.email}" style="font:400 14px 'Inter',sans-serif">{c.email}</a>
+			<address class="ftr-address">
+				{#each c.address as line (line)}<span>{line}</span>{/each}
+				<span
+					><a href="tel:+1{c.phone.replaceAll('-', '')}">{c.phone}</a> ·
+					<a href="mailto:{c.email}">{c.email}</a></span
+				>
+			</address>
 		</div>
 		{#each c.columns as col (col.heading)}
 			<div class="ftr-col">
@@ -45,6 +51,13 @@
 </footer>
 
 <style>
+	.ftr-address {
+		display: flex;
+		flex-direction: column;
+		font: 400 14px/1.6 'Inter', sans-serif;
+		font-style: normal;
+		color: #444650;
+	}
 	/* The Contact entry opens a dialog, so it is a button dressed as the column's links. */
 	.ftr-link {
 		align-self: flex-start;

@@ -1,0 +1,85 @@
+# The prerendered landing site (apps/landing, `bun run build`) served by Caddy. TLS is
+# terminated by Dokploy's Traefik, so Caddy listens on plain HTTP inside the container.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	# www.<domain> -> <domain>, so the /app rule below never builds app.www.<domain>
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} permanent
+
+	# <domain>/app and <domain>/app/... -> app.<domain>, keeping the rest of the path and the
+	# query: staging.poppynz.com/app/auth/sign-up -> app.staging.poppynz.com/auth/sign-up. The
+	# site's CTAs link here, so one build works on every domain without JavaScript.
+	redir /app https://app.{host}/
+	handle_path /app/* {
+		redir https://app.{host}{uri}
+	}
+
+	# Pages have no trailing slash (/fr, /for-families): /fr/ -> /fr.
+	@trailing path_regexp trailing ^(/.+)/$
+	redir @trailing {re.trailing.1} permanent
+	redir /index.html / permanent
+
+	route {
+		# A first visit to / from a browser that prefers French goes to /fr. "First" means it
+		# did not come from another page of this site (the EN switch on a French page links to /
+		# and must stay English) and no earlier visit chose a language: the `lang` cookie below
+		# remembers the last language read and wins over the browser's preference.
+		@toFrench {
+			path /
+			expression `!{http.request.header.Referer}.startsWith("https://" + {http.request.host} + "/") && !{http.request.header.Referer}.startsWith("http://" + {http.request.host} + "/")`
+			expression `{http.request.cookie.lang} == "fr" || ({http.request.cookie.lang} == "" && {http.request.header.Accept-Language}.matches("^\\s*fr"))`
+		}
+		header / Vary "Accept-Language, Cookie, Referer"
+		redir @toFrench /fr 302
+
+		# Remember the language of the last page read (pages only, not assets).
+		@frPage path /fr /fr/*
+		@enPage {
+			not path /fr /fr/* /_app/* /assets/*
+			not path *.*
+		}
+		header @frPage +Set-Cookie "lang=fr; Path=/; Max-Age=31536000; SameSite=Lax"
+		header @enPage +Set-Cookie "lang=en; Path=/; Max-Age=31536000; SameSite=Lax"
+
+		# Clean URLs: /for-families -> /for-families.html, /fr -> /fr.html
+		@html {
+			not path *.*
+			file {path}.html
+		}
+		rewrite @html {path}.html
+
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# SvelteKit's hashed bundles never change; everything else revalidates daily.
+	header /_app/immutable/* Cache-Control "public, max-age=31536000, immutable"
+	header /assets/* Cache-Control "public, max-age=86400"
+
+	handle_errors {
+		@fr404 {
+			expression {http.error.status_code} == 404
+			path /fr /fr/*
+		}
+		@404 expression {http.error.status_code} == 404
+		rewrite @fr404 /fr/404.html
+		rewrite @404 /404.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+}

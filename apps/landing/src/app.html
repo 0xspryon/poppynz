@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="%paraglide.lang%" dir="%paraglide.dir%">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="%sveltekit.assets%/assets/logo-mark.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Inter:wght@400..700&display=swap"
+			rel="stylesheet"
+		/>
+		<link
+			rel="stylesheet"
+			href="https://cdn.jsdelivr.net/npm/line-awesome@1.3.0/dist/line-awesome/css/line-awesome.min.css"
+		/>
+		%sveltekit.head%
+	</head>
+	<body>
+		<!-- Plain page loads for every link: each page is a static file, /app/... is a Caddy
+		     redirect, and the language switch must reach Caddy. -->
+		<div style="display: contents" data-sveltekit-reload>%sveltekit.body%</div>
+	</body>
+</html>

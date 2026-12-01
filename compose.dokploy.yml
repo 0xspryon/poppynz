@@ -4,7 +4,7 @@
 #                         Must be unique per dokploy host or routers collide.
 #   APP_HOST              public host of web + api, e.g. app.staging.poppynz.com
 #   DRIZZLE_GATEWAY_HOST  public host of drizzle-gate, e.g. db.staging.poppynz.com
-#   LANDING_HOST          public host of the static landing page (Caddy), e.g.
+#   LANDING_HOST          public host of the landing site (apps/landing, Caddy), e.g.
 #                         staging.poppynz.com; its /app/... redirects to
 #                         app.<LANDING_HOST>/..., which must be APP_HOST.
 #                         www.<LANDING_HOST> redirects to it (needs DNS).
@@ -173,9 +173,12 @@ services:
       - traefik.http.routers.${DEPLOY_NAME}-db-http.entrypoints=web
       - traefik.http.routers.${DEPLOY_NAME}-db-http.middlewares=${DEPLOY_NAME}-https
 
+  # The SvelteKit landing site (apps/landing), prerendered to static files in
+  # both languages and served by Caddy (apps/landing/Caddyfile).
   landing:
     build:
-      context: ./apps/landing-page/static
+      context: .
+      dockerfile: ./apps/landing/Dockerfile
     restart: unless-stopped
     expose:
       - "80"

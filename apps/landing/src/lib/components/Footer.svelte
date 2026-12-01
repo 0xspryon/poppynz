@@ -15,11 +15,11 @@
 			<a href={pageUrl('home', lang())} class="brand" aria-label={m.home_label()}
 				><img src="/assets/logo-mark.svg" alt="" />poppynz</a
 			>
-			<p style="font:400 14px/1.6 'Inter';color:#444650;max-width:320px">{c.tagline}</p>
-			<p style="display:flex;align-items:flex-start;gap:8px;font:400 13px/1.5 'Inter';color:#444650">
+			<p style="font:400 14px/1.6 'Inter',sans-serif;color:#444650;max-width:320px">{c.tagline}</p>
+			<p style="display:flex;align-items:flex-start;gap:8px;font:400 13px/1.5 'Inter',sans-serif;color:#444650">
 				<i class="las la-shield-alt" style="font-size:16px;color:#005782"></i>{c.trust}
 			</p>
-			<a href="mailto:{c.email}" style="font:400 14px 'Inter'">{c.email}</a>
+			<a href="mailto:{c.email}" style="font:400 14px 'Inter',sans-serif">{c.email}</a>
 		</div>
 		{#each c.columns as col (col.heading)}
 			<div class="ftr-col">

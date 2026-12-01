@@ -23,8 +23,8 @@
 	<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px 40px">
 		<div style="display:flex;flex-direction:column;gap:14px">
 			<p class="eyebrow"><span class="dash"></span>{c.eyebrow}</p>
-			<h1 style="font:800 clamp(36px,4.4vw,56px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
-			<p style="font:400 18px/1.6 'Inter';color:#444650;max-width:600px">{c.lead}</p>
+			<h1 style="font:800 clamp(36px,4.4vw,56px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
+			<p style="font:400 18px/1.6 'Inter',sans-serif;color:#444650;max-width:600px">{c.lead}</p>
 		</div>
 		<!-- Visual only, as on the old site: there is no search yet. -->
 		<form class="search" onsubmit={(e) => e.preventDefault()}>
@@ -46,12 +46,12 @@
 		</div>
 		<div style="display:flex;flex-direction:column;gap:18px;padding:48px">
 			<div class="meta"><span class="chip chip-info">{featured.category}</span><span class="rd">{featured.readTime}</span></div>
-			<h2 style="font:800 clamp(26px,3vw,36px)/1.12 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375">
+			<h2 style="font:800 clamp(26px,3vw,36px)/1.12 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">
 				{featured.title}
 			</h2>
 			<p class="body-16">{featured.lead}</p>
 			<div style="display:flex;align-items:center;gap:12px;margin-top:auto">
-				<span class="avatar">{featured.author.initial}</span><span style="font:400 14px 'Inter';color:#444650"
+				<span class="avatar">{featured.author.initial}</span><span style="font:400 14px 'Inter',sans-serif;color:#444650"
 					>{featured.author.name} · {blogDate(featured.published, lang())}</span
 				>
 			</div>
@@ -69,7 +69,7 @@
 					<div class="meta"><span class="chip chip-info">{p.category}</span><span class="rd">{p.readTime}</span></div>
 					<h3>{p.title}</h3>
 					<p class="body-15">{p.lead}</p>
-					<span style="margin-top:auto;font:400 13px 'Inter';color:#444650">{blogDate(p.published, lang())}</span>
+					<span style="margin-top:auto;font:400 13px 'Inter',sans-serif;color:#444650">{blogDate(p.published, lang())}</span>
 				</div>
 			</a>
 		{/each}
@@ -88,7 +88,7 @@
 		border-radius: 999px;
 		border: 1.5px solid #d6e2f2;
 		background: #fff;
-		font: 500 14px 'Inter';
+		font: 500 14px 'Inter',sans-serif;
 		color: #1a3375;
 	}
 	.tag:hover {
@@ -134,7 +134,7 @@
 		flex: 1;
 	}
 	.post h3 {
-		font: 700 22px/1.2 'Hanken Grotesk';
+		font: 700 22px/1.2 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.01em;
 		color: #1a3375;
 	}
@@ -144,7 +144,7 @@
 		align-items: center;
 	}
 	.meta .rd {
-		font: 400 13px 'Inter';
+		font: 400 13px 'Inter',sans-serif;
 		color: #444650;
 	}
 	.search {
@@ -163,7 +163,7 @@
 		color: #757681;
 	}
 	.search span {
-		font: 400 15px 'Inter';
+		font: 400 15px 'Inter',sans-serif;
 		color: #757681;
 	}
 </style>

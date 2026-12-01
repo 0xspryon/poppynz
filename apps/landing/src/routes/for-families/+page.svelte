@@ -23,11 +23,11 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
-		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter';color:#444650;max-width:540px">{c.hero.lead}</p>
+		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
 		<div class="btn-row">
 			<a href={APP.signUp} class="btn-primary-15">{c.hero.ctaPrimary}</a>
 			<a href="#how" class="btn-outline-14">{c.hero.ctaSecondary}</a>
@@ -94,7 +94,7 @@
 				</div>
 				<div style="display:flex;flex-direction:column;gap:6px">
 					<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-						<span style="font:700 22px 'Hanken Grotesk';letter-spacing:-.01em;color:#001E30"
+						<span style="font:700 22px 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:#001E30"
 							>{c.profile.card.name}
 							<i
 								class="las la-hand-peace"
@@ -102,19 +102,19 @@
 							></i></span
 						><span class="vetted"><i class="las la-check-circle"></i>{c.profile.card.vetted}</span>
 					</div>
-					<span style="display:flex;align-items:center;gap:6px;font:400 14px 'Inter';color:#444650"
+					<span style="display:flex;align-items:center;gap:6px;font:400 14px 'Inter',sans-serif;color:#444650"
 						><i class="las la-map-marker" style="color:#005782"></i>{c.profile.card.location}</span
 					>
 				</div>
 			</div>
-			<p style="font:400 15px/1.6 'Inter';color:#444650">{c.profile.card.bio}</p>
+			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#444650">{c.profile.card.bio}</p>
 			<div style="display:flex;flex-direction:column;gap:8px">
 				<span class="label">{c.profile.card.servicesLabel}</span>
 				{#each c.profile.card.services as service (service.name)}
 					<div
-						style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;background:#F7F9FF;border:1.5px solid #D6E2F2;font:500 15px 'Inter'"
+						style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;background:#F7F9FF;border:1.5px solid #D6E2F2;font:500 15px 'Inter',sans-serif"
 					>
-						<span>{service.name}</span><span style="font:700 15px 'Hanken Grotesk';color:#1A3375">{service.rate}</span>
+						<span>{service.name}</span><span style="font:700 15px 'Hanken Grotesk',sans-serif;color:#1A3375">{service.rate}</span>
 					</div>
 				{/each}
 			</div>
@@ -126,7 +126,7 @@
 			<a
 				href={APP.signUp}
 				class="btn-primary-15"
-				style="display:flex;justify-content:center;padding:12px;font:600 15px 'Inter'">{c.profile.card.cta}</a
+				style="display:flex;justify-content:center;padding:12px;font:600 15px 'Inter',sans-serif">{c.profile.card.cta}</a
 			>
 		</div>
 	</div>
@@ -145,8 +145,8 @@
 			{#each c.safety.steps as step (step.n)}
 				<li class="card-dark">
 					<span class="num-light">{step.n}</span>
-					<h3 style="font:700 20px 'Hanken Grotesk';letter-spacing:-.01em;color:#fff">{step.title}</h3>
-					<p style="font:400 15px/1.55 'Inter';color:#B9C6E8">{step.text}</p>
+					<h3 style="font:700 20px 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:#fff">{step.title}</h3>
+					<p style="font:400 15px/1.55 'Inter',sans-serif;color:#B9C6E8">{step.text}</p>
 				</li>
 			{/each}
 		</ol>

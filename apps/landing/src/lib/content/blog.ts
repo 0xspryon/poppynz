@@ -503,7 +503,8 @@ export const BLOG_STRINGS: Localized<BlogStrings> = {
         icon: "hand-holding-heart",
         title: "Choisissez vos services, votre tarif et vos heures",
         text: "Gardez 85 % de ce que vous gagnez. Aucuns frais d’inscription, aucuns frais mensuels.",
-        cta: "Devenir aide familiale",
+        // Short enough for one line in the narrow side column ("Devenir aide familiale" wrapped).
+        cta: "Devenir aide",
       },
     },
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."],

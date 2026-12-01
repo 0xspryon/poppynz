@@ -25,11 +25,11 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
-		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter';color:#444650;max-width:560px">{c.hero.lead}</p>
+		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter',sans-serif;color:#444650;max-width:560px">{c.hero.lead}</p>
 		<div style="display:flex;flex-wrap:wrap;gap:10px">
 			{#each c.hero.nav as label, i (label)}
 				<a href={ANCHORS[i]} class="pill-nav">{label}</a>
@@ -54,7 +54,7 @@
 					>
 				</div>
 			{/each}
-			<p style="font:400 13px/1.5 'Inter';color:#444650">{c.hero.card.note}</p>
+			<p style="font:400 13px/1.5 'Inter',sans-serif;color:#444650">{c.hero.card.note}</p>
 		</div>
 	</div>
 </section>
@@ -97,7 +97,7 @@
 					style="display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:8px;background:#fff;border:1.5px solid #F5C9A8"
 				>
 					<i class="las la-check" style="color:#F26E21;font-size:20px;margin-top:1px"></i><span
-						style="font:400 15px/1.5 'Inter'">{point}</span
+						style="font:400 15px/1.5 'Inter',sans-serif">{point}</span
 					>
 				</li>
 			{/each}
@@ -118,8 +118,8 @@
 				<li class="row-dark" style="align-items:flex-start">
 					<span class="num-light" style="margin-top:3px">{step.n}</span><span
 						style="display:flex;flex-direction:column;gap:4px"
-						><span style="font:700 17px 'Hanken Grotesk';color:#fff">{step.title}</span><span
-							style="font:400 15px/1.5 'Inter';color:#B9C6E8">{step.text}</span
+						><span style="font:700 17px 'Hanken Grotesk',sans-serif;color:#fff">{step.title}</span><span
+							style="font:400 15px/1.5 'Inter',sans-serif;color:#B9C6E8">{step.text}</span
 						></span
 					>
 				</li>
@@ -183,7 +183,7 @@
 				style="display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-radius:8px;background:#fff;border:1.5px solid #D6E2F2"
 			>
 				<i class="las la-times-circle" style="color:#BA1A1A;font-size:22px;flex:none"></i><span
-					style="font:400 16px/1.5 'Inter'">{item}</span
+					style="font:400 16px/1.5 'Inter',sans-serif">{item}</span
 				>
 			</li>
 		{/each}

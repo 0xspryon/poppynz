@@ -33,8 +33,7 @@
 		# remembers the last language read and wins over the browser's preference.
 		@toFrench {
 			path /
-			expression `!{http.request.header.Referer}.startsWith("https://" + {http.request.host} + "/") && !{http.request.header.Referer}.startsWith("http://" + {http.request.host} + "/")`
-			expression `{http.request.cookie.lang} == "fr" || ({http.request.cookie.lang} == "" && {http.request.header.Accept-Language}.matches("^\\s*fr"))`
+			expression `!{http.request.header.Referer}.startsWith("https://" + {http.request.hostport} + "/") && !{http.request.header.Referer}.startsWith("http://" + {http.request.hostport} + "/") && ({http.request.cookie.lang} == "fr" || ({http.request.cookie.lang} == "" && {http.request.header.Accept-Language}.matches("^\\s*fr")))`
 		}
 		header / Vary "Accept-Language, Cookie, Referer"
 		redir @toFrench /fr 302

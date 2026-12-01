@@ -24,11 +24,11 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
-		<p style="font:400 19px/1.6 'Inter';color:#444650;max-width:540px">{c.hero.lead}</p>
+		<p style="font:400 19px/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
 		<div class="btn-row">
 			<a href={APP.signUp} class="btn-primary-15">{c.hero.primary}</a>
 			<a href="#daycares" class="btn-outline-14">{c.hero.secondary}</a>
@@ -82,10 +82,10 @@
 						class="las la-bell"
 						style="display:inline-block;transform-origin:top center;animation:wiggle 1.2s ease-in-out infinite"
 					></i>{c.notify.card.chip}</span
-				><span style="font:400 13px 'Inter';color:#444650">{c.notify.card.time}</span>
+				><span style="font:400 13px 'Inter',sans-serif;color:#444650">{c.notify.card.time}</span>
 			</div>
-			<h3 style="font:700 22px 'Hanken Grotesk';letter-spacing:-.01em;color:#1A3375">{c.notify.card.title}</h3>
-			<ul style="display:flex;flex-direction:column;gap:8px;font:400 15px 'Inter';color:#001E30">
+			<h3 style="font:700 22px 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:#1A3375">{c.notify.card.title}</h3>
+			<ul style="display:flex;flex-direction:column;gap:8px;font:400 15px 'Inter',sans-serif;color:#001E30">
 				{#each c.notify.card.rows as row (row.icon)}
 					<li style="display:flex;gap:10px">
 						<i class="las la-{row.icon}" style="color:#005782;font-size:18px"></i>{row.text}
@@ -96,7 +96,7 @@
 			<!-- svelte-ignore a11y_invalid_attribute -->
 			<a
 				href="#"
-				style="align-self:flex-start;padding:11px 20px;border-radius:999px;background:#37B5FF;color:#fff;font:600 14px 'Inter';box-shadow:0 10px 24px -10px rgba(55,181,255,.65)"
+				style="align-self:flex-start;padding:11px 20px;border-radius:999px;background:#37B5FF;color:#fff;font:600 14px 'Inter',sans-serif;box-shadow:0 10px 24px -10px rgba(55,181,255,.65)"
 				>{c.notify.card.cta}</a
 			>
 		</div>
@@ -105,7 +105,7 @@
 		<p class="eyebrow">{c.notify.eyebrow}</p>
 		<h2 class="h2-sm" style="text-wrap:initial">{c.notify.title}</h2>
 		<p class="lead">{c.notify.lead}</p>
-		<p style="font:400 15px/1.6 'Inter';color:#444650">{c.notify.note}</p>
+		<p style="font:400 15px/1.6 'Inter',sans-serif;color:#444650">{c.notify.note}</p>
 	</div>
 </section>
 
@@ -123,7 +123,7 @@
 		<ul style="display:flex;flex-direction:column;gap:12px">
 			{#each c.daycares.rows as row (row.n)}
 				<li class="row-dark">
-					<span class="num-light">{row.n}</span><span style="font:400 16px 'Inter';color:#fff">{row.text}</span>
+					<span class="num-light">{row.n}</span><span style="font:400 16px 'Inter',sans-serif;color:#fff">{row.text}</span>
 				</li>
 			{/each}
 			<li class="row-dark" style="align-items:flex-end;padding-bottom:0;overflow:hidden">
@@ -133,8 +133,9 @@
 					height="400"
 					alt=""
 					loading="lazy"
+					class="help-art"
 					style="flex:none;height:96px;width:auto;margin-bottom:-2px"
-				/><span class="help" style="font:400 15px/1.5 'Inter';color:#B9C6E8;padding:14px 0">{@html c.daycares.help}</span>
+				/><span class="help" style="font:400 15px/1.5 'Inter',sans-serif;color:#B9C6E8;padding:14px 0">{@html c.daycares.help}</span>
 			</li>
 		</ul>
 	</div>
@@ -142,7 +143,7 @@
 
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:720px">
-		<h2 style="font:800 clamp(32px,4vw,48px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
+		<h2 style="font:800 clamp(32px,4vw,48px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">
 			<a href={APP.signUp} class="btn-primary">{c.cta.primary}</a>
@@ -167,7 +168,7 @@
 		transform: translateY(-4px) rotate(-0.6deg);
 	}
 	.dstep .n {
-		font: 700 13px 'Inter';
+		font: 700 13px 'Inter',sans-serif;
 		letter-spacing: 0.08em;
 		color: #005782;
 		display: inline-block;
@@ -177,8 +178,19 @@
 		transform: rotate(6deg);
 	}
 	/* The support address inside the content's help text. */
+	.help {
+		min-width: 0;
+	}
+	/* The address moves to its own line, whole, rather than running past the card. */
 	.help :global(a) {
+		display: inline-block;
 		color: #fff;
 		font-weight: 600;
+	}
+	/* On phones the illustration leaves the text too narrow for the address: drop it. */
+	@media (max-width: 479.98px) {
+		.help-art {
+			display: none;
+		}
 	}
 </style>

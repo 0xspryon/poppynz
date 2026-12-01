@@ -15,6 +15,6 @@
 >
 	<a href={pageUrl('home', lang())} class="brand"><img src="/assets/logo-mark.svg" alt="" />poppynz</a>
 	<h1 class="h2-cta">{m.not_found_title()}</h1>
-	<p style="font:400 18px/1.6 'Inter';color:#444650;max-width:520px">{m.not_found_body()}</p>
+	<p style="font:400 18px/1.6 'Inter',sans-serif;color:#444650;max-width:520px">{m.not_found_body()}</p>
 	<a href={pageUrl('home', lang())} class="btn-primary">{m.not_found_cta()}</a>
 </div>

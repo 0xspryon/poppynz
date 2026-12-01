@@ -39,28 +39,28 @@
 	</div>
 	<div style="display:flex;flex-direction:column;gap:20px">
 		<h1
-			style="font:800 clamp(34px,4.4vw,58px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:800 clamp(34px,4.4vw,58px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{p.title}
 		</h1>
-		<p style="font:400 clamp(17px,1.4vw,20px)/1.6 'Inter';color:#444650;max-width:70ch">{p.lead}</p>
+		<p style="font:400 clamp(17px,1.4vw,20px)/1.6 'Inter',sans-serif;color:#444650;max-width:70ch">{p.lead}</p>
 	</div>
 	<div
 		style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 32px;padding-top:24px;border-top:1.5px solid #D6E2F2"
 	>
 		<div class="byline">
 			<span class="avatar">{p.author.initial}</span><span style="display:flex;flex-direction:column;gap:2px"
-				><span style="font:700 15px 'Hanken Grotesk';color:#001E30"
+				><span style="font:700 15px 'Hanken Grotesk',sans-serif;color:#001E30"
 					>{p.author.name}{#if p.author.role}
-						<span style="font:400 13px 'Inter';color:#444650">· {p.author.role}</span>{/if}</span
-				><span style="font:400 13px 'Inter';color:#444650"
+						<span style="font:400 13px 'Inter',sans-serif;color:#444650">· {p.author.role}</span>{/if}</span
+				><span style="font:400 13px 'Inter',sans-serif;color:#444650"
 					>{s.article.published}
 					{blogDate(p.published, lang())}{#if p.updated}{` · ${s.article.updated} ${blogDate(p.updated, lang())}`}{/if}</span
 				></span
 			>
 		</div>
 		<div style="display:flex;align-items:center;gap:8px">
-			<span style="font:500 13px 'Inter';color:#444650;margin-right:4px">{s.article.share}</span>
+			<span style="font:500 13px 'Inter',sans-serif;color:#444650;margin-right:4px">{s.article.share}</span>
 			{#each SHARE_ICONS as icon, i (icon)}
 				<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
 				<a href="#" aria-label={s.article.shareOn[i]} class="share"><i class="lab {icon}"></i></a>
@@ -74,7 +74,7 @@
 		<div class="shadow-deep" style="height:clamp(260px,42vw,560px);border-radius:14px;overflow:hidden">
 			<Photo src={p.hero.src} alt={p.hero.alt} credit={p.hero.creditText} href={p.hero.href} />
 		</div>
-		<figcaption style="font:400 13px/1.5 'Inter';color:#444650">{p.hero.caption}</figcaption>
+		<figcaption style="font:400 13px/1.5 'Inter',sans-serif;color:#444650">{p.hero.caption}</figcaption>
 	</figure>
 </section>
 
@@ -129,7 +129,7 @@
 					<div class="body">
 						<div class="meta"><span class="chip chip-info">{r.category}</span><span class="rd">{r.readTime}</span></div>
 						<h3>{r.title}</h3>
-						<span style="margin-top:auto;font:400 13px 'Inter';color:#444650">{blogDate(r.published, lang())}</span>
+						<span style="margin-top:auto;font:400 13px 'Inter',sans-serif;color:#444650">{blogDate(r.published, lang())}</span>
 					</div>
 				</a>
 			{/each}
@@ -145,7 +145,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 8px;
-		font: 500 14px 'Inter';
+		font: 500 14px 'Inter',sans-serif;
 		color: #444650;
 	}
 	.crumb a {
@@ -220,7 +220,7 @@
 		display: block;
 		padding: 8px 14px;
 		border-left: 2px solid transparent;
-		font: 500 14px/1.4 'Inter';
+		font: 500 14px/1.4 'Inter',sans-serif;
 		color: #444650;
 	}
 	.toc a:hover {
@@ -235,15 +235,15 @@
 		flex-direction: column;
 		gap: 26px;
 		min-width: 0;
-		font: 400 18px/1.7 'Inter';
+		font: 400 18px/1.7 'Inter',sans-serif;
 		color: #1d2a3a;
 	}
 	.prose :global(.intro) {
-		font: 500 21px/1.6 'Inter';
+		font: 500 21px/1.6 'Inter',sans-serif;
 		color: #001e30;
 	}
 	.prose :global(h2) {
-		font: 800 clamp(26px, 2.6vw, 34px)/1.15 'Hanken Grotesk';
+		font: 800 clamp(26px, 2.6vw, 34px)/1.15 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.02em;
 		color: #1a3375;
 		padding-top: 16px;
@@ -290,17 +290,17 @@
 		background: #ecf4ff;
 	}
 	.prose :global(.level .n) {
-		font: 700 13px 'Inter';
+		font: 700 13px 'Inter',sans-serif;
 		letter-spacing: 0.08em;
 		color: #005782;
 	}
 	.prose :global(.level h3) {
-		font: 700 20px/1.2 'Hanken Grotesk';
+		font: 700 20px/1.2 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.01em;
 		color: #1a3375;
 	}
 	.prose :global(.level p) {
-		font: 400 14px/1.55 'Inter';
+		font: 400 14px/1.55 'Inter',sans-serif;
 		color: #444650;
 	}
 	.prose :global(.level .tag) {
@@ -308,7 +308,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font: 600 12px 'Inter';
+		font: 600 12px 'Inter',sans-serif;
 	}
 	.prose :global(.level .tag i) {
 		font-size: 16px;
@@ -331,7 +331,7 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		font: 700 19px 'Hanken Grotesk';
+		font: 700 19px 'Hanken Grotesk',sans-serif;
 		color: #1a3375;
 	}
 	.prose :global(.cmp h3 i) {
@@ -341,7 +341,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		font: 400 15px/1.5 'Inter';
+		font: 400 15px/1.5 'Inter',sans-serif;
 		color: #444650;
 	}
 	.prose :global(.cmp li) {
@@ -366,10 +366,10 @@
 		color: #37b5ff;
 	}
 	.prose :global(.quote p) {
-		font: 500 italic clamp(20px, 2vw, 26px)/1.4 'Hanken Grotesk';
+		font: 500 italic clamp(20px, 2vw, 26px)/1.4 'Hanken Grotesk',sans-serif;
 	}
 	.prose :global(.quote footer) {
-		font: 400 14px 'Inter';
+		font: 400 14px 'Inter',sans-serif;
 		color: #b9c6e8;
 	}
 	.prose :global(.callout) {
@@ -386,7 +386,7 @@
 		color: #f26e21;
 	}
 	.prose :global(.callout p) {
-		font: 400 15px/1.55 'Inter';
+		font: 400 15px/1.55 'Inter',sans-serif;
 		color: #001e30;
 	}
 
@@ -395,7 +395,7 @@
 		border-radius: 999px;
 		border: 1.5px solid #d6e2f2;
 		background: #fff;
-		font: 500 14px 'Inter';
+		font: 500 14px 'Inter',sans-serif;
 		color: #1a3375;
 	}
 	.pill:hover {
@@ -413,12 +413,12 @@
 		border: 1.5px solid #d6e2f2;
 	}
 	.side-card h3 {
-		font: 700 20px/1.2 'Hanken Grotesk';
+		font: 700 20px/1.2 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.01em;
 		color: #1a3375;
 	}
 	.side-card p {
-		font: 400 14px/1.55 'Inter';
+		font: 400 14px/1.55 'Inter',sans-serif;
 		color: #444650;
 	}
 	.side-card .btn-primary-14 {
@@ -453,7 +453,7 @@
 		flex: 1;
 	}
 	.related h3 {
-		font: 700 21px/1.2 'Hanken Grotesk';
+		font: 700 21px/1.2 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.01em;
 		color: #1a3375;
 	}
@@ -463,7 +463,7 @@
 		align-items: center;
 	}
 	.meta .rd {
-		font: 400 13px 'Inter';
+		font: 400 13px 'Inter',sans-serif;
 		color: #444650;
 	}
 </style>

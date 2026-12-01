@@ -29,12 +29,12 @@
 		<div class="stack-24">
 			<p class="eyebrow-light"><span class="dash"></span>{c.hero.eyebrow}</p>
 			<h1
-				style="font:700 clamp(38px,4.6vw,60px)/1.08 'Hanken Grotesk';letter-spacing:-.02em;color:#fff;text-wrap:balance"
+				style="font:700 clamp(38px,4.6vw,60px)/1.08 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#fff;text-wrap:balance"
 			>
 				{c.hero.title} <span class="accent">{c.hero.titleAccent}</span>
 				{c.hero.titleTail}
 			</h1>
-			<p style="font:400 17px/1.65 'Inter';color:#B9C6E8;max-width:480px">{c.hero.lead}</p>
+			<p style="font:400 17px/1.65 'Inter',sans-serif;color:#B9C6E8;max-width:480px">{c.hero.lead}</p>
 			<div class="btn-row">
 				<a href={APP.signUp} class="btn-primary-15">{c.hero.ctaPrimary}</a>
 				<a href="#documents" class="btn-ghost-light">{c.hero.ctaSecondary}</a>
@@ -43,9 +43,9 @@
 		<blockquote
 			style="display:flex;flex-direction:column;gap:14px;max-width:460px;padding-top:24px;border-top:1px solid rgba(255,255,255,.15)"
 		>
-			<p style="font:500 italic 20px/1.5 'Hanken Grotesk';color:#ECF4FF">{c.hero.quote.text}</p>
+			<p style="font:500 italic 20px/1.5 'Hanken Grotesk',sans-serif;color:#ECF4FF">{c.hero.quote.text}</p>
 			<footer style="display:flex;align-items:center;gap:12px">
-				<span class="avatar">{c.hero.quote.initial}</span><span style="font:400 14px 'Inter';color:#B9C6E8"
+				<span class="avatar">{c.hero.quote.initial}</span><span style="font:400 14px 'Inter',sans-serif;color:#B9C6E8"
 					>{c.hero.quote.who}</span
 				>
 			</footer>
@@ -133,7 +133,7 @@
 		>
 			<div style="display:flex;align-items:center;gap:10px">
 				<span class="chip chip-req">{c.onboarding.required.chip}</span>
-				<h3 style="font:700 22px 'Hanken Grotesk';letter-spacing:-.01em;color:#1A3375">
+				<h3 style="font:700 22px 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:#1A3375">
 					{c.onboarding.required.title}
 				</h3>
 			</div>
@@ -150,7 +150,7 @@
 		>
 			<div style="display:flex;align-items:center;gap:10px">
 				<span class="chip chip-info">{c.onboarding.optional.chip}</span>
-				<h3 style="font:700 22px 'Hanken Grotesk';letter-spacing:-.01em;color:#1A3375">
+				<h3 style="font:700 22px 'Hanken Grotesk',sans-serif;letter-spacing:-.01em;color:#1A3375">
 					{c.onboarding.optional.title}
 				</h3>
 			</div>
@@ -210,7 +210,7 @@
 		<ul style="display:flex;flex-direction:column;gap:12px">
 			{#each c.major.rows as row (row.n)}
 				<li class="row-dark">
-					<span class="num-light">{row.n}</span><span style="font:400 16px 'Inter';color:#fff">{row.text}</span>
+					<span class="num-light">{row.n}</span><span style="font:400 16px 'Inter',sans-serif;color:#fff">{row.text}</span>
 				</li>
 			{/each}
 		</ul>
@@ -237,7 +237,7 @@
 		border: 1.5px solid #1a3375;
 		background: transparent;
 		color: #1a3375;
-		font: 600 14px 'Inter';
+		font: 600 14px 'Inter',sans-serif;
 		cursor: pointer;
 	}
 	.svc-add:hover {

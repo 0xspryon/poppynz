@@ -35,7 +35,7 @@
 	<div class="hero-copy" style="gap:28px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,5vw,68px)/1.05 'Hanken Grotesk';letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:800 clamp(38px,5vw,68px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 			<span
@@ -43,7 +43,7 @@
 				>{c.hero.titleHighlight}</span
 			>
 		</h1>
-		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter';color:#444650;max-width:540px">{c.hero.lead}</p>
+		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
 		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;max-width:580px">
 			<a href={APP.signUp} class="hero-card l">
 				<span class="bubble bubble-40"><i class="las la-search"></i></span>
@@ -85,12 +85,12 @@
 		</div>
 		<div class="float-card">
 			<span
-				style="display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:999px;background:#37B5FF;color:#fff;font:700 15px 'Inter'"
+				style="display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:999px;background:#37B5FF;color:#fff;font:700 15px 'Inter',sans-serif"
 				>{c.hero.floatCard.initial}</span
 			>
 			<span style="display:flex;flex-direction:column;gap:3px"
-				><span style="font:700 15px 'Hanken Grotesk';color:#001E30">{c.hero.floatCard.name}</span><span
-					style="font:400 13px 'Inter';color:#444650">{c.hero.floatCard.meta}</span
+				><span style="font:700 15px 'Hanken Grotesk',sans-serif;color:#001E30">{c.hero.floatCard.name}</span><span
+					style="font:400 13px 'Inter',sans-serif;color:#444650">{c.hero.floatCard.meta}</span
 				></span
 			>
 			<span class="vetted" style="margin-left:8px"><i class="las la-check-circle"></i>{c.hero.floatCard.vetted}</span>
@@ -140,8 +140,8 @@
 		<div class="panel-navy">
 			<span class="bubble-light"><i class="las la-user-shield"></i></span>
 			<h3 class="h3-lg" style="color:#fff">{c.safety.reviewed.title}</h3>
-			<p style="font:400 15px/1.6 'Inter';color:#B9C6E8">{c.safety.reviewed.p1}</p>
-			<p style="font:400 15px/1.6 'Inter';color:#B9C6E8">{c.safety.reviewed.p2}</p>
+			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#B9C6E8">{c.safety.reviewed.p1}</p>
+			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#B9C6E8">{c.safety.reviewed.p2}</p>
 			<p class="note-light" style="margin-top:auto">
 				<i class="las la-lock" style="font-size:16px"></i>{c.safety.reviewed.note}
 			</p>
@@ -149,7 +149,7 @@
 		<div class="panel">
 			<span class="bubble bubble-48"><i class="las la-home"></i></span>
 			<h3 class="h3-lg">{c.safety.families.title}</h3>
-			<p style="font:400 15px/1.6 'Inter';color:#444650">{c.safety.families.text}</p>
+			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#444650">{c.safety.families.text}</p>
 			<a href={pageUrl('safety', lang())} class="link-arrow" style="margin-top:auto"
 				>{c.safety.families.link} <i class="las la-arrow-right"></i></a
 			>
@@ -224,7 +224,7 @@
 					<span class="city"><i class="las la-map-marker"></i>{city}</span>
 				{/each}
 				<span
-					style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px dashed #C5C6D2;font:500 14px 'Inter';color:#444650;transform:rotate(-2deg)"
+					style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px dashed #C5C6D2;font:500 14px 'Inter',sans-serif;color:#444650;transform:rotate(-2deg)"
 					><i class="las la-star" style="color:#EA42B9"></i>{c.neighbourhood.next}</span
 				>
 			</div>
@@ -293,11 +293,11 @@
 		transform: translateY(-4px) rotate(0.8deg);
 	}
 	.hero-card .t {
-		font: 700 18px 'Hanken Grotesk';
+		font: 700 18px 'Hanken Grotesk',sans-serif;
 		color: #1a3375;
 	}
 	.hero-card .d {
-		font: 400 14px/1.5 'Inter';
+		font: 400 14px/1.5 'Inter',sans-serif;
 		color: #444650;
 	}
 	.hero-card .go {
@@ -307,7 +307,7 @@
 		gap: 8px;
 		padding: 10px 18px;
 		color: #fff;
-		font: 600 14px 'Inter';
+		font: 600 14px 'Inter',sans-serif;
 	}
 	.hero-card .go i {
 		display: inline-block;
@@ -333,7 +333,7 @@
 		align-items: center;
 	}
 	.step .n {
-		font: 700 13px 'Inter';
+		font: 700 13px 'Inter',sans-serif;
 		letter-spacing: 0.08em;
 		color: #005782;
 		display: inline-block;
@@ -366,12 +366,12 @@
 		transform: translateY(-4px) rotate(-0.6deg);
 	}
 	.svc .t {
-		font: 700 21px 'Hanken Grotesk';
+		font: 700 21px 'Hanken Grotesk',sans-serif;
 		letter-spacing: -0.01em;
 		color: #1a3375;
 	}
 	.svc .d {
-		font: 400 14px/1.5 'Inter';
+		font: 400 14px/1.5 'Inter',sans-serif;
 		color: #444650;
 		max-width: 30ch;
 	}
@@ -405,7 +405,7 @@
 		transform: rotate(0) translateY(-4px) !important;
 	}
 	.quote blockquote {
-		font: 500 italic 22px/1.45 'Hanken Grotesk';
+		font: 500 italic 22px/1.45 'Hanken Grotesk',sans-serif;
 		color: #1a3375;
 	}
 	.quote figcaption {
@@ -415,7 +415,7 @@
 		margin-top: auto;
 	}
 	.quote figcaption span:last-child {
-		font: 400 14px 'Inter';
+		font: 400 14px 'Inter',sans-serif;
 		color: #444650;
 	}
 	.city {
@@ -425,7 +425,7 @@
 		padding: 8px 14px;
 		border-radius: 999px;
 		background: #e1f0ff;
-		font: 500 14px 'Inter';
+		font: 500 14px 'Inter',sans-serif;
 		color: #1a3375;
 		transition:
 			transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),

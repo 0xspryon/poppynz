@@ -13,6 +13,7 @@ FROM base AS deps
 COPY package.json bun.lock turbo.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/docs/package.json apps/docs/
+COPY apps/landing/package.json apps/landing/
 COPY apps/web/package.json apps/web/
 COPY apps/worker/package.json apps/worker/
 COPY packages/billing/package.json packages/billing/

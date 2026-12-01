@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"lang_switch_label": "Langue",
+	"lang_switch_to_en": "English",
+	"lang_switch_to_fr": "Français",
+	"contact_title": "Nous joindre",
+	"contact_body": "Des questions sur Poppynz, votre compte ou une réservation ? Écrivez à notre équipe de soutien et nous vous répondrons dans un délai d’un jour ouvrable.",
+	"contact_cta": "Écrire à {email}",
+	"contact_close": "Fermer",
+	"not_found_meta_title": "Page introuvable — Poppynz",
+	"not_found_title": "Nous n’avons pas trouvé cette page.",
+	"not_found_body": "Le lien est peut-être périmé. Retournez à l’accueil pour trouver des aides, le jumelage garderie et tout le reste.",
+	"not_found_cta": "Retour à l’accueil",
+	"home_label": "Accueil Poppynz",
+	"breadcrumb_label": "Fil d’Ariane"
+}

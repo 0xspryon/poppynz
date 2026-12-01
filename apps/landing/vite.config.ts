@@ -1,0 +1,61 @@
+import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { defineConfig } from 'vitest/config';
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { allUrls, urlPatterns } from './src/lib/site.ts';
+
+export default defineConfig({
+	server: {
+		// Honour the port the preview tooling assigns.
+		port: process.env.PORT ? Number(process.env.PORT) : undefined
+	},
+	plugins: [
+		sveltekit({
+			compilerOptions: {
+				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			// A fully static site: every page in both languages is prerendered to build/, which
+			// Caddy serves (see Caddyfile). /for-families becomes for-families.html.
+			adapter: adapter({ precompress: true }),
+			// Absolute /_app/... URLs: Caddy serves 404.html at whatever path was missing.
+			paths: { relative: false },
+			prerender: {
+				// The crawler would find most French pages through the language switch, but listing
+				// every URL means a page nothing links to is still built.
+				entries: ['*', ...allUrls()],
+				// /app/... is Caddy's redirect to app.<host>, not a page of this site.
+				handleHttpError: ({ path, message }) => {
+					if (path === '/app' || path.startsWith('/app/')) return;
+					throw new Error(message);
+				}
+			}
+		}),
+
+		paraglideVitePlugin({
+			project: './project.inlang',
+			outdir: './src/lib/paraglide',
+			// The locale comes from the URL only (/fr/... is French, everything else English).
+			// First-visit language detection is a Caddy redirect, since the site is static.
+			strategy: ['url', 'baseLocale'],
+			urlPatterns: urlPatterns(),
+			trailingSlash: 'never',
+			emitTsDeclarations: true
+		})
+	],
+	test: {
+		expect: { requireAssertions: true },
+		projects: [
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'server',
+					environment: 'node',
+					include: ['src/**/*.{test,spec}.{js,ts}'],
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+				}
+			}
+		]
+	}
+});

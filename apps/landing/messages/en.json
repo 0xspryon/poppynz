@@ -1,0 +1,16 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"lang_switch_label": "Language",
+	"lang_switch_to_en": "English",
+	"lang_switch_to_fr": "Français",
+	"contact_title": "Contact us",
+	"contact_body": "Questions about Poppynz, your account or a booking? Write to our support team and we’ll get back to you within one business day.",
+	"contact_cta": "Write to {email}",
+	"contact_close": "Close",
+	"not_found_meta_title": "Page not found — Poppynz",
+	"not_found_title": "We couldn’t find that page.",
+	"not_found_body": "The link may be out of date. Head back home to find helpers, daycare matching and everything else.",
+	"not_found_cta": "Back to home",
+	"home_label": "Poppynz home",
+	"breadcrumb_label": "Breadcrumb"
+}

@@ -38,6 +38,7 @@ import {
 import { SafetyVerificationQueue, type SafetyVerificationQueueError } from '@repo/queue';
 import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
+import { currentCredibledAdminFee } from '@/api/lib/credibled-admin-fee';
 import { scheduleFamilySearchReconcile } from '@/api/lib/family-search-jobs';
 import {
   AuthService,
@@ -272,7 +273,10 @@ export const getMySafetyVerificationRouteProgram = (headers: Headers) =>
     const payments = yield* Payments;
     const credibled = yield* Credibled;
     const typeRepo = yield* KycDocumentTypeRepo;
-    const policy = yield* policyConfig;
+    // Admins change the fee on the fly; the payment row freezes what was quoted.
+    const { adminFeeCents } = yield* currentCredibledAdminFee.pipe((errors) =>
+      mapRepoError(errors)
+    );
 
     const [record, openOrder, types] = yield* Effect.all(
       [
@@ -300,7 +304,7 @@ export const getMySafetyVerificationRouteProgram = (headers: Headers) =>
     const quoted = yield* basketQuote(
       userAndSession.user.id,
       toLineItems(items, types),
-      policy.adminFeeCents,
+      adminFeeCents,
       today()
     ).pipe(
       Effect.map((quote) => ({ quote, quoteBlockedReason: null })),
@@ -489,7 +493,10 @@ export const orderSafetyCheckRouteProgram = (c: HonoContext<HonoEnv>, headers: H
     const credibled = yield* Credibled;
     const typeRepo = yield* KycDocumentTypeRepo;
     const authService = yield* AuthService;
-    const policy = yield* policyConfig;
+    // Admins change the fee on the fly; the payment row freezes what was quoted.
+    const { adminFeeCents } = yield* currentCredibledAdminFee.pipe((errors) =>
+      mapRepoError(errors)
+    );
 
     const audience = credibledAudienceForRole(role);
     if (!credibled.isConfigured(audience)) {
@@ -536,12 +543,7 @@ export const orderSafetyCheckRouteProgram = (c: HonoContext<HonoEnv>, headers: H
       );
     }
 
-    const quote = yield* basketQuote(
-      userId,
-      toLineItems(items, types),
-      policy.adminFeeCents,
-      today()
-    );
+    const quote = yield* basketQuote(userId, toLineItems(items, types), adminFeeCents, today());
 
     // Who keeps a card on file for later (contract billing) is a permission,
     // not a role check: families hold billing:write, helpers pay one-off.

@@ -172,6 +172,22 @@ describe('what the applicant sees before there is a verdict', () => {
     expect(state.cost?.totalCents).toBe(5000);
   });
 
+  it('says the payment was received once the money is in, even before Credibled has the order', () => {
+    expect(
+      summary({ order: order({ status: 'paid' }), payment: payment({ status: 'captured' }) })
+    ).toMatchObject({ status: 'payment_pending', paymentReceived: true });
+    expect(
+      summary({
+        order: order({ status: 'payment_pending' }),
+        payment: payment({ status: 'pending' })
+      }).paymentReceived
+    ).toBe(false);
+    expect(summary({ order: order({ status: 'draft' }) }).paymentReceived).toBe(false);
+    expect(
+      summary({ order: order(), payment: payment({ status: 'refunded' }) }).paymentReceived
+    ).toBe(false);
+  });
+
   it('shows a cost only for money actually taken', () => {
     expect(summary({ order: order(), payment: payment({ status: 'pending' }) }).cost).toBeNull();
     expect(summary({ order: order(), payment: payment({ status: 'failed' }) }).cost).toBeNull();

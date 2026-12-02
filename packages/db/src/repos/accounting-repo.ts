@@ -1,12 +1,13 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
 import type { SqlError } from '@effect/sql/SqlError';
-import { and, asc, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DrizzleLive } from '../effect-db';
 import {
   billingAuditEvent,
   billingIncident,
   billingLedgerEntry,
+  checkOrder,
   contract,
   contractCycle,
   contractExtraSession,
@@ -142,6 +143,43 @@ export type AccountingTrail = {
   resolutions: ReadonlyArray<AccountingResolution>;
 };
 
+/** A person on a payment row (the payer, or the helper a booking paid). */
+export type AccountingPerson = { id: string; name: string; email: string };
+
+/**
+ * One payment attempt as the accountant's payments list shows it (UAT): who
+ * paid, when, for what — a Credibled background check, a booking cycle or an
+ * extra session — and how it ended.
+ */
+export type AccountingPaymentRow = {
+  id: string;
+  kind: string;
+  status: string;
+  provider: string;
+  providerReference: string | null;
+  amountCents: number;
+  feeCents: number;
+  taxCents: number;
+  totalCents: number;
+  capturedCents: number | null;
+  currency: string;
+  description: string | null;
+  lastError: string | null;
+  createdAt: Date;
+  capturedAt: Date | null;
+  refundedAt: Date | null;
+  releasedAt: Date | null;
+  payer: AccountingPerson | null;
+  /** Bookings: the contract, the cycle number or the extra session's date,
+   * and the helper on the other side. */
+  contractId: string | null;
+  cycleIndex: number | null;
+  extraSessionDate: string | null;
+  counterpart: AccountingPerson | null;
+  /** Background checks: the Credibled order the payment settled. */
+  checkOrderId: string | null;
+};
+
 export class AccountingRepo extends Context.Tag('@repo/db/AccountingRepo')<
   AccountingRepo,
   {
@@ -158,6 +196,11 @@ export class AccountingRepo extends Context.Tag('@repo/db/AccountingRepo')<
     appendMark: (event: BillingAuditInsert) => Effect.Effect<BillingAuditEvent, SqlError>;
     /** Every audit event of an entity, oldest first. */
     listMarks: (entity: string) => Effect.Effect<Array<BillingAuditEvent>, SqlError>;
+    /** Payments dated (captured, else created) in [from, to), newest first. */
+    listPayments: (range: {
+      from: Date;
+      to: Date;
+    }) => Effect.Effect<Array<AccountingPaymentRow>, SqlError>;
   }
 >() {}
 
@@ -439,7 +482,96 @@ export const AccountingRepoLive = Layer.effect(
           .returning()
           .pipe(Effect.map((rows) => rows[0]!)),
 
-      listMarks: (entity) => listMarks(entity)
+      listMarks: (entity) => listMarks(entity),
+
+      listPayments: ({ from, to }) =>
+        Effect.gen(function* () {
+          const dated = sql<Date>`coalesce(${payment.capturedAt}, ${payment.createdAt})`;
+          const rows = yield* db
+            .select()
+            .from(payment)
+            .where(and(gte(dated, from), lt(dated, to)))
+            .orderBy(desc(dated), desc(payment.id));
+          if (rows.length === 0) return [];
+          const ids = rows.map((row) => row.id);
+          const [cycles, extras, orders] = yield* Effect.all(
+            [
+              db
+                .select({
+                  paymentId: contractCycle.paymentId,
+                  contractId: contractCycle.contractId,
+                  index: contractCycle.index
+                })
+                .from(contractCycle)
+                .where(inArray(contractCycle.paymentId, ids)),
+              db
+                .select({
+                  paymentId: contractExtraSession.paymentId,
+                  contractId: contractExtraSession.contractId,
+                  date: contractExtraSession.date
+                })
+                .from(contractExtraSession)
+                .where(inArray(contractExtraSession.paymentId, ids)),
+              db
+                .select({ paymentId: checkOrder.paymentId, id: checkOrder.id })
+                .from(checkOrder)
+                .where(inArray(checkOrder.paymentId, ids))
+            ],
+            { concurrency: 'unbounded' }
+          );
+          const contractIds = unique([
+            ...cycles.map((row) => row.contractId),
+            ...extras.map((row) => row.contractId)
+          ]);
+          const contracts =
+            contractIds.length === 0
+              ? []
+              : yield* db
+                  .select({ id: contract.id, providerUserId: contract.providerUserId })
+                  .from(contract)
+                  .where(inArray(contract.id, contractIds));
+          const userIds = unique([
+            ...rows.map((row) => row.userId),
+            ...contracts.map((row) => row.providerUserId)
+          ]);
+          const people = yield* db
+            .select({ id: user.id, name: user.name, email: user.email })
+            .from(user)
+            .where(inArray(user.id, userIds));
+          const person = (id: string | null | undefined) =>
+            people.find((row) => row.id === id) ?? null;
+          return rows.map((row): AccountingPaymentRow => {
+            const cycle = cycles.find((entry) => entry.paymentId === row.id);
+            const extra = extras.find((entry) => entry.paymentId === row.id);
+            const contractId = cycle?.contractId ?? extra?.contractId ?? null;
+            const helper = contracts.find((entry) => entry.id === contractId);
+            return {
+              id: row.id,
+              kind: row.kind,
+              status: row.status,
+              provider: row.provider,
+              providerReference: row.providerReference,
+              amountCents: row.amountCents,
+              feeCents: row.feeCents,
+              taxCents: row.taxCents,
+              totalCents: row.totalCents,
+              capturedCents: row.capturedCents,
+              currency: row.currency,
+              description: row.description,
+              lastError: row.lastError,
+              createdAt: row.createdAt,
+              capturedAt: row.capturedAt,
+              refundedAt: row.refundedAt,
+              releasedAt: row.releasedAt,
+              payer: person(row.userId),
+              contractId,
+              cycleIndex: cycle?.index ?? null,
+              extraSessionDate: extra?.date ?? null,
+              counterpart: person(helper?.providerUserId),
+              checkOrderId: orders.find((entry) => entry.paymentId === row.id)?.id ?? null
+            };
+          });
+        })
     };
   })
 );
@@ -468,7 +600,8 @@ export const emptyAccountingSources = (): AccountingSources => ({
  * test can read (and that `listSources` and `listMarks` return). */
 export const makeInMemoryAccountingRepo = (
   sources: Partial<AccountingSources> = {},
-  trail: Partial<AccountingTrail> = {}
+  trail: Partial<AccountingTrail> = {},
+  paymentRows: ReadonlyArray<AccountingPaymentRow> = []
 ) => {
   const marks: Array<BillingAuditEvent> = [...(sources.marks ?? [])];
   let sequence = 0;
@@ -506,7 +639,19 @@ export const makeInMemoryAccountingRepo = (
         marks.push(row);
         return row;
       }),
-    listMarks: (entity) => Effect.sync(() => marks.filter((row) => row.entity === entity))
+    listMarks: (entity) => Effect.sync(() => marks.filter((row) => row.entity === entity)),
+    listPayments: ({ from, to }) =>
+      Effect.sync(() =>
+        paymentRows
+          .filter((row) => {
+            const at = (row.capturedAt ?? row.createdAt).getTime();
+            return at >= from.getTime() && at < to.getTime();
+          })
+          .sort(
+            (a, b) =>
+              (b.capturedAt ?? b.createdAt).getTime() - (a.capturedAt ?? a.createdAt).getTime()
+          )
+      )
   });
   return { layer, marks };
 };

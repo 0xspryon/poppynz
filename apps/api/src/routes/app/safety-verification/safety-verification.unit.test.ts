@@ -5,6 +5,7 @@ import {
   makeCheckOrderRepoTest,
   makeFamilySearchOutboxRepoTest,
   makeInMemoryBillingCustomerRepo,
+  makeInMemoryPlatformSettingsRepo,
   makeKycDocumentTypeRepoTest,
   makePaymentRepoTest,
   makeSeededTaxConfigRepo,
@@ -265,6 +266,8 @@ const makeLayer = (
     provider?: 'mock' | 'stripe';
     /** The payer's profile province (`state_province`); null = none. */
     province?: string | null;
+    /** The admin-set Credibled fee; unset = the env default (500). */
+    adminFeeCents?: unknown;
     recorded?: Recorded;
   } = {}
 ) => {
@@ -283,6 +286,11 @@ const makeLayer = (
   const province = options.province === undefined ? 'ON' : options.province;
   return Layer.mergeAll(
     makeSeededTaxConfigRepo().layer,
+    makeInMemoryPlatformSettingsRepo(
+      options.adminFeeCents === undefined
+        ? {}
+        : { credibled_admin_fee_cents: options.adminFeeCents }
+    ).layer,
     makeUserProfileRepoTest({
       create: () => Effect.die('not used'),
       findByUserId: (userId) =>
@@ -903,6 +911,32 @@ describe('ordering a check', () => {
       'HST (ON) 13%'
     ]);
     expect(result.quote?.totalCents).toBe(8475);
+  });
+
+  it('quotes the admin-set fee once an admin has changed it', async () => {
+    const result = await Effect.runPromise(
+      getMySafetyVerificationRouteProgram(new Headers()).pipe(
+        Effect.provide(makeLayer({ ...basketReady, adminFeeCents: 1200 }))
+      )
+    );
+    // 7000 checks + 1200 fee, + HST (ON) 13% on both (910 + 156).
+    expect(result.quote?.feeCents).toBe(1200);
+    expect(result.quote?.totalCents).toBe(7000 + 1200 + 910 + 156);
+  });
+
+  it('falls back to the default fee when the stored value is not a whole number of cents', async () => {
+    const result = await Effect.runPromise(
+      getMySafetyVerificationRouteProgram(new Headers()).pipe(
+        Effect.provide(makeLayer({ ...basketReady, adminFeeCents: 'lots' }))
+      )
+    );
+    expect(result.quote?.feeCents).toBe(500);
+  });
+
+  it('freezes the admin-set fee onto the payment row', async () => {
+    const recorded = record();
+    await placeOrder({ ...basketReady, adminFeeCents: 0, recorded });
+    expect(recorded.paymentsCreated[0]).toMatchObject({ feeCents: 0, totalCents: 7000 + 910 });
   });
 
   it('charges the summed basket once and, when the provider settles at once, hands the order to the worker', async () => {

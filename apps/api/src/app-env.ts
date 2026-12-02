@@ -21,6 +21,7 @@ import type {
   KycDocumentTypeRepo,
   PaymentRepo,
   PayoutAccountRepo,
+  PlatformSettingsRepo,
   ServiceCatalogueRepo,
   ServiceNeededRepo,
   ServiceOfferedRepo,
@@ -86,6 +87,7 @@ export type AppServices =
   | TaxConfigRepo
   | TaxReportRepo
   | PayoutAccountRepo
+  | PlatformSettingsRepo
   | UserDirectoryRepo
   | UserSearchRepo
   | ConversationRepo

@@ -13,6 +13,7 @@ const itemEndpoint = apiClient.accountant.reimbursements[':key'].$get;
 const noteEndpoint = apiClient.accountant.reimbursements[':key'].notes.$post;
 const reconcileEndpoint = apiClient.accountant.reimbursements[':key'].reconcile.$post;
 const reportEndpoint = apiClient.accountant.reports[':report'].$get;
+const paymentsEndpoint = apiClient.accountant.payments.$get;
 const reconciliationEndpoint = apiClient.accountant.reconciliation.$get;
 const runEndpoint = apiClient.accountant.reconciliation.runs.$post;
 const resolveEndpoint = apiClient.accountant.reconciliation.items[':key'].resolve.$post;
@@ -29,6 +30,8 @@ export type ReimbursementList = Ok<ReturnType<typeof listReimbursements>>;
 export type Reimbursement = ReimbursementList['items'][number];
 export type ReimbursementTotals = ReimbursementList['totals'];
 export type ReimbursementDetail = Ok<ReturnType<typeof getReimbursement>>;
+export type PaymentList = Ok<ReturnType<typeof listPayments>>;
+export type PaymentRow = PaymentList['items'][number];
 export type ReconciliationView = Ok<ReturnType<typeof getReconciliation>>;
 export type ReconciliationRow = ReconciliationView['items'][number];
 export type ReconciliationRun = ReconciliationView['runs'][number];
@@ -38,6 +41,7 @@ export type AccountantError =
 	| ErrorsOf<typeof noteEndpoint>
 	| ErrorsOf<typeof reconcileEndpoint>
 	| ErrorsOf<typeof reportEndpoint>
+	| ErrorsOf<typeof paymentsEndpoint>
 	| ErrorsOf<typeof reconciliationEndpoint>
 	| ErrorsOf<typeof runEndpoint>
 	| ErrorsOf<typeof resolveEndpoint>
@@ -116,6 +120,22 @@ export async function getAccountantReport(report: ReportKind, from: string, to: 
 	return call(reportEndpoint(args(reportEndpoint, { param: { report }, query: { from, to } })));
 }
 
+/** Every payment in a period: who paid, when, for what (UAT). `kind` and
+ * `status` are comma lists. */
+export type PaymentFilter = {
+	from: string;
+	to: string;
+	kind?: string;
+	status?: string;
+	party?: string;
+};
+
+export async function listPayments(filter: PaymentFilter) {
+	return call(
+		paymentsEndpoint(args(paymentsEndpoint, { query: clean(filter as Record<string, string>) }))
+	);
+}
+
 export async function getReconciliation(from: string, to: string, view: 'exceptions' | 'all') {
 	return call(reconciliationEndpoint({ query: { from, to, view } }));
 }
@@ -131,6 +151,8 @@ export async function resolveReconciliationItem(key: string, note: string, resol
 /** CSV downloads, fetched by the browser with the session cookie. */
 export const reimbursementsCsvUrl = (filter: ReimbursementFilter) =>
 	`${API_BASE_PATH}/accountant/reimbursements.csv?${new URLSearchParams(clean(filter)).toString()}`;
+export const paymentsCsvUrl = (filter: PaymentFilter) =>
+	`${API_BASE_PATH}/accountant/payments.csv?${new URLSearchParams(clean(filter as Record<string, string>)).toString()}`;
 export const reportCsvUrl = (report: ReportKind, from: string, to: string) =>
 	`${API_BASE_PATH}/accountant/reports/${report}.csv?${new URLSearchParams({ from, to }).toString()}`;
 export const reconciliationCsvUrl = (from: string, to: string, view: 'exceptions' | 'all') =>
@@ -393,6 +415,38 @@ export const reconciliationRunErrorText = (error: string | null): string => {
 	return error;
 };
 
+/** What a payment paid for. */
+export const paymentKindLabel = (kind: string): string => {
+	switch (kind) {
+		case 'credibled_order':
+			return m.books_payment_kind_credibled();
+		case 'contract_cycle':
+			return m.books_payment_kind_booking();
+		case 'contract_extra_session':
+			return m.books_payment_kind_extra_session();
+		default:
+			return kind;
+	}
+};
+
+/** How a payment ended, as the accountant reads it. */
+export const paymentStatusLabel = (row: { status: string; released: boolean }): string => {
+	if (row.released) return m.books_payment_status_released();
+	switch (row.status) {
+		case 'captured':
+		case 'authorised':
+			return m.books_payment_status_paid();
+		case 'refunded':
+			return m.books_payment_status_refunded();
+		case 'failed':
+			return m.books_payment_status_failed();
+		case 'pending':
+			return m.books_payment_status_pending();
+		default:
+			return row.status;
+	}
+};
+
 /** The toast for a refused or failed request. */
 export const accountantErrorText = (error: { code: string; status?: number | null }): string => {
 	switch (error.code) {
@@ -419,6 +473,7 @@ export const accountantErrorText = (error: { code: string; status?: number | nul
 		case 'INVALID_REIMBURSEMENT_NOTE':
 		case 'INVALID_RECONCILE_INPUT':
 		case 'INVALID_ACCOUNTANT_REPORT_QUERY':
+		case 'INVALID_ACCOUNTANT_PAYMENTS_QUERY':
 		case 'INVALID_RECONCILIATION_PERIOD':
 		case 'INVALID_RECONCILIATION_RUN':
 		case 'INVALID_RECONCILIATION_RESOLUTION':

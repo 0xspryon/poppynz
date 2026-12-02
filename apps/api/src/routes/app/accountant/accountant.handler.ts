@@ -7,6 +7,7 @@
  *   GET  /accountant/reimbursements/:key             one item with its full trail
  *   POST /accountant/reimbursements/:key/notes       add a note (audited)
  *   POST /accountant/reimbursements/:key/reconcile   mark (or unmark) reconciled (audited)
+ *   GET  /accountant/payments(.csv)                  every payment: who paid, when, for what
  *   GET  /accountant/reports/:report(.csv)           liabilities | refunds | absorbed | fees
  *   GET  /accountant/reconciliation(.csv)            a period's matched and unmatched items
  *   POST /accountant/reconciliation/runs             import the provider's transactions now
@@ -47,6 +48,7 @@ import {
 } from '@repo/billing';
 import {
   AccountingRepo,
+  type AccountingPaymentRow,
   OBLIGATION_AUDIT_ENTITY,
   RECONCILIATION_AUDIT_ENTITY,
   ReconciliationRepo,
@@ -72,6 +74,7 @@ import {
   runError,
   validateItemKey,
   validateNote,
+  validatePaymentsQuery,
   validatePeriod,
   validateReconcile,
   validateReimbursementQuery,
@@ -472,6 +475,176 @@ export const reportCsv = (result: Effect.Effect.Success<ReturnType<typeof report
   }
 };
 
+// Payments --------------------------------------------------------------
+// UAT: the accountant's list of every payment — "John paid for his
+// background check on this date, and for a booking on that one" — rather
+// than digging through the reconciliation, which is for matching the
+// provider's books.
+
+/** Money that actually moved to Poppynz on a row (a hold-then-capture row
+ * may have taken less than its total). */
+const collectedCents = (row: AccountingPaymentRow) =>
+  row.status === 'captured' || row.status === 'authorised' || row.status === 'refunded'
+    ? (row.capturedCents ?? row.totalCents)
+    : 0;
+
+const matchesParty = (row: AccountingPaymentRow, party: string | undefined) => {
+  if (!party) return true;
+  const needle = party.toLowerCase();
+  return [row.payer, row.counterpart].some(
+    (person) =>
+      person !== null &&
+      (person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle))
+  );
+};
+
+export const paymentView = (row: AccountingPaymentRow) => ({
+  id: row.id,
+  kind: row.kind as AccountingPaymentRow['kind'],
+  status: row.status,
+  /** A contract hold Poppynz let go without charging. */
+  released: row.releasedAt !== null,
+  provider: row.provider,
+  providerReference: row.providerReference,
+  amountCents: row.amountCents,
+  feeCents: row.feeCents,
+  taxCents: row.taxCents,
+  totalCents: row.totalCents,
+  collectedCents: collectedCents(row),
+  currency: row.currency,
+  description: row.description,
+  lastError: row.lastError,
+  /** When the money moved (captured), else when the attempt was made. */
+  paidAt: iso(row.capturedAt),
+  createdAt: row.createdAt.toISOString(),
+  refundedAt: iso(row.refundedAt),
+  payer: row.payer,
+  contractId: row.contractId,
+  cycleNumber: row.cycleIndex === null ? null : row.cycleIndex + 1,
+  extraSessionDate: row.extraSessionDate,
+  counterpart: row.counterpart,
+  checkOrderId: row.checkOrderId
+});
+
+export const listPaymentsProgram = (
+  query: Effect.Effect.Success<ReturnType<typeof validatePaymentsQuery>>
+) =>
+  Effect.gen(function* () {
+    const range = dayRange(query.from, query.to);
+    const rows = yield* (yield* AccountingRepo)
+      .listPayments(range)
+      .pipe((errors) => repoFailure(errors));
+    const items = rows.filter(
+      (row) =>
+        (!query.kind ||
+          query.kind.length === 0 ||
+          (query.kind as Array<string>).includes(row.kind)) &&
+        (!query.status ||
+          query.status.length === 0 ||
+          (query.status as Array<string>).includes(row.status)) &&
+        matchesParty(row, query.party)
+    );
+    const sum = (kind: string) =>
+      items
+        .filter((row) => row.kind === kind)
+        .reduce((total, row) => total + collectedCents(row), 0);
+    return {
+      items,
+      totals: {
+        count: items.length,
+        collectedCents: items.reduce((total, row) => total + collectedCents(row), 0),
+        refundedCents: items
+          .filter((row) => row.status === 'refunded')
+          .reduce((total, row) => total + collectedCents(row), 0),
+        backgroundChecksCents: sum('credibled_order'),
+        bookingsCents: sum('contract_cycle') + sum('contract_extra_session')
+      }
+    };
+  });
+
+const paymentsQueryOf = (query: Record<string, string | undefined>) =>
+  validatePaymentsQuery(
+    Object.fromEntries(
+      Object.entries(query).filter(([, value]) => value !== undefined && value !== '')
+    )
+  );
+
+export const listPaymentsRouteProgram = (
+  headers: Headers,
+  query: Record<string, string | undefined>
+) =>
+  Effect.gen(function* () {
+    const input = yield* paymentsQueryOf(query);
+    yield* gate(headers, { reimbursements: ['read'] });
+    yield* checkRange(input.from, input.to, MAX_VIEW_DAYS);
+    const { items, totals } = yield* listPaymentsProgram(input);
+    return { from: input.from, to: input.to, items: items.map(paymentView), totals };
+  });
+
+const PAYMENT_KIND_LABEL: Record<string, string> = {
+  credibled_order: 'Background check (Credibled)',
+  contract_cycle: 'Booking',
+  contract_extra_session: 'Booking (extra session)'
+};
+
+export const paymentsCsv = (items: ReadonlyArray<AccountingPaymentRow>) =>
+  csv(
+    [
+      'date',
+      'payer',
+      'payer_email',
+      'type',
+      'status',
+      'helper',
+      'contract',
+      'cycle',
+      'extra_session_date',
+      'amount',
+      'fee',
+      'tax',
+      'total',
+      'collected',
+      'refunded_at',
+      'currency',
+      'provider',
+      'provider_reference',
+      'payment_id'
+    ],
+    items.map((row) => [
+      (row.capturedAt ?? row.createdAt).toISOString(),
+      row.payer?.name ?? '',
+      row.payer?.email ?? '',
+      PAYMENT_KIND_LABEL[row.kind] ?? row.kind,
+      row.releasedAt !== null ? 'released' : row.status,
+      row.counterpart?.name ?? '',
+      row.contractId ?? '',
+      row.cycleIndex === null ? '' : row.cycleIndex + 1,
+      row.extraSessionDate ?? '',
+      dollars(row.amountCents),
+      dollars(row.feeCents),
+      dollars(row.taxCents),
+      dollars(row.totalCents),
+      dollars(collectedCents(row)),
+      iso(row.refundedAt) ?? '',
+      row.currency,
+      row.provider,
+      row.providerReference ?? '',
+      row.id
+    ])
+  );
+
+export const paymentsCsvRouteProgram = (
+  headers: Headers,
+  query: Record<string, string | undefined>
+) =>
+  Effect.gen(function* () {
+    const input = yield* paymentsQueryOf(query);
+    yield* gate(headers, { reimbursements: ['read'] });
+    yield* checkRange(input.from, input.to, MAX_VIEW_DAYS);
+    const { items } = yield* listPaymentsProgram(input);
+    return { from: input.from, to: input.to, text: paymentsCsv(items) };
+  });
+
 // Reconciliation --------------------------------------------------------
 
 const resolutionsByKey = (marks: ReadonlyArray<BillingAuditEvent>) => {
@@ -741,6 +914,8 @@ export type AccountantRouteError =
   | Effect.Effect.Error<ReturnType<typeof addReimbursementNoteRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof reconcileReimbursementRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof reportRouteProgram>>
+  | Effect.Effect.Error<ReturnType<typeof listPaymentsRouteProgram>>
+  | Effect.Effect.Error<ReturnType<typeof paymentsCsvRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof reconciliationRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof reconciliationCsvRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof runReconciliationRouteProgram>>
@@ -924,6 +1099,23 @@ export async function reportCsvHandler(c: HonoContext<HonoEnv>) {
   if (Exit.isSuccess(exit)) {
     const result = exit.value;
     return csvResponse(c, reportCsv(result), `${result.report}-${result.from}-to-${result.to}.csv`);
+  }
+  return exitToResponse(c, exit);
+}
+
+export async function listPaymentsHandler(c: HonoContext<HonoEnv>) {
+  return exitToResponse(
+    c,
+    await c.get('runtime').runPromiseExit(listPaymentsRouteProgram(c.req.raw.headers, queryOf(c)))
+  );
+}
+
+export async function paymentsCsvHandler(c: HonoContext<HonoEnv>) {
+  const exit = await c
+    .get('runtime')
+    .runPromiseExit(paymentsCsvRouteProgram(c.req.raw.headers, queryOf(c)));
+  if (Exit.isSuccess(exit)) {
+    return csvResponse(c, exit.value.text, `payments-${exit.value.from}-to-${exit.value.to}.csv`);
   }
   return exitToResponse(c, exit);
 }

@@ -15,6 +15,10 @@
 	import DocumentChecklist from '$lib/components/verification/DocumentChecklist.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import {
+		checkListStateOf,
+		type CheckListState
+	} from '$lib/components/verification/check-list-state';
 
 	interface Props {
 		role: 'family' | 'service-provider';
@@ -41,10 +45,12 @@
 	let errorMessage = $state('');
 	/** documentTypeIds sitting in the unpaid Credibled list. */
 	let queuedTypeIds = $state<Array<string>>([]);
+	let checkListState = $state<CheckListState>('closed');
 
 	async function loadBasket() {
 		const result = await getSafetyVerification();
 		queuedTypeIds = result.ok ? result.data.basket.map((entry) => entry.documentTypeId) : [];
+		checkListState = result.ok ? checkListStateOf(result.data) : 'closed';
 	}
 
 	async function load() {
@@ -115,6 +121,7 @@
 		<DocumentChecklist
 			{documents}
 			{queuedTypeIds}
+			{checkListState}
 			onchanged={reload}
 			checkListHref={verificationHref}
 		/>

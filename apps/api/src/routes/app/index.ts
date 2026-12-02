@@ -25,6 +25,7 @@ import { adminServicesOfferedRoute } from './admin/services-offered';
 import { adminUsersRoute } from './admin/users';
 import { adminUserSearchesRoute } from './admin/user-searches';
 import { userSearchesRoute } from './user-searches/user-searches';
+import { adminCredibledSettingsRoute } from './admin/credibled-settings';
 import { adminSafetyVerificationsRoute } from './admin/safety-verifications';
 import { safetyVerificationRoute } from './safety-verification/safety-verification';
 import { referralsRoute } from './referrals/referrals';
@@ -71,6 +72,7 @@ export const appRoutes = new Hono<HonoEnv>()
   .route('/safety-verification', safetyVerificationRoute)
   .route('/billing', billingRoute)
   .route('/admin/safety-verifications', adminSafetyVerificationsRoute)
+  .route('/admin/credibled-settings', adminCredibledSettingsRoute)
   .route('/referrals', referralsRoute)
   .route('/vouches', vouchesRoute)
   .route('/admin/vouches', adminVouchesRoute)

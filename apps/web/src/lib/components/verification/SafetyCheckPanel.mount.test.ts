@@ -335,3 +335,60 @@ describe('SafetyCheckPanel check list (UAT #15)', () => {
 		expect(text).toContain('Your check list is ready');
 	});
 });
+
+describe('SafetyCheckPanel guidance (UAT)', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const render = (overrides: Record<string, unknown>) => {
+		const app = mount(SafetyCheckPanel, {
+			target: document.body,
+			props: { summary: summary(overrides), onchanged: vi.fn(async () => {}) }
+		});
+		flushSync();
+		return app;
+	};
+
+	const currentStep = () =>
+		document.querySelector('[aria-current="step"]')?.textContent?.replace(/\s+/g, ' ').trim();
+
+	it('walks the applicant through choose → pay → complete, marking where they are', () => {
+		const app = render({ basket: [] });
+		expect(document.querySelectorAll('[aria-label="How a Credibled check works"] li')).toHaveLength(
+			3
+		);
+		expect(currentStep()).toContain('Choose documents');
+		unmount(app);
+
+		const ready = render({});
+		expect(currentStep()).toContain('Pay once');
+		unmount(ready);
+
+		const invited = render({
+			verification: { ...verification, status: 'invited', applicationUrl: 'https://c.test/x' }
+		});
+		expect(currentStep()).toContain('Complete with Credibled');
+		expect(currentStep()).toContain('Open the link Credibled emailed you');
+		unmount(invited);
+	});
+
+	it('says the payment was received once paid, even before Credibled has placed the order', () => {
+		const app = render({
+			verification: { ...verification, status: 'payment_pending', paymentReceived: true }
+		});
+		expect(document.body.textContent).toContain('Payment received');
+		expect(document.body.textContent).not.toContain('We are confirming your payment');
+		expect(currentStep()).toContain('Complete with Credibled');
+		unmount(app);
+	});
+
+	it('still says the payment is being confirmed while it is', () => {
+		const app = render({
+			verification: { ...verification, status: 'payment_pending', paymentReceived: false }
+		});
+		expect(document.body.textContent).toContain('Payment in progress');
+		expect(currentStep()).toContain('Pay once');
+		unmount(app);
+	});
+});

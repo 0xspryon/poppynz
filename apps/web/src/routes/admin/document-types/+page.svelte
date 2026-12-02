@@ -14,6 +14,7 @@
 		type CredibledCheckTypeValue
 	} from '@repo/credibled/check-types';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
+	import CredibledFeeCard from '$lib/components/admin/CredibledFeeCard.svelte';
 	import DocumentTypeDialog from '$lib/components/admin/DocumentTypeDialog.svelte';
 	import { formatMoney } from '$lib/money';
 	import { m } from '$lib/paraglide/messages';
@@ -222,6 +223,8 @@
 		{m.admin_doctypes_new()}
 	</button>
 </div>
+
+<CredibledFeeCard />
 
 {#if errorMessage}
 	<p

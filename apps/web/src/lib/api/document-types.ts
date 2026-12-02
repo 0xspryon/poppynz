@@ -52,3 +52,24 @@ export async function removeDocumentType(id: string) {
 }
 
 export type { ApiResult };
+
+// The Credibled administration fee — admins change it on the fly; payments
+// keep the fee they were quoted. Backed by /admin/credibled-settings.
+const credibledSettingsEndpoint = apiClient.admin['credibled-settings'].$get;
+const updateCredibledSettingsEndpoint = apiClient.admin['credibled-settings'].$put;
+
+export type CredibledSettings = Extract<
+	Awaited<ReturnType<typeof getCredibledSettings>>,
+	{ ok: true }
+>['data'];
+
+export async function getCredibledSettings() {
+	return call(credibledSettingsEndpoint());
+}
+
+export async function updateCredibledSettings(input: { adminFeeCents: number }) {
+	// The API reads this body via parseJsonBody (no hono validator), so the RPC
+	// input type omits `json` — the client still serializes it at runtime.
+	const args = { json: input } as unknown as Parameters<typeof updateCredibledSettingsEndpoint>[0];
+	return call(updateCredibledSettingsEndpoint(args));
+}

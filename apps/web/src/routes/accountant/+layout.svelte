@@ -105,6 +105,13 @@
 		// Tier 3 step 5: the books, each by its permission.
 		...(access?.reimbursementsRead
 			? [
+					// UAT: every payment — background checks and bookings — by payer.
+					{
+						href: resolve('/accountant/payments'),
+						label: m.nav_payments(),
+						icon: 'la-receipt',
+						group: groupBooks
+					},
 					{
 						href: resolve('/accountant/reimbursements'),
 						label: m.nav_reimbursements(),

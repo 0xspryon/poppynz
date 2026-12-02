@@ -21,6 +21,7 @@
 	import SafetyCheckPanel from '$lib/components/verification/SafetyCheckPanel.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { checkListStateOf } from '$lib/components/verification/check-list-state';
 
 	type StepId = 'identity' | 'background-check' | 'review';
 	type StepState = 'done' | 'progress' | 'attention' | 'todo';
@@ -91,6 +92,7 @@
 	const identityDocs = $derived(documents.filter((doc) => !isBackgroundDoc(doc)));
 	const gateDocs = $derived(documents.filter(isBackgroundDoc));
 	const queuedTypeIds = $derived(safety?.basket.map((entry) => entry.documentTypeId) ?? []);
+	const checkListState = $derived(safety ? checkListStateOf(safety) : 'closed');
 
 	const identityState = $derived.by((): StepState => {
 		const required = identityDocs.filter((doc) => !doc.isOptional);
@@ -231,6 +233,7 @@
 			<DocumentChecklist
 				documents={identityDocs}
 				{queuedTypeIds}
+				{checkListState}
 				onchanged={load}
 				oncheckList={() => scrollToStep('background-check')}
 				checkListPlace={m.provider_verification_place_background_step()}
@@ -248,6 +251,7 @@
 					<DocumentChecklist
 						documents={gateDocs}
 						{queuedTypeIds}
+						{checkListState}
 						onchanged={load}
 						oncheckList={() => scrollToStep('background-check')}
 						checkListPlace={m.provider_verification_place_check_list_below()}

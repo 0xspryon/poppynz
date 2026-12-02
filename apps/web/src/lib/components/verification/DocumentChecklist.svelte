@@ -9,6 +9,7 @@
 	import type { OnboardingDocument } from '$lib/api/onboarding';
 	import { uploadKycDocument } from '$lib/api/kyc-documents';
 	import { addSafetyVerificationItem, submitSafetyDocument } from '$lib/api/safety-verification';
+	import type { CheckListState } from './check-list-state';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
 	import UploadDocumentDialog from '$lib/components/UploadDocumentDialog.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -17,8 +18,11 @@
 
 	interface Props {
 		documents: Array<OnboardingDocument>;
-		/** documentTypeIds sitting in the unpaid Credibled list. */
+		/** documentTypeIds on the Credibled check list. */
 		queuedTypeIds: Array<string>;
+		/** Whether that list is still to be paid, being paid, or paid for (UAT:
+		 * a paid check must not keep saying "scheduled, waiting for payment"). */
+		checkListState?: CheckListState;
 		onchanged: () => Promise<void>;
 		checkListHref?: ResolvedPathname;
 		oncheckList?: () => void;
@@ -33,6 +37,7 @@
 	let {
 		documents,
 		queuedTypeIds,
+		checkListState = 'unpaid',
 		onchanged,
 		checkListHref,
 		oncheckList,
@@ -56,9 +61,7 @@
 
 	const requiredDocs = $derived(documents.filter((doc) => !doc.isOptional));
 	const optionalDocs = $derived(documents.filter((doc) => doc.isOptional));
-	const requiredSubmitted = $derived(
-		requiredDocs.filter((doc) => !needsUpload(doc)).length
-	);
+	const requiredSubmitted = $derived(requiredDocs.filter((doc) => !needsUpload(doc)).length);
 
 	/** Nothing valid on file: never provided, or approved but past its expiry
 	 * date (R9) — either way the applicant owes a fresh document. */
@@ -85,8 +88,29 @@
 		addingId = null;
 	}
 
+	/** On the check list, and the list is still in play (not a past order). */
+	function queued(doc: OnboardingDocument) {
+		return checkListState !== 'closed' && queuedTypeIds.includes(doc.documentTypeId);
+	}
+
+	/** Paid for (or being paid for): Credibled collects it, nothing to upload. */
+	function withCredibled(doc: OnboardingDocument) {
+		return (
+			needsUpload(doc) &&
+			queued(doc) &&
+			(checkListState === 'ordered' || checkListState === 'paying')
+		);
+	}
+
 	function chipStatus(doc: OnboardingDocument): ChipStatus {
-		return doc.status;
+		return withCredibled(doc) ? 'in-progress' : doc.status;
+	}
+
+	function chipLabel(doc: OnboardingDocument): string | undefined {
+		if (!withCredibled(doc)) return undefined;
+		return checkListState === 'paying'
+			? m.verify_doc_payment_in_progress()
+			: m.verify_doc_ordered_from_credibled();
 	}
 
 	function openUpload(doc: OnboardingDocument) {
@@ -159,18 +183,13 @@
 	}
 </script>
 
-{#snippet checkListLink(classes: string, label: string)}
+{#snippet checkListLink(classes: string, label: string, title: string)}
 	{#if checkListHref}
-		<a class={classes} href={checkListHref} title={m.verify_waiting_for_payment()}>
+		<a class={classes} href={checkListHref} {title}>
 			{label}
 		</a>
 	{:else}
-		<button
-			type="button"
-			class={classes}
-			title={m.verify_waiting_for_payment()}
-			onclick={oncheckList}
-		>
+		<button type="button" class={classes} {title} onclick={oncheckList}>
 			{label}
 		</button>
 	{/if}
@@ -196,11 +215,7 @@
 			>
 				<i
 					class="las la-file-alt text-lg
-						{doc.status === 'approved'
-						? 'text-success'
-						: needsUpload(doc)
-							? 'text-outline'
-							: 'text-info'}"
+						{doc.status === 'approved' ? 'text-success' : needsUpload(doc) ? 'text-outline' : 'text-info'}"
 					aria-hidden="true"
 				></i>
 			</span>
@@ -251,8 +266,18 @@
 					</p>
 				{/if}
 			</div>
-			<StatusChip status={chipStatus(doc)} />
-			{#if needsUpload(doc)}
+			<StatusChip status={chipStatus(doc)} label={chipLabel(doc)} />
+			{#if withCredibled(doc)}
+				<!-- Paid for (UAT): Credibled is collecting it. Point at the check
+				     list, where the next step (the Credibled link) lives. -->
+				{@render checkListLink(
+					'btn btn-sm border-credibled-border bg-credibled-tint text-credibled-text',
+					checkListState === 'paying' ? m.verify_view_payment() : m.verify_view_check_progress(),
+					checkListState === 'paying'
+						? m.verify_payment_in_progress_hint()
+						: m.verify_ordered_hint()
+				)}
+			{:else if needsUpload(doc)}
 				<!-- Uploading it yourself is free and instant, so it leads. -->
 				<button
 					type="button"
@@ -262,10 +287,11 @@
 					{m.verify_upload_yourself()}
 				</button>
 				{#if doc.isFetchable}
-					{#if queuedTypeIds.includes(doc.documentTypeId)}
+					{#if queued(doc)}
 						{@render checkListLink(
 							'btn btn-sm border-credibled-border bg-credibled-tint text-credibled-text',
-							m.verify_scheduled_via_credibled()
+							m.verify_scheduled_via_credibled(),
+							m.verify_waiting_for_payment()
 						)}
 					{:else}
 						<button

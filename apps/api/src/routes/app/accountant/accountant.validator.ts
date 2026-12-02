@@ -107,3 +107,22 @@ export const resolveSchema = Schema.Struct({
   note: Schema.Trim.pipe(Schema.minLength(1), Schema.maxLength(2000))
 });
 export const validateResolve = validateInput(resolveSchema, resolveError);
+
+export const paymentKinds = [
+  'credibled_order',
+  'contract_cycle',
+  'contract_extra_session'
+] as const;
+export const paymentStatuses = ['pending', 'authorised', 'captured', 'refunded', 'failed'] as const;
+export const paymentsQueryError = {
+  code: 'INVALID_ACCOUNTANT_PAYMENTS_QUERY',
+  message: 'Pick a period (from, to); the filters are invalid.'
+} as const;
+export const paymentsQuerySchema = Schema.Struct({
+  from: isoDate,
+  to: isoDate,
+  kind: Schema.optional(list(paymentKinds)),
+  status: Schema.optional(list(paymentStatuses)),
+  party: Schema.optional(Schema.Trim.pipe(Schema.maxLength(200)))
+});
+export const validatePaymentsQuery = validateInput(paymentsQuerySchema, paymentsQueryError);

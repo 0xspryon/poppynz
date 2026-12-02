@@ -258,6 +258,9 @@ export const auth = betterAuth({
       }
     }),
     magicLink({
+      // UAT: 30 minutes (better-auth's default is 5) — people switch to their
+      // mail app, wait for the message and come back. The web copy says 30.
+      expiresIn: 30 * 60,
       sendMagicLink: async ({ email, url }, ctx) => {
         // Rebase the link onto the UI origin that initiated the request —
         // every UI proxies /api/* to this server (vite in dev, Traefik in

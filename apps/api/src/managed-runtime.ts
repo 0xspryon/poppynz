@@ -22,6 +22,7 @@ import {
   KycDocumentTypeRepoDefault,
   PaymentRepoDefault,
   PayoutAccountRepoDefault,
+  PlatformSettingsRepoDefault,
   SessionRepoDefault,
   ServiceCatalogueRepoDefault,
   ServiceNeededRepoDefault,
@@ -109,6 +110,8 @@ const BaseLive = Layer.mergeAll(
   ReconciliationRepoDefault,
   // Staging UAT: the audit of the admin billing fast-forward.
   BillingClockRunRepoDefault,
+  // Settings admins change on the fly (the Credibled administration fee).
+  PlatformSettingsRepoDefault,
   NotificationHubLive,
   GooglePlacesLive,
   MailerLive,

@@ -330,6 +330,13 @@
       "when": 1788600000000,
       "tag": "0049_drop_credibled_webhook_log",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1788700000000,
+      "tag": "0050_platform_settings",
+      "breakpoints": true
     }
   ]
 }

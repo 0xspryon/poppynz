@@ -18,6 +18,7 @@
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
 	import { formatMoney } from '$lib/money';
 	import { m } from '$lib/paraglide/messages';
+	import { checkListStateOf } from '$lib/components/verification/check-list-state';
 	import { toast } from '$lib/toast.svelte';
 	import { safetyVerificationErrorText } from './error-messages';
 
@@ -93,6 +94,9 @@
 	});
 
 	const status = $derived(summary.verification.status);
+	// UAT: a paid order Credibled hasn't placed yet still reads
+	// `payment_pending` — but the money is in, so say so.
+	const paid = $derived(status === 'payment_pending' && summary.verification.paymentReceived);
 	const canStart = $derived(status === 'not_started');
 	// The Credibled card only earns its place when there is something to
 	// order: a family's gate is upload-only, so they see the documents link
@@ -100,6 +104,43 @@
 	const showCredibled = $derived(
 		(canStart && summary.orderableCheckTypes.length > 0) || basket.length > 0
 	);
+
+	// UAT: testers couldn't tell how to get from choosing documents to paying
+	// to finishing the check with Credibled. The three steps, with where the
+	// applicant is now.
+	type GuideState = 'done' | 'current' | 'todo';
+	const listState = $derived(checkListStateOf(summary));
+	const guide = $derived.by(() => {
+		const chosen = basket.length > 0;
+		const ordered = listState === 'ordered';
+		const finished =
+			status === 'in_progress' || status === 'review_required' || status === 'verified';
+		const choose: GuideState = chosen ? 'done' : 'current';
+		const pay: GuideState = ordered ? 'done' : chosen ? 'current' : 'todo';
+		const complete: GuideState = finished ? 'done' : ordered ? 'current' : 'todo';
+		return [
+			{
+				state: choose,
+				title: m.verify_guide_choose_title(),
+				text: m.verify_guide_choose_text({ place: documentsPlace })
+			},
+			{
+				state: pay,
+				title: m.verify_guide_pay_title(),
+				text: listState === 'paying' ? m.verify_guide_pay_text_paying() : m.verify_guide_pay_text()
+			},
+			{
+				state: complete,
+				title: m.verify_guide_complete_title(),
+				text:
+					status === 'invited'
+						? m.verify_guide_complete_text_invited()
+						: finished
+							? m.verify_guide_complete_text_done()
+							: m.verify_guide_complete_text()
+			}
+		];
+	});
 
 	const chip: Record<string, ChipStatus> = {
 		not_started: 'missing',
@@ -235,14 +276,19 @@
 <div class="rounded-xl border border-card-border bg-base-100 p-5">
 	<div class="flex flex-wrap items-center gap-3">
 		<span class="text-sm font-semibold text-base-content">{m.verify_your_status()}</span>
-		<StatusChip status={chip[status] ?? 'missing'} label={statusLabel[status]} />
+		<StatusChip
+			status={chip[status] ?? 'missing'}
+			label={paid ? m.verify_status_payment_received() : statusLabel[status]}
+		/>
 		{#if summary.verification.expiresOn && status === 'verified'}
 			<span class="text-xs text-base-content-muted">
 				{m.verify_valid_until({ date: formatCalendarDate(summary.verification.expiresOn) })}
 			</span>
 		{/if}
 	</div>
-	<p class="mt-2 text-sm text-base-content-muted">{statusHelp[status]}</p>
+	<p class="mt-2 text-sm text-base-content-muted">
+		{paid ? m.verify_help_payment_received() : statusHelp[status]}
+	</p>
 	{#if status === 'not_started' && !showCredibled && showDocumentsButton}
 		{@render documentsLink('btn btn-primary btn-sm mt-3', documentsLabel)}
 	{/if}
@@ -289,7 +335,47 @@
 			>
 				{m.verify_powered_by_credibled()}
 			</span>
-			<h3 class="mt-3 text-base font-semibold text-base-content">
+			<ol class="mt-4 grid gap-3 sm:grid-cols-3" aria-label={m.verify_guide_aria()}>
+				{#each guide as step, index (index)}
+					<li
+						class="flex gap-2.5 rounded-lg border p-3
+							{step.state === 'current'
+							? 'border-credibled bg-base-100'
+							: 'border-credibled-border bg-transparent'}"
+						aria-current={step.state === 'current' ? 'step' : undefined}
+					>
+						<span
+							class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold
+								{step.state === 'done'
+								? 'bg-success text-success-content'
+								: step.state === 'current'
+									? 'bg-credibled text-credibled-content'
+									: 'bg-base-300 text-outline'}"
+							aria-hidden="true"
+						>
+							{#if step.state === 'done'}<i class="las la-check"></i>{:else}{index + 1}{/if}
+						</span>
+						<span class="min-w-0">
+							<span
+								class="block text-sm font-semibold
+									{step.state === 'todo' ? 'text-base-content-muted' : 'text-base-content'}"
+							>
+								{step.title}
+								<span class="sr-only">
+									— {step.state === 'done'
+										? m.verify_guide_state_done()
+										: step.state === 'current'
+											? m.verify_guide_state_current()
+											: m.verify_guide_state_todo()}
+								</span>
+							</span>
+							<span class="mt-0.5 block text-xs text-base-content-muted">{step.text}</span>
+						</span>
+					</li>
+				{/each}
+			</ol>
+
+			<h3 class="mt-5 text-base font-semibold text-base-content">
 				{m.verify_check_list_heading()}
 			</h3>
 

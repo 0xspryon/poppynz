@@ -4,7 +4,9 @@ import {
   addReimbursementNoteHandler,
   getAccountantAccessHandler,
   getReimbursementHandler,
+  listPaymentsHandler,
   listReimbursementsHandler,
+  paymentsCsvHandler,
   reconcileReimbursementHandler,
   reconciliationCsvHandler,
   reconciliationHandler,
@@ -24,6 +26,8 @@ export const accountantRoute = new Hono<HonoEnv>()
   .get('/reimbursements/:key', (c) => getReimbursementHandler(c))
   .post('/reimbursements/:key/notes', (c) => addReimbursementNoteHandler(c))
   .post('/reimbursements/:key/reconcile', (c) => reconcileReimbursementHandler(c))
+  .get('/payments', (c) => listPaymentsHandler(c))
+  .get('/payments.csv', (c) => paymentsCsvHandler(c))
   .get('/reports/:report{[a-z]+\\.csv}', (c) => reportCsvHandler(c))
   .get('/reports/:report', (c) => reportHandler(c))
   .get('/reconciliation', (c) => reconciliationHandler(c))

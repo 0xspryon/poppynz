@@ -2683,6 +2683,23 @@ export const billingAuditEvent = appDb.table(
   (table) => [index('billing_audit_events_entity_idx').on(table.entity, table.entityId)]
 );
 
+// Settings admins change on the fly, by key (migration 0050). A missing row
+// means "use the configured default" (env), so a fresh database needs no
+// seed. Every change is audited in `billing_audit_events` (entity
+// `platform_setting`) in the same transaction.
+export const platformSetting = appDb.table('platform_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedByUserId: text('updated_by_user_id').references(() => user.id, {
+    onDelete: 'set null'
+  }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull()
+});
+
 // ---------------------------------------------------------------------------
 // Card disputes (chargebacks, Tier 3 step 4 — spec 2026-10-28 §15, umbrella
 // §9; migration 0045). One row per provider dispute, kept in step with the

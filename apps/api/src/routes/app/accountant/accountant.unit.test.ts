@@ -13,6 +13,7 @@ import {
   makeInMemoryReconciliationRepo,
   makeSessionRepoTest,
   makeUserRepoTest,
+  type AccountingPaymentRow,
   type Session,
   type User
 } from '@repo/db';
@@ -26,7 +27,9 @@ import {
   addReimbursementNoteRouteProgram,
   getAccountantAccessRouteProgram,
   getReimbursementRouteProgram,
+  listPaymentsRouteProgram,
   listReimbursementsRouteProgram,
+  paymentsCsvRouteProgram,
   reconcileReimbursementRouteProgram,
   reconciliationCsvRouteProgram,
   reconciliationRouteProgram,
@@ -84,6 +87,79 @@ const txn = (reference: string, overrides: Partial<ProviderBalanceTransaction> =
     ...overrides
   }) satisfies ProviderBalanceTransaction;
 
+const JOHN = { id: 'family-john', name: 'John Family', email: 'john@x.test' };
+const HANA = { id: 'helper-hana', name: 'Hana Helper', email: 'hana@x.test' };
+const paymentRow = (overrides: Partial<AccountingPaymentRow>): AccountingPaymentRow => ({
+  id: 'payment-x',
+  kind: 'credibled_order',
+  status: 'captured',
+  provider: 'stripe',
+  providerReference: 'pi_x',
+  amountCents: 5500,
+  feeCents: 500,
+  taxCents: 780,
+  totalCents: 6780,
+  capturedCents: null,
+  currency: 'CAD',
+  description: null,
+  lastError: null,
+  createdAt: new Date('2026-12-03T15:00:00.000Z'),
+  capturedAt: new Date('2026-12-03T15:00:05.000Z'),
+  refundedAt: null,
+  releasedAt: null,
+  payer: JOHN,
+  contractId: null,
+  cycleIndex: null,
+  extraSessionDate: null,
+  counterpart: null,
+  checkOrderId: 'order-1',
+  ...overrides
+});
+/** John pays for his background check on 3 Dec and for a booking cycle on
+ * 10 Dec; a declined attempt and a refunded extra session; one in November. */
+const PAYMENT_ROWS: ReadonlyArray<AccountingPaymentRow> = [
+  paymentRow({ id: 'payment-check' }),
+  paymentRow({
+    id: 'payment-cycle',
+    kind: 'contract_cycle',
+    amountCents: 12000,
+    feeCents: 600,
+    taxCents: 0,
+    totalCents: 12600,
+    capturedCents: 12000,
+    createdAt: new Date('2026-12-10T12:00:00.000Z'),
+    capturedAt: new Date('2026-12-10T12:00:01.000Z'),
+    contractId: 'contract-1',
+    cycleIndex: 0,
+    counterpart: HANA,
+    checkOrderId: null
+  }),
+  paymentRow({
+    id: 'payment-declined',
+    status: 'failed',
+    capturedAt: null,
+    createdAt: new Date('2026-12-02T10:00:00.000Z'),
+    lastError: 'card declined'
+  }),
+  paymentRow({
+    id: 'payment-extra',
+    kind: 'contract_extra_session',
+    status: 'refunded',
+    totalCents: 3000,
+    capturedAt: new Date('2026-12-12T12:00:00.000Z'),
+    refundedAt: new Date('2026-12-13T12:00:00.000Z'),
+    contractId: 'contract-1',
+    extraSessionDate: '2026-12-12',
+    counterpart: HANA,
+    checkOrderId: null
+  }),
+  paymentRow({
+    id: 'payment-november',
+    capturedAt: new Date('2026-11-20T12:00:00.000Z'),
+    createdAt: new Date('2026-11-20T12:00:00.000Z')
+  })
+];
+
 const makeWorld = () => {
   const accounting = makeInMemoryAccountingRepo(
     accountingSources({
@@ -92,7 +168,9 @@ const makeWorld = () => {
       transfers: [transferRow()],
       manualPayouts: [manualPayoutRow()],
       absorbed: [absorbedEntry()]
-    })
+    }),
+    {},
+    PAYMENT_ROWS
   );
   const payments = makeMockPayments();
   payments.setBalanceTransactions(null, [
@@ -357,6 +435,112 @@ describe('the reimbursements ledger', () => {
     );
     expect(failure(impersonated)?._tag).toBe('AccountantImpersonatedWriteError');
     expect(world.accounting.marks).toHaveLength(0);
+  });
+});
+
+describe('the payments list', () => {
+  const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
+
+  it('lists who paid, when and for what — background checks and bookings — newest first', async () => {
+    const world = makeWorld();
+    const result = await Effect.runPromise(
+      listPaymentsRouteProgram(new Headers(), DECEMBER).pipe(
+        Effect.provide(world.as(ACCOUNTING_IDS.accountant, ACCOUNTANT))
+      )
+    );
+    expect(result.items.map((item) => item.id)).toEqual([
+      'payment-extra',
+      'payment-cycle',
+      'payment-check',
+      'payment-declined'
+    ]);
+    expect(result.items.find((item) => item.id === 'payment-cycle')).toMatchObject({
+      kind: 'contract_cycle',
+      payer: JOHN,
+      counterpart: HANA,
+      contractId: 'contract-1',
+      cycleNumber: 1,
+      collectedCents: 12000,
+      paidAt: '2026-12-10T12:00:01.000Z'
+    });
+    expect(result.items.find((item) => item.id === 'payment-check')).toMatchObject({
+      kind: 'credibled_order',
+      checkOrderId: 'order-1',
+      collectedCents: 6780
+    });
+    expect(result.totals).toEqual({
+      count: 4,
+      collectedCents: 6780 + 12000 + 3000,
+      refundedCents: 3000,
+      backgroundChecksCents: 6780,
+      bookingsCents: 12000 + 3000
+    });
+  });
+
+  it('filters by type, status and payer', async () => {
+    const world = makeWorld();
+    const run = (query: Record<string, string>) =>
+      Effect.runPromise(
+        listPaymentsRouteProgram(new Headers(), { ...DECEMBER, ...query }).pipe(
+          Effect.provide(world.as(ACCOUNTING_IDS.accountant, ACCOUNTANT))
+        )
+      );
+    const checks = await run({ kind: 'credibled_order', status: 'captured' });
+    expect(checks.items.map((item) => item.id)).toEqual(['payment-check']);
+    const bookings = await run({ kind: 'contract_cycle,contract_extra_session' });
+    expect(bookings.items.map((item) => item.id)).toEqual(['payment-extra', 'payment-cycle']);
+    const byHelper = await run({ party: 'hana' });
+    expect(byHelper.items).toHaveLength(2);
+    const nobody = await run({ party: 'zed' });
+    expect(nobody.items).toEqual([]);
+  });
+
+  it('is open to the accountant and admins, never to families or helpers', async () => {
+    const world = makeWorld();
+    const list = (grants: ReadonlyArray<string>) =>
+      Effect.runPromiseExit(
+        listPaymentsRouteProgram(new Headers(), DECEMBER).pipe(
+          Effect.provide(world.as('someone', grants))
+        )
+      );
+    expect((await list(ADMIN))._tag).toBe('Success');
+    expect(failure(await list(FAMILY))?._tag).toBe('ForbiddenError');
+    expect(failure(await list(HELPER))?._tag).toBe('ForbiddenError');
+  });
+
+  it('refuses a missing period, unknown filters and an inverted range', async () => {
+    const world = makeWorld();
+    const run = (query: Record<string, string>) =>
+      Effect.runPromiseExit(
+        listPaymentsRouteProgram(new Headers(), query).pipe(
+          Effect.provide(world.as(ACCOUNTING_IDS.accountant, ACCOUNTANT))
+        )
+      );
+    expect(failure(await run({}))?._tag).toBe('RequestValidationError');
+    expect(failure(await run({ ...DECEMBER, kind: 'groceries' }))?._tag).toBe(
+      'RequestValidationError'
+    );
+    expect(failure(await run({ from: '2026-12-31', to: '2026-12-01' }))?._tag).toBe(
+      'AccountantRangeError'
+    );
+  });
+
+  it('exports the filtered list as CSV', async () => {
+    const world = makeWorld();
+    const result = await Effect.runPromise(
+      paymentsCsvRouteProgram(new Headers(), { ...DECEMBER, party: 'john' }).pipe(
+        Effect.provide(world.as(ACCOUNTING_IDS.accountant, ACCOUNTANT))
+      )
+    );
+    const lines = result.text.trim().split('\n');
+    expect(lines[0]).toContain('date,payer,payer_email,type,status');
+    expect(lines).toHaveLength(5);
+    expect(lines.find((line) => line.includes('payment-cycle'))).toContain(
+      'John Family,john@x.test,Booking,captured,Hana Helper,contract-1,1'
+    );
+    expect(lines.find((line) => line.includes('payment-check'))).toContain(
+      'Background check (Credibled)'
+    );
   });
 });
 

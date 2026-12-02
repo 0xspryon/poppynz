@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('$lib/api/safety-verification', () => ({
+	addSafetyVerificationItem: vi.fn(),
+	submitSafetyDocument: vi.fn()
+}));
+vi.mock('$lib/api/kyc-documents', () => ({ uploadKycDocument: vi.fn() }));
+vi.mock('$lib/toast.svelte', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+
+import DocumentChecklist from './DocumentChecklist.svelte';
+
+const document_ = {
+	documentTypeId: 'type-1',
+	name: 'Criminal record check',
+	isOptional: false,
+	isFetchable: true,
+	isSafetyGate: false,
+	requiresExpiryDate: false,
+	credibledCheckTypeValue: 'criminal_record',
+	status: 'missing',
+	document: null
+} as never;
+
+const render = (checkListState: 'unpaid' | 'paying' | 'ordered' | 'closed') =>
+	mount(DocumentChecklist, {
+		target: document.body,
+		props: {
+			documents: [document_],
+			queuedTypeIds: ['type-1'],
+			checkListState,
+			onchanged: vi.fn(async () => {}),
+			oncheckList: vi.fn()
+		}
+	});
+
+const text = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
+
+describe('DocumentChecklist and a Credibled check list (UAT)', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('asks for payment while the check list is unpaid', () => {
+		const app = render('unpaid');
+		flushSync();
+		expect(text()).toContain('On your check list — pay to start');
+		expect(text()).toContain('Upload yourself');
+		unmount(app);
+	});
+
+	it('no longer says "scheduled, waiting for payment" once the check is paid for', () => {
+		const app = render('ordered');
+		flushSync();
+		expect(text()).not.toContain('pay to start');
+		expect(text()).not.toContain('Upload yourself');
+		expect(text()).toContain('With Credibled');
+		expect(text()).toContain('Paid — see next step');
+		unmount(app);
+	});
+
+	it('points at the payment while it is being confirmed', () => {
+		const app = render('paying');
+		flushSync();
+		expect(text()).toContain('Payment in progress');
+		expect(text()).toContain('Finish payment');
+		unmount(app);
+	});
+
+	it('treats a past order as no list at all', () => {
+		const app = render('closed');
+		flushSync();
+		expect(text()).toContain('Verify through Credibled');
+		expect(text()).not.toContain('pay to start');
+		unmount(app);
+	});
+});

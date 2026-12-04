@@ -22,6 +22,7 @@ import type {
   PaymentRepo,
   PayoutAccountRepo,
   PlatformSettingsRepo,
+  ApplicantInterviewRepo,
   ServiceCatalogueRepo,
   ServiceNeededRepo,
   ServiceOfferedRepo,
@@ -88,6 +89,7 @@ export type AppServices =
   | TaxReportRepo
   | PayoutAccountRepo
   | PlatformSettingsRepo
+  | ApplicantInterviewRepo
   | UserDirectoryRepo
   | UserSearchRepo
   | ConversationRepo

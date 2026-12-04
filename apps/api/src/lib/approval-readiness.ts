@@ -1,5 +1,6 @@
 import type { SafeUserProfile } from '@repo/db';
 import type { ApplicantRole } from './approval-gate';
+import type { HelperVetting } from './helper-vetting';
 import type { DocumentChecklistEntry } from './onboarding-checklist';
 
 /**
@@ -12,17 +13,23 @@ import type { DocumentChecklistEntry } from './onboarding-checklist';
  * Every REQUIRED document must have been reviewed and approved on its own —
  * an uploaded file no longer satisfies the requirement by existing — and a
  * helper needs the profile photo their profile is marked as requiring.
+ *
+ * A helper must also be vetted (`helper-vetting.ts`): vouched for by two
+ * helpers, or by a family and a helper, or met by an admin on a video call.
  */
 export type ApprovalBlocker =
   | { kind: 'document_missing'; documentTypeId: string; name: string }
   | { kind: 'document_rejected'; documentTypeId: string; name: string }
   | { kind: 'document_expired'; documentTypeId: string; name: string }
   | { kind: 'document_unreviewed'; documentTypeId: string; name: string }
-  | { kind: 'photo_missing' };
+  | { kind: 'photo_missing' }
+  | { kind: 'vetting_incomplete' };
 
 export const approvalBlockers = (input: {
   role: ApplicantRole;
   profile: Pick<SafeUserProfile, 'image'>;
+  /** The helper's vetting; null for a family, who is not vetted this way. */
+  vetting: Pick<HelperVetting, 'satisfied'> | null;
   checklist: ReadonlyArray<
     Pick<DocumentChecklistEntry, 'documentTypeId' | 'name' | 'isOptional' | 'status'>
   >;
@@ -30,6 +37,9 @@ export const approvalBlockers = (input: {
   const blockers: Array<ApprovalBlocker> = [];
   if (input.role === 'service-provider' && !input.profile.image) {
     blockers.push({ kind: 'photo_missing' });
+  }
+  if (input.role === 'service-provider' && !input.vetting?.satisfied) {
+    blockers.push({ kind: 'vetting_incomplete' });
   }
   for (const entry of input.checklist) {
     if (entry.isOptional) continue;
@@ -60,12 +70,15 @@ export const approvalBlockers = (input: {
  * something only they can fix — a required document they haven't provided
  * (or that was rejected), or a helper's required photo. Documents awaiting
  * the admin's own review don't block submitting; reviewing them is the
- * admin's job.
+ * admin's job. Nor does vetting: vouches arrive and the onboarding call
+ * happens while the request waits.
  */
 export const submissionBlockers = (
   input: Parameters<typeof approvalBlockers>[0]
 ): Array<ApprovalBlocker> =>
-  approvalBlockers(input).filter((blocker) => blocker.kind !== 'document_unreviewed');
+  approvalBlockers(input).filter(
+    (blocker) => blocker.kind !== 'document_unreviewed' && blocker.kind !== 'vetting_incomplete'
+  );
 
 /**
  * A check the applicant has already paid Credibled for (paid, invited or in
@@ -94,6 +107,8 @@ export const describeBlocker = (blocker: ApprovalBlocker): string => {
   switch (blocker.kind) {
     case 'photo_missing':
       return 'Profile photo is missing';
+    case 'vetting_incomplete':
+      return 'Not vetted yet: needs vouches from 2 helpers, or 1 family and 1 helper, or an onboarding call with Poppynz';
     case 'document_missing':
       return `${blocker.name} has not been submitted`;
     case 'document_rejected':

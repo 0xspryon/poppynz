@@ -23,6 +23,7 @@ import {
   PaymentRepoDefault,
   PayoutAccountRepoDefault,
   PlatformSettingsRepoDefault,
+  ApplicantInterviewRepoDefault,
   SessionRepoDefault,
   ServiceCatalogueRepoDefault,
   ServiceNeededRepoDefault,
@@ -112,6 +113,8 @@ const BaseLive = Layer.mergeAll(
   BillingClockRunRepoDefault,
   // Settings admins change on the fly (the Credibled administration fee).
   PlatformSettingsRepoDefault,
+  // Admins confirming they met a helper on a video call (helper vetting).
+  ApplicantInterviewRepoDefault,
   NotificationHubLive,
   GooglePlacesLive,
   MailerLive,

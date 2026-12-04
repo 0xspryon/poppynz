@@ -15,7 +15,9 @@
 		type SafetyVerificationState
 	} from '$lib/api/safety-verification';
 	import { getMyVouches, type MyVouches } from '$lib/api/vouches';
+	import { getMyVetting, type MyVetting } from '$lib/api/helper-vetting';
 	import ApplicantVouchesPanel from '$lib/components/vouches/ApplicantVouchesPanel.svelte';
+	import ProviderVettingCard from '$lib/components/vouches/ProviderVettingCard.svelte';
 	import ApprovalPanel from '$lib/components/verification/ApprovalPanel.svelte';
 	import DocumentChecklist from '$lib/components/verification/DocumentChecklist.svelte';
 	import SafetyCheckPanel from '$lib/components/verification/SafetyCheckPanel.svelte';
@@ -32,18 +34,21 @@
 	let safety = $state<SafetyVerificationState | null>(null);
 	let history = $state<OnboardingHistory | null>(null);
 	let vouches = $state<MyVouches | null>(null);
+	let vetting = $state<MyVetting | null>(null);
 	let loading = $state(true);
 	let errorMessage = $state('');
 
 	/** Re-reads everything without blanking the page, so a section's own
 	 * spinner or dialog survives the refresh it triggered. */
 	async function load() {
-		const [stateResult, safetyResult, historyResult, vouchesResult] = await Promise.all([
-			getOnboardingState(),
-			getSafetyVerification(),
-			getOnboardingHistory(),
-			getMyVouches()
-		]);
+		const [stateResult, safetyResult, historyResult, vouchesResult, vettingResult] =
+			await Promise.all([
+				getOnboardingState(),
+				getSafetyVerification(),
+				getOnboardingHistory(),
+				getMyVouches(),
+				getMyVetting()
+			]);
 		if (stateResult.ok && safetyResult.ok && historyResult.ok && vouchesResult.ok) {
 			onboarding = stateResult.data;
 			safety = safetyResult.data;
@@ -53,6 +58,8 @@
 		} else {
 			errorMessage = RETRY_MESSAGE;
 		}
+		// The vetting card is extra guidance: the page still works without it.
+		vetting = vettingResult.ok ? vettingResult.data : null;
 		loading = false;
 	}
 
@@ -272,6 +279,11 @@
 			<h2 class="mb-4 font-display text-lg font-bold text-base-content">
 				{m.provider_verification_vouches()}
 			</h2>
+			{#if vetting?.vetting}
+				<div class="mb-4">
+					<ProviderVettingCard vetting={vetting.vetting} bookingUrl={vetting.bookingUrl} />
+				</div>
+			{/if}
 			<ApplicantVouchesPanel data={vouches} onchanged={load} />
 		</section>
 

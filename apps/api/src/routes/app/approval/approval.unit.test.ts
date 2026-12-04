@@ -1,5 +1,8 @@
 import {
   DBNotFoundError,
+  EmptyApplicantInterviewRepoTest,
+  EmptyVouchRepoTest,
+  makeInMemoryApplicantInterviewRepo,
   makeApprovalRepoTest,
   makeApprovalRequestRepoTest,
   type Approval,
@@ -158,10 +161,26 @@ const makeLayer = (
     documentTypes?: Array<KycDocumentType>;
     documents?: Array<KycDocument>;
     documentsError?: SqlError;
+    /** Whether an admin met the helper on a call; helpers default to vetted. */
+    interviewed?: boolean;
   } = {}
 ) =>
   Layer.mergeAll(
     NoopNotificationHubTest,
+    EmptyVouchRepoTest,
+    (options.interviewed ?? true)
+      ? makeInMemoryApplicantInterviewRepo([
+          {
+            id: 'interview-1',
+            applicantUserId: 'provider-1',
+            confirmedByUserId: 'admin-1',
+            note: null,
+            createdAt: new Date('2026-06-12T00:00:00.000Z'),
+            deletedAt: null,
+            deletedByUserId: null
+          }
+        ]).layer
+      : EmptyApplicantInterviewRepoTest,
     makeKycDocumentTypeRepoTest({
       listActive: () => Effect.succeed(options.documentTypes ?? []),
       findActiveById: (id) =>
@@ -583,6 +602,38 @@ describe('createApprovalProgram: incomplete accounts (UAT #25, #27, #30)', () =>
     expect(failure).toBeInstanceOf(ApprovalIncompleteError);
     expect(failure).toMatchObject({ blockers: [{ kind: 'photo_missing' }] });
     expect(created).toEqual([]);
+  });
+
+  it('refuses a helper nobody has vetted (no vouches, no onboarding call)', async () => {
+    const created: Array<ApprovalCreateInput> = [];
+    const exit = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, input).pipe(
+        Effect.provide(
+          makeLayer({ interviewed: false, onCreateApproval: (row) => created.push(row) })
+        )
+      )
+    );
+    const failure = getFailure(exit);
+    expect(failure).toBeInstanceOf(ApprovalIncompleteError);
+    expect(failure).toMatchObject({ blockers: [{ kind: 'vetting_incomplete' }] });
+    expect(created).toEqual([]);
+  });
+
+  it('does not ask a family to be vetted', async () => {
+    const created: Array<ApprovalCreateInput> = [];
+    const exit = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, input).pipe(
+        Effect.provide(
+          makeLayer({
+            role: 'family',
+            interviewed: false,
+            onCreateApproval: (row) => created.push(row)
+          })
+        )
+      )
+    );
+    expect(Exit.isSuccess(exit)).toBe(true);
+    expect(created).toHaveLength(1);
   });
 
   it('refuses while a required document is missing, unreviewed or rejected', async () => {

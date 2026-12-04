@@ -17,7 +17,8 @@ export type ApprovalBlocker =
 	| { kind: 'document_rejected'; name: string }
 	| { kind: 'document_expired'; name: string }
 	| { kind: 'document_unreviewed'; name: string }
-	| { kind: 'photo_missing' };
+	| { kind: 'photo_missing' }
+	| { kind: 'vetting_incomplete' };
 
 /** Exact server messages → their translation. */
 const knownMessages = (): Record<string, () => string> => ({
@@ -101,6 +102,9 @@ const blockerText = (blocker: ApprovalBlocker): string => {
 	switch (blocker.kind) {
 		case 'photo_missing':
 			return m.approval_blocker_photo_missing();
+		case 'vetting_incomplete':
+			// Never sent at submission (the admin sees it), but the type allows it.
+			return m.provider_vetting_heading();
 		case 'document_missing':
 			return m.approval_blocker_document_missing({ name: blocker.name });
 		case 'document_rejected':

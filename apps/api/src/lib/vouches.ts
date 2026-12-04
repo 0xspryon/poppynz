@@ -7,8 +7,8 @@ import { vouchRequestTtlMs } from './constants';
  * the row and the voucher's CURRENT standing, so a voucher who is banned or
  * loses their approval stops counting the moment it happens.
  *
- * Vouches never gate approval — these answers drive the applicant's nudge
- * and the admin queue only.
+ * A helper's counting vouches are one way to be vetted for approval (see
+ * `helper-vetting.ts`); an admin's onboarding interview is the other.
  */
 
 export type PresentedVouchStatus = VouchStatus | 'expired';
@@ -32,16 +32,26 @@ export const vouchCounts = (vouch: VouchWithVoucher, now: Date) =>
   presentedVouchStatus(vouch, now) === 'accepted' && canVouch(vouch.voucher, now);
 
 export const summariseVouches = (vouches: Array<VouchWithVoucher>, now: Date) => {
-  // Distinct vouchers: one person can never fill two slots.
-  const counting = new Set(
-    vouches.filter((vouch) => vouchCounts(vouch, now)).map((vouch) => vouch.voucherUserId)
-  );
+  // Distinct vouchers: one person can never fill two slots. A voucher is
+  // counted under the role they held when asked (the vouch row keeps it).
+  const countingVouches = vouches.filter((vouch) => vouchCounts(vouch, now));
+  const distinct = (role?: VouchWithVoucher['voucherRole']) =>
+    new Set(
+      countingVouches
+        .filter((vouch) => role === undefined || vouch.voucherRole === role)
+        .map((vouch) => vouch.voucherUserId)
+    ).size;
   const hasConcern = vouches.some(
     (vouch) =>
       vouch.status === 'flagged' ||
       (vouch.status === 'accepted' && vouch.answers?.hasConcerns === true)
   );
-  return { counting: counting.size, hasConcern };
+  return {
+    counting: distinct(),
+    countingFamilies: distinct('family'),
+    countingHelpers: distinct('service-provider'),
+    hasConcern
+  };
 };
 
 /** What the applicant may see. Flagged, revoked and a voucher who lost

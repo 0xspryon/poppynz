@@ -20,7 +20,9 @@ export const PLATFORM_SETTING_AUDIT_ENTITY = 'platform_setting';
 /** The known keys — one place, so a typo is a type error. */
 export const platformSettingKeys = {
   /** The Credibled administration fee, pre-tax cents (a non-negative integer). */
-  credibledAdminFeeCents: 'credibled_admin_fee_cents'
+  credibledAdminFeeCents: 'credibled_admin_fee_cents',
+  /** The page helpers book their onboarding video call on (an https URL). */
+  onboardingCallBookingUrl: 'onboarding_call_booking_url'
 } as const;
 export type PlatformSettingKey = (typeof platformSettingKeys)[keyof typeof platformSettingKeys];
 

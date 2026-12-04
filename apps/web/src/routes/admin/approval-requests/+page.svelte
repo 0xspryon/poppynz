@@ -7,6 +7,7 @@
 		type ApprovalQueue,
 		type ApprovalQueueEntry
 	} from '$lib/api/admin-approvals';
+	import BookingLinkCard from '$lib/components/admin/BookingLinkCard.svelte';
 	import StatusChip from '$lib/components/StatusChip.svelte';
 	import { m } from '$lib/paraglide/messages';
 	type Filter = 'needs-action' | 'all' | 'approved' | 'rejected';
@@ -176,6 +177,10 @@
 			<i class="las la-search text-base text-outline" aria-hidden="true"></i>
 			<input type="search" placeholder={m.admin_requests_search_placeholder()} bind:value={search} />
 		</label>
+	</div>
+
+	<div class="mt-4">
+		<BookingLinkCard />
 	</div>
 
 	<div class="mt-4 mb-4 flex flex-wrap items-center gap-1.5">

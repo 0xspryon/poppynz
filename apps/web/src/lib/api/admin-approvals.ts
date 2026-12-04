@@ -50,6 +50,8 @@ export function describeApprovalBlocker(
 	switch (blocker.kind) {
 		case 'photo_missing':
 			return m.admin_requests_blocker_photo_missing();
+		case 'vetting_incomplete':
+			return m.admin_requests_blocker_vetting_incomplete();
 		case 'document_missing':
 			return m.admin_requests_blocker_document_missing({ name });
 		case 'document_rejected':

@@ -334,6 +334,38 @@ export const vouch = appDb.table(
   ]
 );
 
+// An admin's record that they met a helper applicant on a video call — the
+// onboarding interview. It stands in for vouches: a helper is vetted by two
+// helpers' vouches, one family's and one helper's, or this interview.
+// Undoing it sets `deletedAt`, so a later confirmation adds a new row and the
+// history stays; at most one live row per applicant.
+export const applicantInterview = appDb.table(
+  'applicant_interviews',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    applicantUserId: text('applicant_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    confirmedByUserId: text('confirmed_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    // Internal: never shown to the applicant or to families.
+    note: text('note'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at'),
+    deletedByUserId: text('deleted_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    })
+  },
+  (table) => [
+    uniqueIndex('applicant_interviews_live_uidx')
+      .on(table.applicantUserId)
+      .where(sql`${table.deletedAt} IS NULL`)
+  ]
+);
+
 // A vouch request whose email names nobody who can vouch (no account, the
 // wrong role, not in good standing, or a pair that is closed). It is kept so
 // the applicant's own list shows it exactly like a delivered request — the

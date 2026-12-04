@@ -23,6 +23,7 @@ import {
   handleNever,
   requirePermissions
 } from '@/api/lib/effect-auth';
+import { loadOneHelperVetting, type HelperVetting } from '@/api/lib/helper-vetting';
 import { presignProfileImageUrl } from '@/api/lib/profile-image';
 import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
 import {
@@ -268,8 +269,21 @@ export const getProviderRouteProgram = (headers: Headers, userId: string) =>
 
     if (!provider)
       return yield* Effect.fail(new DBNotFoundError({ entity: 'provider', value: userId }));
-    return provider;
+    const vetting = yield* loadOneHelperVetting(userId);
+    return { ...provider, vetting: familyFacingVetting(vetting) };
   });
+
+/**
+ * What a family is told about how a helper was vetted. Every listed helper
+ * is approved, which already requires a current safety verification; on top
+ * of that, whether Poppynz met them on a call and how many members vouch for
+ * them. Never who vouched or what they answered.
+ */
+export const familyFacingVetting = (vetting: HelperVetting) => ({
+  safetyVerified: true as const,
+  interviewedByPoppynz: vetting.metOnCall,
+  vouchCount: vetting.vouchedByFamilies + vetting.vouchedByHelpers
+});
 
 type ProvidersRouteError =
   | Effect.Effect.Error<ReturnType<typeof searchProvidersRouteProgram>>

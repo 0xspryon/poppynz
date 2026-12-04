@@ -1,4 +1,8 @@
 import {
+  dummyVouch,
+  makeInMemoryApplicantInterviewRepo,
+  makeVouchRepoTest,
+  type VouchWithVoucher,
   DBNotFoundError,
   makeApprovalRepoTest,
   makeProviderSearchOutboxRepoTest,
@@ -17,7 +21,7 @@ import { makeProviderSearchIndexTest, type ProviderSearchDocument } from '@repo/
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
-import { searchProvidersRouteProgram } from './providers.handler';
+import { familyFacingVetting, getProviderRouteProgram, searchProvidersRouteProgram } from './providers.handler';
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: 'family-1',
@@ -157,6 +161,9 @@ const makeLayer = (
     imageUrlError?: ObjectStorageError;
     reconciledUserIds?: Array<string>;
     cityFacets?: Array<{ value: string; count: number }>;
+    /** Vouches for the viewed helper, and whether an admin met them. */
+    vouches?: Array<VouchWithVoucher>;
+    interviewed?: boolean;
   } = {}
 ) => {
   const currentUser = user();
@@ -166,6 +173,31 @@ const makeLayer = (
   const candidates = options.candidates ?? [candidate()];
 
   return Layer.mergeAll(
+    makeVouchRepoTest({
+      create: () => Effect.succeed(dummyVouch),
+      findById: (id) => Effect.fail(new DBNotFoundError({ entity: 'vouch', value: id })),
+      findOpenByPair: () => Effect.succeed(null),
+      listByPair: () => Effect.succeed([]),
+      countRecentByApplicant: () => Effect.succeed({ pendingOpen: 0, createdSince: 0 }),
+      listForApplicants: () => Effect.succeed(options.vouches ?? []),
+      listForVoucher: () => Effect.succeed([]),
+      transition: () => Effect.succeed(null)
+    }),
+    makeInMemoryApplicantInterviewRepo(
+      options.interviewed
+        ? [
+            {
+              id: 'interview-1',
+              applicantUserId: 'provider-1',
+              confirmedByUserId: 'admin-1',
+              note: 'internal note',
+              createdAt: new Date('2026-06-12T00:00:00.000Z'),
+              deletedAt: null,
+              deletedByUserId: null
+            }
+          ]
+        : []
+    ).layer,
     // Safety verification now gates both roles; these suites assert other
     // behaviour, so the applicant is verified unless a test says otherwise.
     makeSafetyVerificationRepoTest({
@@ -530,5 +562,80 @@ describe('provider search route program', () => {
     );
 
     expect(getFailure(exit)._tag).toBe('ForbiddenError');
+  });
+});
+
+const acceptedVouch = (
+  voucherUserId: string,
+  voucherRole: 'family' | 'service-provider'
+): VouchWithVoucher => ({
+  ...dummyVouch,
+  id: `vouch-${voucherUserId}`,
+  applicantUserId: 'provider-1',
+  voucherUserId,
+  voucherRole,
+  status: 'accepted',
+  voucher: {
+    name: 'Voucher',
+    email: `${voucherUserId}@example.com`,
+    firstName: null,
+    lastName: null,
+    banned: false,
+    banExpires: null,
+    emailVerified: true,
+    hasLiveApproval: true
+  }
+});
+
+describe('provider profile route program: what families see about vetting', () => {
+  beforeEach(() => {
+    process.env.OBJS_KYC_BUCKET = 'kyc-documents';
+    process.env.OBJS_PUBLIC_BUCKET = 'public-assets';
+  });
+
+  it('tells a family the helper was interviewed and how many members vouch, never who', async () => {
+    const result = await Effect.runPromise(
+      getProviderRouteProgram(new Headers(), 'provider-1').pipe(
+        Effect.provide(
+          makeLayer({
+            interviewed: true,
+            vouches: [acceptedVouch('family-9', 'family'), acceptedVouch('helper-9', 'service-provider')]
+          })
+        )
+      )
+    );
+    expect(result.vetting).toEqual({
+      safetyVerified: true,
+      interviewedByPoppynz: true,
+      vouchCount: 2
+    });
+    expect(JSON.stringify(result)).not.toContain('family-9');
+    expect(JSON.stringify(result)).not.toContain('internal note');
+  });
+
+  it('reports no interview and no vouches when there are none', async () => {
+    const result = await Effect.runPromise(
+      getProviderRouteProgram(new Headers(), 'provider-1').pipe(Effect.provide(makeLayer()))
+    );
+    expect(result.vetting).toEqual({
+      safetyVerified: true,
+      interviewedByPoppynz: false,
+      vouchCount: 0
+    });
+  });
+});
+
+describe('familyFacingVetting', () => {
+  it('adds family and helper vouches together', () => {
+    expect(
+      familyFacingVetting({
+        vouchedByFamilies: 1,
+        vouchedByHelpers: 3,
+        metOnCall: false,
+        metOnCallAt: null,
+        satisfied: true,
+        via: 'vouches'
+      })
+    ).toEqual({ safetyVerified: true, interviewedByPoppynz: false, vouchCount: 4 });
   });
 });

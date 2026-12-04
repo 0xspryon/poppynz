@@ -20,6 +20,7 @@
 	import DocumentViewerFrame from '$lib/components/admin/DocumentViewerFrame.svelte';
 	import RejectRequestDialog from '$lib/components/admin/RejectRequestDialog.svelte';
 	import RevokeApprovalDialog from '$lib/components/admin/RevokeApprovalDialog.svelte';
+	import VettingCard from '$lib/components/admin/VettingCard.svelte';
 	import VouchesCard from '$lib/components/admin/VouchesCard.svelte';
 	import GeneralRemarksCard from '$lib/components/admin/GeneralRemarksCard.svelte';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
@@ -579,6 +580,14 @@
 				</div>
 
 				{#if detail.applicantRole === 'service-provider'}
+					{#if detail.vetting}
+						<VettingCard
+							userId={detail.user.id}
+							vetting={detail.vetting}
+							note={detail.interviewNote}
+							onchanged={load}
+						/>
+					{/if}
 					<VouchesCard vouches={detail.vouches} onchanged={load} />
 				{/if}
 				<GeneralRemarksCard

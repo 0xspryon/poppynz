@@ -2,6 +2,8 @@ import {
   EmptyKycDocumentRepoTest,
   EmptyKycDocumentTypeRepoTest,
   EmptySignupIntentRepoTest,
+  EmptyVouchRepoTest,
+  makeInMemoryApplicantInterviewRepo,
   DBNotFoundError,
   makeApprovalRepoTest,
   makeApprovalRequestRepoTest,
@@ -215,6 +217,19 @@ const makeApp = (
           Effect.fail(new DBNotFoundError({ entity: 'safetyVerification', value: '' })),
         listLapsed: () => Effect.succeed([])
       }),
+      // Helpers must also be vetted; this provider was met on an onboarding call.
+      EmptyVouchRepoTest,
+      makeInMemoryApplicantInterviewRepo([
+        {
+          id: 'interview-1',
+          applicantUserId: 'provider-1',
+          confirmedByUserId: 'admin-1',
+          note: null,
+          createdAt: new Date('2026-06-12T00:00:00.000Z'),
+          deletedAt: null,
+          deletedByUserId: null
+        }
+      ]).layer,
       EmptySignupIntentRepoTest,
       EmptySigninServiceTest,
       EmptySignupServiceTest,

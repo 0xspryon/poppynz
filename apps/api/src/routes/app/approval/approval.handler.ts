@@ -40,6 +40,7 @@ import {
   approvalBlockers,
   describeBlocker
 } from '@/api/lib/approval-readiness';
+import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
 import { loadChecklist } from '@/api/lib/onboarding-checklist';
 import { publishNotificationBestEffort } from '@repo/notify';
 
@@ -53,8 +54,8 @@ export class ApprovalRequestNotFoundError extends Data.TaggedError('ApprovalRequ
 export class ApprovalEligibilityError extends Data.TaggedError('ApprovalEligibilityError')<{
   message: string;
 }> {}
-/** UAT #25/#30: a required document (missing, rejected or not yet reviewed)
- * or the helper's required photo stands in the way. The request stays in the
+/** UAT #25/#30: a required document (missing, rejected or not yet reviewed),
+ * the helper's required photo or the helper's vetting stands in the way. The request stays in the
  * queue, flagged; nothing is approved. */
 export class ApprovalIncompleteError extends Data.TaggedError('ApprovalIncompleteError')<{
   blockers: Array<ApprovalBlocker>;
@@ -140,7 +141,13 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     const { checklist } = yield* loadChecklist(input.userId, role).pipe(
       Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause })))
     );
-    const blockers = approvalBlockers({ role, profile, checklist });
+    const vetting =
+      role === 'service-provider'
+        ? yield* loadOneHelperVetting(input.userId).pipe(
+            Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause })))
+          )
+        : null;
+    const blockers = approvalBlockers({ role, profile, checklist, vetting });
     if (blockers.length > 0) {
       return yield* Effect.fail(new ApprovalIncompleteError({ blockers }));
     }

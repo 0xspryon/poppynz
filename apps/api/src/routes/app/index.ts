@@ -31,6 +31,7 @@ import { safetyVerificationRoute } from './safety-verification/safety-verificati
 import { referralsRoute } from './referrals/referrals';
 import { vouchesRoute } from './vouches/vouches';
 import { adminVouchesRoute } from './admin/vouches';
+import { helperVettingRoute } from './helper-vetting/helper-vetting';
 import { contractsRoute } from './contracts/contracts';
 import { payoutsRoute } from './payouts/payouts';
 import { taxRoute } from './tax/tax';
@@ -76,6 +77,7 @@ export const appRoutes = new Hono<HonoEnv>()
   .route('/referrals', referralsRoute)
   .route('/vouches', vouchesRoute)
   .route('/admin/vouches', adminVouchesRoute)
+  .route('/helper-vetting', helperVettingRoute)
   .route('/contracts', contractsRoute)
   .route('/admin/session-disputes', adminSessionDisputesRoute)
   .route('/admin/money', adminMoneyRoute)

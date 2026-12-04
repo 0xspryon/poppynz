@@ -2,6 +2,7 @@ import { SqlError } from '@effect/sql/SqlError';
 import {
   DBNotFoundError,
   dummyVouch,
+  makeInMemoryApplicantInterviewRepo,
   makeApprovalRequestRepoTest,
   makeKycDocumentRepoTest,
   makeKycDocumentTypeRepoTest,
@@ -229,12 +230,25 @@ const makeLayer = (
     verification?: null;
     /** The applicant's open Credibled order and the types it covers. */
     openCheckOrder?: { status: CheckOrder['status']; documentTypeIds: Array<string> };
+    /** Applicants an admin met on an onboarding call. */
+    interviewedUserIds?: Array<string>;
   } = {}
 ) => {
   const currentUser = options.user ?? user();
   const currentSession = session({ userId: currentUser.id });
 
   return Layer.mergeAll(
+    makeInMemoryApplicantInterviewRepo(
+      (options.interviewedUserIds ?? []).map((applicantUserId) => ({
+        id: `interview-${applicantUserId}`,
+        applicantUserId,
+        confirmedByUserId: 'admin-1',
+        note: 'Met on Zoom',
+        createdAt: new Date('2026-06-12T00:00:00.000Z'),
+        deletedAt: null,
+        deletedByUserId: null
+      }))
+    ).layer,
     // Safety verification now gates the bookable actions; these suites assert
     // other behaviour, so the applicant is verified unless a test says so.
     makeSafetyVerificationRepoTest({
@@ -762,7 +776,12 @@ describe('admin approval request review route programs', () => {
     const result = await Effect.runPromise(
       getAdminApprovalRequestRouteProgram(new Headers(), REQUEST_ID).pipe(
         Effect.provide(
-          makeLayer({ user: user({ id: 'admin-1', role: 'admin' }), documents: [], services: [] })
+          makeLayer({
+            user: user({ id: 'admin-1', role: 'admin' }),
+            documents: [],
+            services: [],
+            interviewedUserIds: ['provider-1']
+          })
         )
       )
     );
@@ -797,7 +816,8 @@ describe('admin approval request review route programs', () => {
           makeLayer({
             user: user({ id: 'admin-1', role: 'admin' }),
             profile: profile({ image: null }),
-            documents: [kycDocument({ status: 'submitted' })]
+            documents: [kycDocument({ status: 'submitted' })],
+            interviewedUserIds: ['provider-1']
           })
         )
       )
@@ -806,6 +826,39 @@ describe('admin approval request review route programs', () => {
       'photo_missing',
       'document_unreviewed'
     ]);
+  });
+
+  it('lists an unvetted helper as blocked, with the vetting the reviewer acts on', async () => {
+    const result = await Effect.runPromise(
+      getAdminApprovalRequestRouteProgram(new Headers(), REQUEST_ID).pipe(
+        Effect.provide(
+          makeLayer({
+            user: user({ id: 'admin-1', role: 'admin' }),
+            documents: [kycDocument({ status: 'approved' })]
+          })
+        )
+      )
+    );
+    expect(result.approvalBlockers.map((blocker) => blocker.kind)).toEqual(['vetting_incomplete']);
+    expect(result.vetting).toMatchObject({ satisfied: false, metOnCall: false, via: null });
+    expect(result.interviewNote).toBeNull();
+  });
+
+  it('shows the onboarding call and its internal note once the admin met the helper', async () => {
+    const result = await Effect.runPromise(
+      getAdminApprovalRequestRouteProgram(new Headers(), REQUEST_ID).pipe(
+        Effect.provide(
+          makeLayer({
+            user: user({ id: 'admin-1', role: 'admin' }),
+            documents: [kycDocument({ status: 'approved' })],
+            interviewedUserIds: ['provider-1']
+          })
+        )
+      )
+    );
+    expect(result.approvalBlockers).toEqual([]);
+    expect(result.vetting).toMatchObject({ satisfied: true, metOnCall: true, via: 'interview' });
+    expect(result.interviewNote).toBe('Met on Zoom');
   });
 
   it('flags blocked requests in the admin queue', async () => {
@@ -821,8 +874,10 @@ describe('admin approval request review route programs', () => {
       )
     );
     expect(result.requests[0]?.approvalBlockers).toEqual([
+      expect.objectContaining({ kind: 'vetting_incomplete' }),
       expect.objectContaining({ kind: 'document_missing' })
     ]);
+    expect(result.requests[0]?.vetting).toMatchObject({ satisfied: false });
   });
 
   it('rejects an approval request with reason', async () => {

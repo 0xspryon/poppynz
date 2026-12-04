@@ -5,6 +5,7 @@ import {
   CheckOrderRepo,
   DBNotFoundError,
   KycDocumentTypeRepo,
+  ApplicantInterviewRepo,
   ServiceNeededRepo,
   UserProfileRepo,
   UserRepo,
@@ -31,6 +32,7 @@ import {
   waiveBlockersForChecksInProgress
 } from '@/api/lib/approval-readiness';
 import { parseJsonBody, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
+import { helperVettingFrom, loadHelperVetting } from '@/api/lib/helper-vetting';
 import { summariseVouches } from '@/api/lib/vouches';
 import { toAdminVouch } from '../vouches/vouches.handler';
 import {
@@ -123,7 +125,9 @@ export const createApprovalRequestRouteProgram = (headers: Headers) =>
       { concurrency: 'unbounded' }
     );
     const blockers = waiveBlockersForChecksInProgress(
-      submissionBlockers({ role, profile, checklist }),
+      // Vetting never blocks submitting (vouches and the call come while the
+      // request waits), so it is not loaded here.
+      submissionBlockers({ role, profile, checklist, vetting: null }),
       yield* documentTypesBeingChecked(provider.user.id, role)
     );
     if (blockers.length > 0) {
@@ -171,6 +175,24 @@ export const listAdminApprovalRequestsRouteProgram = (headers: Headers) =>
     const roleByUser = new Map(
       requests.map((request) => [request.userId, roleOrProvider(request.applicant.role)] as const)
     );
+    // Vouches and vetting only apply to helpers; two queries for the page.
+    const helperIds = [...roleByUser.entries()]
+      .filter(([, role]) => role === 'service-provider')
+      .map(([userId]) => userId);
+    const vouchRepo = yield* VouchRepo;
+    const vouches = yield* vouchRepo.listForApplicants(helperIds);
+    const vettingByUser = yield* loadHelperVetting(helperIds);
+    const now = new Date();
+    const vouchesByUser = new Map(
+      helperIds.map((userId) => [
+        userId,
+        summariseVouches(
+          vouches.filter((vouch) => vouch.applicantUserId === userId),
+          now
+        )
+      ])
+    );
+
     const profileRepo = yield* UserProfileRepo;
     const stateByUser = new Map(
       yield* Effect.forEach(
@@ -192,7 +214,8 @@ export const listAdminApprovalRequestsRouteProgram = (headers: Headers) =>
                     blockers: approvalBlockers({
                       role,
                       profile: { image: profile?.image ?? null },
-                      checklist: state.checklist
+                      checklist: state.checklist,
+                      vetting: vettingByUser.get(userId) ?? null
                     })
                   }
                 ] as const
@@ -200,23 +223,6 @@ export const listAdminApprovalRequestsRouteProgram = (headers: Headers) =>
           ),
         { concurrency: 5 }
       )
-    );
-
-    // Vouches only apply to helpers; one query for the whole page.
-    const helperIds = [...roleByUser.entries()]
-      .filter(([, role]) => role === 'service-provider')
-      .map(([userId]) => userId);
-    const vouchRepo = yield* VouchRepo;
-    const vouches = yield* vouchRepo.listForApplicants(helperIds);
-    const now = new Date();
-    const vouchesByUser = new Map(
-      helperIds.map((userId) => [
-        userId,
-        summariseVouches(
-          vouches.filter((vouch) => vouch.applicantUserId === userId),
-          now
-        )
-      ])
     );
 
     return {
@@ -231,7 +237,13 @@ export const listAdminApprovalRequestsRouteProgram = (headers: Headers) =>
           ...blocker,
           message: describeBlocker(blocker)
         })),
-        vouches: vouchesByUser.get(request.userId) ?? { counting: 0, hasConcern: false },
+        vouches: vouchesByUser.get(request.userId) ?? {
+          counting: 0,
+          countingFamilies: 0,
+          countingHelpers: 0,
+          hasConcern: false
+        },
+        vetting: vettingByUser.get(request.userId) ?? null,
         hasGeneralRemarks: (request.generalRemarks ?? '').trim().length > 0
       })),
       counts: { ...counts, total: counts.submitted + counts.approved + counts.rejected }
@@ -259,7 +271,7 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
     const request = yield* requestRepo.findById(id);
     const profile = yield* profileRepo.findByUserId(request.userId);
     const role = roleOrProvider(profile.role);
-    const [{ checklist, services, warnings }, currentApproval, servicesNeeded, vouches] =
+    const [{ checklist, services, warnings }, currentApproval, servicesNeeded, vouches, interview] =
       yield* Effect.all(
         [
           loadChecklist(request.userId, role),
@@ -272,14 +284,23 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
           // Vouches only apply to helpers.
           role === 'service-provider'
             ? VouchRepo.pipe(Effect.flatMap((repo) => repo.listForApplicants([request.userId])))
-            : Effect.succeed([])
+            : Effect.succeed([]),
+          // So is the admin's onboarding interview, which vets in their place.
+          role === 'service-provider'
+            ? ApplicantInterviewRepo.pipe(Effect.flatMap((repo) => repo.findLive(request.userId)))
+            : Effect.succeed(null)
         ],
         { concurrency: 'unbounded' }
       );
     const now = new Date();
+    const vetting =
+      role === 'service-provider' ? helperVettingFrom(vouches, interview, now) : null;
     return {
       approvalRequest: toRequestResponse(request),
       vouches: vouches.map((vouch) => toAdminVouch(vouch, now)),
+      vetting,
+      // Internal to admins: never shown to the helper or to families.
+      interviewNote: interview?.note ?? null,
       applicantRole: role,
       currentApproval: currentApproval
         ? {
@@ -293,7 +314,7 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
       documents: checklist,
       missingRequiredDocuments: warnings.missingRequiredDocuments,
       // What the approve action will refuse on (UAT #25/#30), worded.
-      approvalBlockers: approvalBlockers({ role, profile, checklist }).map((blocker) => ({
+      approvalBlockers: approvalBlockers({ role, profile, checklist, vetting }).map((blocker) => ({
         ...blocker,
         message: describeBlocker(blocker)
       })),

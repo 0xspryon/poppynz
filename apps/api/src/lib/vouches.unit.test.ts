@@ -73,6 +73,23 @@ describe('vouchCounts / summariseVouches', () => {
     );
     expect(summary.counting).toBe(2);
   });
+  it('splits the distinct counting vouchers by the role they held when asked', () => {
+    const summary = summariseVouches(
+      [
+        entry({ id: 'a', voucherUserId: 'fam-1', voucherRole: 'family' }),
+        entry({ id: 'b', voucherUserId: 'help-1', voucherRole: 'service-provider' }),
+        entry({ id: 'c', voucherUserId: 'help-2', voucherRole: 'service-provider' }),
+        entry({
+          id: 'd',
+          voucherUserId: 'help-3',
+          voucherRole: 'service-provider',
+          status: 'pending'
+        })
+      ],
+      NOW
+    );
+    expect(summary).toMatchObject({ counting: 3, countingFamilies: 1, countingHelpers: 2 });
+  });
   it('raises a concern for a flagged vouch or an accepted one that answered yes to concerns', () => {
     expect(summariseVouches([entry({ status: 'flagged' })], NOW).hasConcern).toBe(true);
     expect(

@@ -7,12 +7,16 @@ const entry = (
   isOptional = false
 ) => ({ documentTypeId: `${name}-id`, name, isOptional, status });
 
+const vetted = { satisfied: true };
+const notVetted = { satisfied: false };
+
 describe('approvalBlockers', () => {
-  it('is empty when every required document is approved and the helper has a photo', () => {
+  it('is empty when every required document is approved and the helper has a photo and is vetted', () => {
     expect(
       approvalBlockers({
         role: 'service-provider',
         profile: { image: 'users/p/photo.jpg' },
+        vetting: vetted,
         checklist: [entry('ID', 'approved'), entry('VSC', 'missing', true)]
       })
     ).toEqual([]);
@@ -22,6 +26,7 @@ describe('approvalBlockers', () => {
     const blockers = approvalBlockers({
       role: 'family',
       profile: { image: null },
+      vetting: null,
       checklist: [entry('ID', 'missing'), entry('CRC', 'rejected'), entry('Other', 'submitted')]
     });
     expect(blockers.map((blocker) => blocker.kind)).toEqual([
@@ -33,11 +38,33 @@ describe('approvalBlockers', () => {
 
   it('requires the profile photo for helpers only', () => {
     expect(
-      approvalBlockers({ role: 'service-provider', profile: { image: null }, checklist: [] })
+      approvalBlockers({
+        role: 'service-provider',
+        profile: { image: null },
+        vetting: vetted,
+        checklist: []
+      })
     ).toEqual([{ kind: 'photo_missing' }]);
-    expect(approvalBlockers({ role: 'family', profile: { image: null }, checklist: [] })).toEqual(
-      []
-    );
+    expect(
+      approvalBlockers({ role: 'family', profile: { image: null }, vetting: null, checklist: [] })
+    ).toEqual([]);
+  });
+
+  it('requires a helper to be vetted, and treats unknown vetting as not vetted', () => {
+    const helper = { role: 'service-provider' as const, profile: { image: 'x' }, checklist: [] };
+    expect(approvalBlockers({ ...helper, vetting: notVetted })).toEqual([
+      { kind: 'vetting_incomplete' }
+    ]);
+    expect(approvalBlockers({ ...helper, vetting: null })).toEqual([
+      { kind: 'vetting_incomplete' }
+    ]);
+    expect(approvalBlockers({ ...helper, vetting: vetted })).toEqual([]);
+  });
+
+  it('never asks a family to be vetted', () => {
+    expect(
+      approvalBlockers({ role: 'family', profile: { image: null }, vetting: notVetted, checklist: [] })
+    ).toEqual([]);
   });
 
   it('ignores optional documents in any state', () => {
@@ -45,6 +72,7 @@ describe('approvalBlockers', () => {
       approvalBlockers({
         role: 'family',
         profile: { image: null },
+        vetting: null,
         checklist: [entry('VSC', 'rejected', true), entry('First aid', 'submitted', true)]
       })
     ).toEqual([]);
@@ -57,7 +85,19 @@ describe('submissionBlockers', () => {
       submissionBlockers({
         role: 'service-provider',
         profile: { image: 'x' },
+        vetting: vetted,
         checklist: [entry('ID', 'submitted')]
+      })
+    ).toEqual([]);
+  });
+
+  it('lets a helper submit before they are vetted', () => {
+    expect(
+      submissionBlockers({
+        role: 'service-provider',
+        profile: { image: 'x' },
+        vetting: notVetted,
+        checklist: []
       })
     ).toEqual([]);
   });
@@ -67,6 +107,7 @@ describe('submissionBlockers', () => {
       submissionBlockers({
         role: 'service-provider',
         profile: { image: null },
+        vetting: null,
         checklist: [entry('ID', 'missing')]
       }).map((blocker) => blocker.kind)
     ).toEqual(['photo_missing', 'document_missing']);
@@ -80,10 +121,15 @@ describe('describeBlocker', () => {
     ).toContain('Government ID');
   });
 
+  it('explains the vetting rule', () => {
+    expect(describeBlocker({ kind: 'vetting_incomplete' })).toContain('onboarding call');
+  });
+
   it('blocks approval and submission on an expired required document (R9)', () => {
     const input = {
       role: 'family' as const,
       profile: { image: null },
+      vetting: null,
       checklist: [entry('First Aid', 'expired')]
     };
     expect(approvalBlockers(input).map((blocker) => blocker.kind)).toEqual(['document_expired']);

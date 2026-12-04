@@ -451,6 +451,26 @@
 							? m.family_provider_vetted_body({ name: knownFirstName })
 							: m.family_provider_vetted_body_anon()}
 					</p>
+					{#if provider.vetting}
+						<ul class="mt-3 space-y-1.5 text-[13px] font-semibold text-success">
+							<li class="flex items-center gap-1.5">
+								<i class="las la-check-circle" aria-hidden="true"></i>
+								{m.family_provider_vetting_safety()}
+							</li>
+							{#if provider.vetting.interviewedByPoppynz}
+								<li class="flex items-center gap-1.5">
+									<i class="las la-video" aria-hidden="true"></i>
+									{m.family_provider_vetting_interviewed()}
+								</li>
+							{/if}
+							{#if provider.vetting.vouchCount > 0}
+								<li class="flex items-center gap-1.5">
+									<i class="las la-user-friends" aria-hidden="true"></i>
+									{m.family_provider_vetting_vouches({ count: provider.vetting.vouchCount })}
+								</li>
+							{/if}
+						</ul>
+					{/if}
 				</section>
 			</div>
 		</div>

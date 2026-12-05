@@ -38,6 +38,7 @@ const knownMessages = (): Record<string, () => string> => ({
 		m.verify_err_checks_waiting,
 	// KYC documents and uploads
 	'Issue date must be a valid date.': m.documents_err_issue_date_invalid,
+	'Enter the date the check was issued.': m.verify_err_issue_date_required,
 	'Expiry date is required.': m.documents_err_expiry_required,
 	'Expiry date must be a valid future date.': m.documents_err_expiry_future,
 	'KYC document type is not available for this role.': m.documents_err_type_unavailable,
@@ -51,12 +52,17 @@ const knownMessages = (): Record<string, () => string> => ({
 });
 
 const CLASH = /^(.+) already covers this — adding both would charge you twice for one result\.$/;
+// apps/api/src/lib/kyc-document-validity.ts
+const LAPSED =
+	/^A criminal record check is valid for (\d+) months from its issue date — this one has lapsed\.$/;
 
 function known(message: string): string | null {
 	const translate = knownMessages()[message];
 	if (translate) return translate();
 	const clash = CLASH.exec(message);
-	return clash ? m.verify_err_clash({ name: clash[1] }) : null;
+	if (clash) return m.verify_err_clash({ name: clash[1] });
+	const lapsed = LAPSED.exec(message);
+	return lapsed ? m.verify_err_check_lapsed({ months: lapsed[1] }) : null;
 }
 
 /** Errors from the safety-verification endpoints (order, check list). */

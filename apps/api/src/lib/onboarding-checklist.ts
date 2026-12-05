@@ -9,6 +9,7 @@ import {
   type SafetyVerification,
   type SafetyVerificationRole
 } from '@repo/db';
+import { documentValidityMonths, isCriminalRecordCheck } from './kyc-document-validity';
 import { presentedStatus, toDateOnly } from './safety-verification';
 import { Effect } from 'effect';
 
@@ -62,7 +63,8 @@ export const buildDocumentChecklist = (
   types: Array<KycDocumentType>,
   docs: Array<KycDocument>,
   role: SafetyVerificationRole,
-  verification: SafetyVerification | null = null
+  verification: SafetyVerification | null = null,
+  validityMonths = 12
 ) => {
   const docsByTypeId = new Map(docs.map((doc) => [doc.documentTypeId, doc]));
   const today = toDateOnly(new Date());
@@ -87,6 +89,9 @@ export const buildDocumentChecklist = (
         // Credibled check type, so the flag can't drift from the mapping.
         isFetchable: type.credibledCheckTypeValue !== null,
         isSafetyGate,
+        // A criminal record check carries no expiry of its own: an upload
+        // needs its issue date and must fall inside this many months of it.
+        validForMonths: isCriminalRecordCheck(type) ? validityMonths : null,
         status: isSafetyGate
           ? safetyVerificationChecklistStatus(verification, today)
           : document
@@ -158,7 +163,8 @@ export const loadChecklistWithTypes =
         ],
         { concurrency: 'unbounded' }
       );
-      const checklist = buildDocumentChecklist(types, docs, role, verification);
+      const validityMonths = yield* documentValidityMonths;
+      const checklist = buildDocumentChecklist(types, docs, role, verification, validityMonths);
 
       return {
         checklist,

@@ -1,7 +1,7 @@
 /** Admin approval queue + review packet (screens 8a/8b/8c), backed by
  * /admin/approval-requests, /approvals and /admin/kyc-docs. */
 import { m } from '$lib/paraglide/messages';
-import { apiClient, call, type ApiResult, type ErrorsOf } from './client';
+import { apiClient, call, type ApiResult, type ErrorsOf, type UnexpectedError } from './client';
 
 const listEndpoint = apiClient.admin['approval-requests'].$get;
 const detailEndpoint = apiClient.admin['approval-requests'][':id'].$get;
@@ -11,6 +11,8 @@ const revokeEndpoint = apiClient.approvals[':id'].revoke.$post;
 const fileUrlEndpoint = apiClient.admin['kyc-docs'][':id']['file-url'].$get;
 const expiryEndpoint = apiClient.admin['kyc-docs'][':id'].$patch;
 const reviewDocumentEndpoint = apiClient.admin['kyc-docs'][':id'].review.$post;
+const attachUploadUrlEndpoint = apiClient.admin['kyc-docs']['upload-url'].$post;
+const attachDocumentEndpoint = apiClient.admin['kyc-docs'].$post;
 const safetyFileUrlEndpoint = apiClient.admin['safety-verifications'][':id']['file-url'].$get;
 const remarksEndpoint = apiClient.admin['approval-requests'][':id'].remarks.$put;
 const flagVouchEndpoint = apiClient.admin.vouches[':id'].flag.$post;
@@ -123,6 +125,76 @@ export async function reviewKycDocument(
 		typeof reviewDocumentEndpoint
 	>[0];
 	return call(reviewDocumentEndpoint(args));
+}
+
+export type KycAttachError =
+	| ErrorsOf<typeof attachUploadUrlEndpoint>
+	| ErrorsOf<typeof attachDocumentEndpoint>
+	| UnexpectedError;
+
+/**
+ * Attach a document the admin holds (e.g. a report downloaded from Credibled)
+ * to an applicant and approve it in one step: presign into the applicant's
+ * folder, upload, then record it.
+ */
+export async function attachKycDocument(input: {
+	userId: string;
+	documentTypeId: string;
+	file: File;
+	expiryDate: string | null;
+	issuedOn: string | null;
+}): Promise<ApiResult<unknown, KycAttachError>> {
+	const contentType = input.file.type || 'application/octet-stream';
+	// The API reads these bodies via parseJsonBody (no hono validator), so the
+	// RPC input types omit `json` — the client still serializes it at runtime.
+	const presigned = await call(
+		attachUploadUrlEndpoint({
+			json: {
+				userId: input.userId,
+				documentTypeId: input.documentTypeId,
+				fileName: input.file.name,
+				contentType,
+				sizeBytes: input.file.size
+			}
+		} as unknown as Parameters<typeof attachUploadUrlEndpoint>[0])
+	);
+	if (!presigned.ok) return presigned;
+
+	try {
+		const uploaded = await fetch(presigned.data.uploadUrl, {
+			method: 'PUT',
+			headers: { 'content-type': contentType },
+			body: input.file
+		});
+		if (!uploaded.ok) {
+			return {
+				ok: false,
+				error: {
+					code: 'UNEXPECTED',
+					message: m.documents_err_storage_upload_failed(),
+					status: uploaded.status
+				}
+			};
+		}
+	} catch {
+		return {
+			ok: false,
+			error: { code: 'UNEXPECTED', message: m.documents_err_upload_not_sent(), status: null }
+		};
+	}
+
+	return call(
+		attachDocumentEndpoint({
+			json: {
+				userId: input.userId,
+				documentTypeId: input.documentTypeId,
+				filename: input.file.name,
+				fileKey: presigned.data.fileKey,
+				expiryDate: input.expiryDate,
+				issuedOn: input.issuedOn
+			}
+		} as unknown as Parameters<typeof attachDocumentEndpoint>[0])
+	);
 }
 
 /** Short-lived inline link to an uploaded safety-gate document (UAT #29). */

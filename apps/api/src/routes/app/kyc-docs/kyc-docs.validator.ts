@@ -43,9 +43,7 @@ export const kycDocumentSubmitSchema = Schema.Struct({
   fileKey: trimmedNonEmptyString,
   expiryDate: Schema.optional(Schema.NullOr(trimmedNonEmptyString)),
   // Date-only, as printed on the document (UAT #31).
-  issuedOn: Schema.optional(
-    Schema.NullOr(Schema.Trim.pipe(Schema.pattern(/^\d{4}-\d{2}-\d{2}$/)))
-  )
+  issuedOn: Schema.optional(Schema.NullOr(Schema.Trim.pipe(Schema.pattern(/^\d{4}-\d{2}-\d{2}$/))))
 });
 
 /** An admin's decision on one submitted document (UAT #27). */
@@ -56,6 +54,23 @@ export const kycDocumentReviewSchema = Schema.Struct({
 
 export const kycDocumentExpiryUpdateSchema = Schema.Struct({
   expiryDate: Schema.NullOr(trimmedNonEmptyString)
+});
+
+/** An admin asking where to put a file they are attaching for an applicant.
+ * Same file rules as the applicant's own presign. */
+export const adminKycUploadUrlSchema = Schema.Struct({
+  userId: trimmedNonEmptyString.pipe(Schema.maxLength(64)),
+  documentTypeId: trimmedNonEmptyString.pipe(Schema.maxLength(64)),
+  fileName: trimmedNonEmptyString.pipe(Schema.maxLength(255)),
+  contentType: trimmedNonEmptyString.pipe(Schema.maxLength(120)),
+  sizeBytes: Schema.Number.pipe(Schema.int(), Schema.positive())
+});
+
+/** An admin attaching a document they hold (e.g. a report downloaded from
+ * Credibled) on an applicant's behalf. It is recorded as approved by them. */
+export const adminKycAttachSchema = Schema.Struct({
+  ...kycDocumentSubmitSchema.fields,
+  userId: trimmedNonEmptyString.pipe(Schema.maxLength(64))
 });
 
 export type KycDocumentTypeCreateInput = Schema.Schema.Type<typeof kycDocumentTypeCreateSchema>;
@@ -81,6 +96,14 @@ export const validateKycDocumentExpiryUpdateInput = validateInput(
 );
 export const validateKycDocumentReviewInput = validateInput(
   kycDocumentReviewSchema,
+  kycDocValidationError
+);
+export const validateAdminKycUploadUrlInput = validateInput(
+  adminKycUploadUrlSchema,
+  kycDocValidationError
+);
+export const validateAdminKycAttachInput = validateInput(
+  adminKycAttachSchema,
   kycDocValidationError
 );
 export const kycDocTypeJsonError = kycDocTypeValidationError;

@@ -28,7 +28,9 @@
 		requiresExpiryDate: true,
 		credibledCheckTypeValue: null,
 		credibledCostCents: null,
-		isSafetyGate: false
+		isSafetyGate: false,
+		countryCode: null,
+		provinceCode: null
 	});
 
 	/** The form edits dollars; the API stores cents. */
@@ -47,7 +49,9 @@
 						credibledCheckTypeValue:
 							(editing.credibledCheckTypeValue as CredibledCheckTypeValue | null) ?? null,
 						credibledCostCents: editing.credibledCostCents ?? null,
-						isSafetyGate: editing.isSafetyGate
+						isSafetyGate: editing.isSafetyGate,
+						countryCode: editing.countryCode ?? null,
+						provinceCode: editing.provinceCode ?? null
 					}
 				: blankDraft();
 			// Derived from `editing`, NOT from `draft`. Reading `draft` here would
@@ -173,6 +177,33 @@
 					<p class="mt-1.5 text-xs text-base-content-muted">
 						{m.admin_doctypes_price_hint()}
 					</p>
+				</fieldset>
+			{/if}
+
+			{#if draft.isOptional}
+				<fieldset class="fieldset mt-3">
+					<legend class="fieldset-legend">{m.admin_doctypes_where_legend()}</legend>
+					<div class="flex gap-2">
+						<input
+							class="input w-full"
+							maxlength="2"
+							placeholder={m.admin_doctypes_country_placeholder()}
+							aria-label={m.admin_doctypes_country_placeholder()}
+							value={draft.countryCode ?? ''}
+							oninput={(event) =>
+								(draft.countryCode = event.currentTarget.value.trim().toUpperCase() || null)}
+						/>
+						<input
+							class="input w-full"
+							maxlength="2"
+							placeholder={m.admin_doctypes_province_placeholder()}
+							aria-label={m.admin_doctypes_province_placeholder()}
+							value={draft.provinceCode ?? ''}
+							oninput={(event) =>
+								(draft.provinceCode = event.currentTarget.value.trim().toUpperCase() || null)}
+						/>
+					</div>
+					<p class="mt-1.5 text-xs text-base-content-muted">{m.admin_doctypes_where_hint()}</p>
 				</fieldset>
 			{/if}
 

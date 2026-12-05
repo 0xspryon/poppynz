@@ -10,8 +10,11 @@
 		warningText: string;
 		/** What stops approval (UAT #25) — the server refuses while any remain. */
 		blockers?: Array<string>;
+		/** Set when approval goes ahead of an open Credibled order or attests the
+		 * criminal record check: explains why, and a reason becomes required. */
+		reasonPrompt?: string | null;
 		busy?: boolean;
-		onconfirm: (expiryDate: string) => void;
+		onconfirm: (expiryDate: string, reason?: string) => void;
 		oncancel: () => void;
 	}
 
@@ -21,6 +24,7 @@
 		warningCount,
 		warningText,
 		blockers = [],
+		reasonPrompt = null,
 		busy = false,
 		onconfirm,
 		oncancel
@@ -31,7 +35,7 @@
 
 	let preset = $state<Preset>('1y');
 	let expiry = $state('');
-
+	let reason = $state('');
 
 	function setPreset(next: Preset) {
 		preset = next;
@@ -41,17 +45,21 @@
 	}
 
 	$effect(() => {
-		if (open) setPreset('1y');
+		if (open) {
+			setPreset('1y');
+			reason = '';
+		}
 	});
 
 	// Compared and shown as calendar dates in the admin's own zone — the
 	// button once read "until Oct 10" for an Oct 11 expiry (UAT #28).
 	const dateValid = $derived(expiry !== '' && expiry > todayInputValue());
+	const reasonValid = $derived(reasonPrompt === null || reason.trim().length > 0);
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (!dateValid || busy || blockers.length > 0) return;
-		onconfirm(expiry);
+		if (!dateValid || !reasonValid || busy || blockers.length > 0) return;
+		onconfirm(expiry, reasonPrompt === null ? undefined : reason.trim());
 	}
 </script>
 
@@ -94,6 +102,19 @@
 				</p>
 			</fieldset>
 
+			{#if reasonPrompt}
+				<fieldset class="fieldset mt-3">
+					<legend class="fieldset-legend">{m.admin_requests_approve_reason_label()}</legend>
+					<p class="text-[12.5px] leading-relaxed text-base-content-muted">{reasonPrompt}</p>
+					<textarea
+						class="textarea min-h-20 w-full"
+						maxlength="1000"
+						bind:value={reason}
+						placeholder={m.admin_requests_approve_reason_placeholder()}
+					></textarea>
+				</fieldset>
+			{/if}
+
 			{#if warningCount > 0}
 				<div
 					class="mt-3 flex items-center gap-2.5 rounded-md border border-warning-border
@@ -108,7 +129,9 @@
 
 			{#if blockers.length > 0}
 				<div class="mt-3 rounded-md border border-error-content bg-error-content/40 px-3.5 py-2.5">
-					<p class="text-[12.5px] font-semibold text-error">{m.admin_requests_approve_blockers()}</p>
+					<p class="text-[12.5px] font-semibold text-error">
+						{m.admin_requests_approve_blockers()}
+					</p>
 					<ul class="mt-1 list-disc pl-5 text-[12.5px] text-error">
 						{#each blockers as blocker (blocker)}<li>{blocker}</li>{/each}
 					</ul>
@@ -119,7 +142,11 @@
 				<button type="button" class="btn btn-ghost" onclick={oncancel} disabled={busy}>
 					{m.common_cancel()}
 				</button>
-				<button type="submit" class="btn btn-primary" disabled={!dateValid || busy || blockers.length > 0}>
+				<button
+					type="submit"
+					class="btn btn-primary"
+					disabled={!dateValid || !reasonValid || busy || blockers.length > 0}
+				>
 					{#if busy}
 						<span class="loading loading-spinner loading-sm"></span>
 					{/if}
@@ -129,6 +156,7 @@
 				</button>
 			</div>
 		</form>
-		<button type="button" class="modal-backdrop" aria-label={m.common_close()} onclick={oncancel}></button>
+		<button type="button" class="modal-backdrop" aria-label={m.common_close()} onclick={oncancel}
+		></button>
 	</div>
 {/if}

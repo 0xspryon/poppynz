@@ -13,6 +13,7 @@
 	import { getSafetyVerification } from '$lib/api/safety-verification';
 	import { resolve } from '$app/paths';
 	import DocumentChecklist from '$lib/components/verification/DocumentChecklist.svelte';
+	import LivedAbroadQuestion from '$lib/components/verification/LivedAbroadQuestion.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import {
@@ -36,6 +37,7 @@
 	);
 
 	let documents = $state<Array<OnboardingDocument> | null>(null);
+	let screening = $state<OnboardingState['screening'] | null>(null);
 	/** Where the applicant stands with approval — decides the call to action
 	 * once every required document is in. */
 	let approvalHub = $state<Pick<OnboardingState, 'approval' | 'latestApprovalRequest'> | null>(
@@ -62,6 +64,7 @@
 			role === 'family' ? await getFamilyOnboardingState() : await getOnboardingState();
 		if (result.ok) {
 			documents = result.data.documents;
+			screening = result.data.screening;
 			approvalHub = {
 				approval: result.data.approval,
 				latestApprovalRequest: result.data.latestApprovalRequest
@@ -118,6 +121,9 @@
 	{:else if errorMessage}
 		<p role="alert" class="text-sm font-medium text-error">{errorMessage}</p>
 	{:else if documents}
+		{#if screening}
+			<LivedAbroadQuestion {screening} onchanged={reload} />
+		{/if}
 		<DocumentChecklist
 			{documents}
 			{queuedTypeIds}

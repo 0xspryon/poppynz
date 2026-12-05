@@ -22,6 +22,7 @@ export type UserProfileUpdate = Partial<
     | 'country'
     | 'stateProvince'
     | 'shortBio'
+    | 'livedAbroadCountries'
   >
 >;
 export type UserProfileLocationUpdate = Pick<

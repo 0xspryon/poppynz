@@ -1,4 +1,5 @@
 import {
+  EmptyCheckOrderRepoTest,
   EmptyKycDocumentRepoTest,
   EmptyKycDocumentTypeRepoTest,
   EmptySignupIntentRepoTest,
@@ -7,6 +8,7 @@ import {
   DBNotFoundError,
   makeApprovalRepoTest,
   makeApprovalRequestRepoTest,
+  makeSafetyAuditRepoTest,
   makeServiceOfferedRepoTest,
   makeSafetyVerificationRepoTest,
   makeSessionRepoTest,
@@ -219,6 +221,8 @@ const makeApp = (
       }),
       // Helpers must also be vetted; this provider was met on an onboarding call.
       EmptyVouchRepoTest,
+      EmptyCheckOrderRepoTest,
+      makeSafetyAuditRepoTest(),
       makeInMemoryApplicantInterviewRepo([
         {
           id: 'interview-1',

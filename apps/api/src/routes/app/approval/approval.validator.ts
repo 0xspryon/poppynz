@@ -26,7 +26,10 @@ const approvalExpirySchema = trimmedNonEmptyString.pipe(
 export const approvalCreateInputSchema = Schema.Struct({
   userId: trimmedNonEmptyString,
   approvalRequestId: trimmedNonEmptyString,
-  expiresAt: approvalExpirySchema
+  expiresAt: approvalExpirySchema,
+  /** Required when approving with a Credibled order open, or on an attested
+   * criminal record check; recorded in the safety audit log. */
+  reason: Schema.optional(trimmedNonEmptyString.pipe(Schema.maxLength(1000)))
 });
 
 export const approvalRevokeInputSchema = Schema.Struct({

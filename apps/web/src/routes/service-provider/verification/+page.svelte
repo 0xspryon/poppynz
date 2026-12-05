@@ -20,6 +20,7 @@
 	import ProviderVettingCard from '$lib/components/vouches/ProviderVettingCard.svelte';
 	import ApprovalPanel from '$lib/components/verification/ApprovalPanel.svelte';
 	import DocumentChecklist from '$lib/components/verification/DocumentChecklist.svelte';
+	import LivedAbroadQuestion from '$lib/components/verification/LivedAbroadQuestion.svelte';
 	import SafetyCheckPanel from '$lib/components/verification/SafetyCheckPanel.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -253,6 +254,9 @@
 				m.provider_verification_step_background(),
 				m.provider_verification_background_text()
 			)}
+			{#if onboarding?.screening}
+				<LivedAbroadQuestion screening={onboarding.screening} onchanged={load} />
+			{/if}
 			{#if gateDocs.length > 0}
 				<div class="mb-4">
 					<DocumentChecklist

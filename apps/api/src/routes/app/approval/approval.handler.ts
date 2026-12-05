@@ -1,5 +1,7 @@
 import {
   ApprovalRepo,
+  CheckOrderRepo,
+  SafetyAuditRepo,
   SafetyVerificationRepo,
   ApprovalRequestRepo,
   DBNotFoundError,
@@ -9,7 +11,8 @@ import {
 } from '@repo/db';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
-import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
+import { addMonths, isVerified, toDateOnly } from '@/api/lib/safety-verification';
+import { documentValidityMonths } from '@/api/lib/kyc-document-validity';
 import {
   authErrorToResponse,
   authenticate,
@@ -38,6 +41,7 @@ import { applicantRoleOf, type ApplicantRole } from '@/api/lib/approval-gate';
 import {
   type ApprovalBlocker,
   approvalBlockers,
+  attestableCriminalCheck,
   describeBlocker
 } from '@/api/lib/approval-readiness';
 import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
@@ -60,6 +64,11 @@ export class ApprovalEligibilityError extends Data.TaggedError('ApprovalEligibil
 export class ApprovalIncompleteError extends Data.TaggedError('ApprovalIncompleteError')<{
   blockers: Array<ApprovalBlocker>;
 }> {}
+/** Approving past an open Credibled order, or on an attested criminal record
+ * check, needs the admin's reason for the audit log. */
+export class ApprovalReasonRequiredError extends Data.TaggedError(
+  'ApprovalReasonRequiredError'
+)<{}> {}
 
 /** Approval and approval-request ids are UUIDs; anything else names nothing.
  * Checked before the database, whose uuid cast would otherwise 500. */
@@ -156,17 +165,66 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     // safety verification. Enforcing it HERE rather than only in the search
     // index means the one rule covers discovery, reach-out and bookings at
     // once: the index eligibility already keys off a live approval.
+    //
+    // With no verdict at all, an approved REQUIRED criminal record check is
+    // enough: the admin attests it and the verdict is recorded from it. A
+    // Credibled order still open (say, on an optional credential) never holds
+    // approval up; it stays attached and its result still reaches the admin.
     const safetyRepo = yield* SafetyVerificationRepo;
-    const verification = yield* safetyRepo
-      .findLive(input.userId, role)
-      .pipe(Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause }))));
-
-    if (!isVerified(verification, toDateOnly(new Date()))) {
+    const orderRepo = yield* CheckOrderRepo;
+    const [verification, openOrder] = yield* Effect.all([
+      safetyRepo.findLive(input.userId, role),
+      orderRepo.findOpen(input.userId, role)
+    ]).pipe(Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause }))));
+    const now = new Date();
+    const attested = verification === null ? attestableCriminalCheck(checklist) : null;
+    if (!isVerified(verification, toDateOnly(now)) && attested === null) {
       return yield* Effect.fail(
         new ApprovalEligibilityError({
           message: 'Applicant must complete Poppynz safety verification before approval.'
         })
       );
+    }
+    if ((openOrder !== null || attested !== null) && !input.reason) {
+      return yield* Effect.fail(new ApprovalReasonRequiredError());
+    }
+
+    const audit = yield* SafetyAuditRepo;
+    const reason = input.reason ?? '';
+    if (attested) {
+      const months = yield* documentValidityMonths;
+      const recordedExpiry = attested.document?.expiryDate;
+      yield* safetyRepo
+        .create({
+          userId: input.userId,
+          role,
+          status: 'verified',
+          route: 'admin_attested',
+          checkOrderId: openOrder?.id ?? null,
+          // An upload's expiry already follows the policy window; a document
+          // without one counts from when it was submitted.
+          expiresOn: recordedExpiry
+            ? toDateOnly(new Date(recordedExpiry))
+            : toDateOnly(addMonths(new Date(attested.document?.submittedAt ?? now), months)),
+          reviewedBy: userAndSession.user.id,
+          reviewedAt: now,
+          decisionReason: reason
+        })
+        .pipe(Effect.mapError((cause) => new ApprovalRepoError({ cause })));
+    }
+    for (const action of [
+      ...(attested ? (['verdict_attested'] as const) : []),
+      ...(openOrder ? (['approved_with_open_order'] as const) : [])
+    ]) {
+      yield* audit
+        .record({
+          userId: input.userId,
+          actorUserId: userAndSession.user.id,
+          action,
+          checkOrderId: openOrder?.id ?? null,
+          reason
+        })
+        .pipe(Effect.mapError((cause) => new ApprovalRepoError({ cause })));
     }
 
     const [approval] = yield* Effect.all([
@@ -320,6 +378,17 @@ const approvalErrorToResponse = (c: HonoContext<HonoEnv>, error: ApprovalError) 
         },
         422
       );
+    case 'ApprovalReasonRequiredError':
+      return c.json(
+        {
+          error: {
+            code: 'APPROVAL_REASON_REQUIRED' as const,
+            message:
+              'Give a reason: this approval goes ahead of an open Credibled order or attests the criminal record check.'
+          }
+        },
+        422
+      );
     case 'ApprovalRepoError':
       return c.json(
         { error: { code: 'APPROVAL_FAILED' as const, message: 'Unable to create approval.' } },
@@ -335,7 +404,8 @@ const isApprovalError = (error: unknown): error is ApprovalError =>
   error instanceof ApprovalRequestMismatchError ||
   error instanceof ApprovalRequestNotFoundError ||
   error instanceof ApprovalEligibilityError ||
-  error instanceof ApprovalIncompleteError;
+  error instanceof ApprovalIncompleteError ||
+  error instanceof ApprovalReasonRequiredError;
 
 export async function revokeApprovalHandler(c: HonoContext<HonoEnv>) {
   const runtime = c.get('runtime');

@@ -116,7 +116,11 @@ export const safetyVerificationStatus = appDb.enum('safety_verification_status',
 // How the evidence behind a verdict arrived. Fixed for the life of the record.
 export const safetyVerificationRoute = appDb.enum('safety_verification_route', [
   'credibled',
-  'uploaded_document'
+  'uploaded_document',
+  // An admin approved the applicant on an approved criminal record check
+  // document while no verdict existed (e.g. a Credibled order still open on
+  // an optional item). The reason is on the record and in the audit log.
+  'admin_attested'
 ]);
 
 // What a charge was for. The subject table points at `payments`, never the
@@ -239,6 +243,9 @@ export const userProfile = appDb.table('user_profile', {
   postalCode: text('postal_code'),
   country: text('country'),
   stateProvince: text('state_province'),
+  // "Have you lived outside Canada in the last 5 years?": null = unanswered,
+  // [] = no, otherwise ISO country codes whose checks are offered as well.
+  livedAbroadCountries: text('lived_abroad_countries').array(),
   shortBio: text('short_bio'),
   googlePlaceId: text('google_place_id'),
   latitude: doublePrecision('latitude'),
@@ -414,6 +421,11 @@ export const kycDocumentType = appDb.table(
     // the partial unique index below enforces: two gates would put two
     // entries on the checklist both reading the same verdict.
     isSafetyGate: boolean('is_safety_gate').default(false).notNull(),
+    // Where the check applies (ISO country, province code). Null country =
+    // everywhere (ID, first aid…); otherwise only applicants who live there
+    // or lived there recently are offered it. SOQUIJ: CA + QC.
+    countryCode: text('country_code'),
+    provinceCode: text('province_code'),
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
@@ -936,6 +948,9 @@ export const checkOrderItem = appDb.table(
     outcome: checkOrderOutcome('outcome'),
     credibledStatus: text('credibled_status'),
     credibledScore: text('credibled_score'),
+    // An admin marked this optional check not applicable (who and why are in
+    // safety_audit_events); it no longer counts as evidence on its way.
+    notApplicableAt: timestamp('not_applicable_at'),
     createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [
@@ -1015,6 +1030,34 @@ export const safetyVerification = appDb.table(
     index('safety_verifications_status_idx').on(table.status),
     index('safety_verifications_status_expires_on_idx').on(table.status, table.expiresOn)
   ]
+);
+
+// Append-only audit of admin decisions that override the vendor's state:
+// approving with a Credibled order open, attesting a verdict, cancelling an
+// order, marking a check not applicable.
+export const safetyAuditEvent = appDb.table(
+  'safety_audit_events',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
+    action: text('action')
+      .$type<
+        'approved_with_open_order' | 'verdict_attested' | 'order_cancelled' | 'item_not_applicable'
+      >()
+      .notNull(),
+    checkOrderId: uuid('check_order_id').references(() => checkOrder.id, { onDelete: 'set null' }),
+    checkOrderItemId: uuid('check_order_item_id').references(() => checkOrderItem.id, {
+      onDelete: 'set null'
+    }),
+    reason: text('reason').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [index('safety_audit_events_user_id_idx').on(table.userId)]
 );
 
 // Admin-managed base services providers pick from. `isLive` is catalogue

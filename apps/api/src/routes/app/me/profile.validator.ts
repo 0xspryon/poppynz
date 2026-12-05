@@ -37,7 +37,16 @@ export const profileUpdateSchema = Schema.Struct({
   postalCode: nullableOptionalNonEmptyString,
   country: nullableOptionalNonEmptyString,
   stateProvince: nullableOptionalNonEmptyString,
-  shortBio: Schema.optional(Schema.NullOr(Schema.Trim.pipe(Schema.maxLength(512))))
+  shortBio: Schema.optional(Schema.NullOr(Schema.Trim.pipe(Schema.maxLength(512)))),
+  /** "Lived outside Canada in the last 5 years?" — [] for no, else ISO codes
+   * (or OTHER). Decides which foreign checks are offered. */
+  livedAbroadCountries: Schema.optional(
+    Schema.NullOr(
+      Schema.mutable(Schema.Array(Schema.String.pipe(Schema.pattern(/^([A-Z]{2}|OTHER)$/)))).pipe(
+        Schema.maxItems(20)
+      )
+    )
+  )
 });
 
 export const profileLocationUpdateSchema = Schema.Struct({

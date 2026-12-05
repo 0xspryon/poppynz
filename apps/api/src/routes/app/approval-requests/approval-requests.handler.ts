@@ -3,6 +3,7 @@ import {
   ApprovalRepo,
   ApprovalRequestRepo,
   CheckOrderRepo,
+  SafetyVerificationRepo,
   DBNotFoundError,
   KycDocumentTypeRepo,
   ApplicantInterviewRepo,
@@ -26,12 +27,15 @@ import { loadChecklist, loadChecklistWithTypes } from '@/api/lib/onboarding-chec
 import {
   type ApprovalBlocker,
   approvalBlockers,
+  attestableCriminalCheck,
   describeBlocker,
   paidCheckStatuses,
   submissionBlockers,
   waiveBlockersForChecksInProgress
 } from '@/api/lib/approval-readiness';
 import { parseJsonBody, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
+import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
+import { credibledCheckTypeLabel } from '@repo/credibled/check-types';
 import { helperVettingFrom, loadHelperVetting } from '@/api/lib/helper-vetting';
 import { summariseVouches } from '@/api/lib/vouches';
 import { toAdminVouch } from '../vouches/vouches.handler';
@@ -98,7 +102,10 @@ const documentTypesBeingChecked = (userId: string, role: ApplicantRole) =>
       return new Set<string>();
     }
     const items = yield* orders.listItems(open.id);
-    return new Set(items.map((item) => item.documentTypeId));
+    // A check marked not applicable is no longer evidence on its way.
+    return new Set(
+      items.filter((item) => !item.notApplicableAt).map((item) => item.documentTypeId)
+    );
   });
 
 export const createApprovalRequestRouteProgram = (headers: Headers) =>
@@ -293,8 +300,18 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
         { concurrency: 'unbounded' }
       );
     const now = new Date();
-    const vetting =
-      role === 'service-provider' ? helperVettingFrom(vouches, interview, now) : null;
+    const vetting = role === 'service-provider' ? helperVettingFrom(vouches, interview, now) : null;
+    // What approving will need on the safety side: a verdict, or an approved
+    // criminal record check to attest — and a reason whenever it goes ahead
+    // of an open Credibled order or attests.
+    const orderRepo = yield* CheckOrderRepo;
+    const [verification, openOrder] = yield* Effect.all([
+      SafetyVerificationRepo.pipe(Effect.flatMap((repo) => repo.findLive(request.userId, role))),
+      orderRepo.findOpen(request.userId, role)
+    ]);
+    const orderItems = openOrder ? yield* orderRepo.listItems(openOrder.id) : [];
+    const attested = verification === null ? attestableCriminalCheck(checklist) : null;
+    const typeName = new Map(checklist.map((entry) => [entry.documentTypeId, entry]));
     return {
       approvalRequest: toRequestResponse(request),
       vouches: vouches.map((vouch) => toAdminVouch(vouch, now)),
@@ -318,6 +335,25 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
         ...blocker,
         message: describeBlocker(blocker)
       })),
+      safety: {
+        verified: isVerified(verification, toDateOnly(now)),
+        attestableCheck: attested?.name ?? null,
+        reasonRequired: openOrder !== null || attested !== null,
+        openOrder: openOrder
+          ? {
+              id: openOrder.id,
+              status: openOrder.status,
+              items: orderItems.map((item) => ({
+                id: item.id,
+                name:
+                  typeName.get(item.documentTypeId)?.name ??
+                  credibledCheckTypeLabel(item.credibledCheckTypeValue),
+                isOptional: typeName.get(item.documentTypeId)?.isOptional ?? true,
+                notApplicable: item.notApplicableAt !== null
+              }))
+            }
+          : null
+      },
       optionalDocumentTypes: checklist
         .filter((entry) => entry.isOptional)
         .map((entry) => ({ id: entry.documentTypeId, name: entry.name })),

@@ -739,6 +739,17 @@ describe('building the check list', () => {
     expect(failureTag(exit)).toBe('SafetyVerificationValidationError');
   });
 
+  it("refuses another country's optional check to someone who never lived there", async () => {
+    const usa = documentType({ isOptional: true, countryCode: 'US' });
+    const exit = await Effect.runPromiseExit(
+      addSafetyVerificationItemRouteProgram(
+        contextWithJson({ documentTypeId: 'type-1' }),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer({ types: [usa] })))
+    );
+    expect(failureTag(exit)).toBe('SafetyVerificationValidationError');
+  });
+
   it('refuses a fetchable type with no price configured', async () => {
     const exit = await Effect.runPromiseExit(
       addSafetyVerificationItemRouteProgram(

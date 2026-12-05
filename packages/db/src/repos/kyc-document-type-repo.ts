@@ -9,7 +9,13 @@ export type KycDocumentType = InferSelectModel<typeof kycDocumentType>;
 export type KycDocumentTypeInsert = InferInsertModel<typeof kycDocumentType>;
 export type KycDocumentTypeCreateInput = Pick<
   KycDocumentTypeInsert,
-  'name' | 'isOptional' | 'requiresExpiryDate' | 'credibledCheckTypeValue' | 'credibledCostCents'
+  | 'name'
+  | 'isOptional'
+  | 'requiresExpiryDate'
+  | 'credibledCheckTypeValue'
+  | 'credibledCostCents'
+  | 'countryCode'
+  | 'provinceCode'
 > & {
   appliesToRole?: KycDocumentType['appliesToRole'];
   isSafetyGate?: boolean;
@@ -24,6 +30,8 @@ export type KycDocumentTypeUpdateInput = Partial<
     | 'credibledCostCents'
     | 'appliesToRole'
     | 'isSafetyGate'
+    | 'countryCode'
+    | 'provinceCode'
   >
 >;
 

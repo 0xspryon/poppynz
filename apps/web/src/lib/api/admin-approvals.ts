@@ -15,6 +15,10 @@ const safetyFileUrlEndpoint = apiClient.admin['safety-verifications'][':id']['fi
 const remarksEndpoint = apiClient.admin['approval-requests'][':id'].remarks.$put;
 const flagVouchEndpoint = apiClient.admin.vouches[':id'].flag.$post;
 const revokeVouchEndpoint = apiClient.admin.vouches[':id'].revoke.$post;
+const cancelOrderEndpoint = apiClient.admin['safety-verifications'].orders[':orderId'].cancel.$post;
+const notApplicableEndpoint =
+	apiClient.admin['safety-verifications'].orders[':orderId'].items[':itemId']['not-applicable']
+		.$post;
 
 export type ApprovalQueue = Extract<
 	Awaited<ReturnType<typeof listApprovalRequests>>,
@@ -87,8 +91,29 @@ export async function approveRequest(input: {
 	approvalRequestId: string;
 	/** ISO datetime the approval expires — the dialog requires an explicit date. */
 	expiresAt: string;
+	/** Required when approving past an open Credibled order (audited). */
+	reason?: string;
 }) {
 	return call(approveEndpoint({ json: input }));
+}
+
+export type CheckOrderActionError = ErrorsOf<typeof cancelOrderEndpoint>;
+
+/** Void a mistaken Credibled order in Poppynz; audited with the reason. */
+export async function cancelCheckOrder(orderId: string, reason: string) {
+	// Body read via parseJsonBody, so the RPC type omits `json`.
+	const args = { param: { orderId }, json: { reason } } as unknown as Parameters<
+		typeof cancelOrderEndpoint
+	>[0];
+	return call(cancelOrderEndpoint(args));
+}
+
+/** Mark an optional check on an order not applicable; audited with the reason. */
+export async function markCheckNotApplicable(orderId: string, itemId: string, reason: string) {
+	const args = { param: { orderId, itemId }, json: { reason } } as unknown as Parameters<
+		typeof notApplicableEndpoint
+	>[0];
+	return call(notApplicableEndpoint(args));
 }
 
 /** Revoke a live approval before its expiry — the reason is shown to the provider. */

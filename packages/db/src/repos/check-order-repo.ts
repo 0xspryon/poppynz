@@ -7,6 +7,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   sql,
   type InferInsertModel,
   type InferSelectModel
@@ -146,12 +147,20 @@ export class CheckOrderRepo extends Context.Tag('@repo/db/CheckOrderRepo')<
     listItems: (orderId: string) => Effect.Effect<Array<CheckOrderItem>, SqlError>;
     /** Orders with their items, in two queries — the review queue reads one
      * per verdict and must not fan out a query each. */
-    listWithItems: (ids: ReadonlyArray<string>) => Effect.Effect<Array<CheckOrderWithItems>, SqlError>;
+    listWithItems: (
+      ids: ReadonlyArray<string>
+    ) => Effect.Effect<Array<CheckOrderWithItems>, SqlError>;
     addItem: (input: CheckOrderItemCreateInput) => Effect.Effect<CheckOrderItem, SqlError>;
     removeItem: (
       orderId: string,
       itemId: string
     ) => Effect.Effect<CheckOrderItem, SqlError | DBNotFoundError>;
+    /** Marks an item not applicable, once. Null when it already was (or is
+     * not on that order). */
+    markItemNotApplicable: (
+      orderId: string,
+      itemId: string
+    ) => Effect.Effect<CheckOrderItem | null, SqlError>;
   }
 >() {}
 
@@ -289,19 +298,47 @@ export const CheckOrderRepoLive = Layer.effect(
               return null;
             }
 
-            const created = yield* db
-              .insert(safetyVerification)
-              .values({
-                userId: order.userId,
-                role: order.role,
-                // Never `verified`: a completed check is evidence, a person
-                // decides.
-                status: 'review_required',
-                route: 'credibled',
-                checkOrderId: order.id,
-                ...input.verification
-              })
-              .returning();
+            // A verdict may already hold the live slot: an admin approved on an
+            // attested criminal record check while this order was still open.
+            // Attach the order to it rather than inserting a second live row
+            // (the unique index would refuse it), and send anything short of a
+            // clean result back to review — the gate closes until a person
+            // decides again.
+            const [live] = yield* db
+              .select()
+              .from(safetyVerification)
+              .where(
+                and(
+                  eq(safetyVerification.userId, order.userId),
+                  eq(safetyVerification.role, order.role),
+                  isNull(safetyVerification.deletedAt),
+                  notInArray(safetyVerification.status, ['rejected', 'expired'])
+                )
+              )
+              .limit(1);
+            const created = live
+              ? yield* db
+                  .update(safetyVerification)
+                  .set({
+                    checkOrderId: live.checkOrderId ?? order.id,
+                    ...(input.result.outcome === 'cleared' ? {} : { status: 'review_required' }),
+                    updatedAt: new Date()
+                  })
+                  .where(eq(safetyVerification.id, live.id))
+                  .returning()
+              : yield* db
+                  .insert(safetyVerification)
+                  .values({
+                    userId: order.userId,
+                    role: order.role,
+                    // Never `verified`: a completed check is evidence, a person
+                    // decides.
+                    status: 'review_required',
+                    route: 'credibled',
+                    checkOrderId: order.id,
+                    ...input.verification
+                  })
+                  .returning();
 
             // Every check the order fetched becomes a document, so the
             // applicant's checklist stops reading "missing" for evidence they
@@ -422,6 +459,20 @@ export const CheckOrderRepoLive = Layer.effect(
           .returning()
           .pipe(Effect.map((rows) => rows[0])),
 
+      markItemNotApplicable: (orderId, itemId) =>
+        db
+          .update(checkOrderItem)
+          .set({ notApplicableAt: new Date() })
+          .where(
+            and(
+              eq(checkOrderItem.id, itemId),
+              eq(checkOrderItem.orderId, orderId),
+              isNull(checkOrderItem.notApplicableAt)
+            )
+          )
+          .returning()
+          .pipe(Effect.map((rows) => rows[0] ?? null)),
+
       removeItem: (orderId, itemId) =>
         db
           .delete(checkOrderItem)
@@ -464,7 +515,8 @@ const emptyCheckOrderRepo: Context.Tag.Service<CheckOrderRepo> = {
   listItems: () => Effect.succeed([]),
   listWithItems: () => Effect.succeed([]),
   addItem: () => notFound() as never,
-  removeItem: notFound
+  removeItem: notFound,
+  markItemNotApplicable: () => Effect.succeed(null)
 };
 
 /** Unspecified methods behave like an empty table. */

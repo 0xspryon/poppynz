@@ -3,7 +3,9 @@
 	import { resolve } from '$app/paths';
 	import {
 		approveRequest,
+		cancelCheckOrder,
 		describeApprovalBlocker,
+		markCheckNotApplicable,
 		getApprovalRequest,
 		getKycDocumentFileUrl,
 		getSafetyDocumentFileUrl,
@@ -16,6 +18,7 @@
 	} from '$lib/api/admin-approvals';
 	import { formatMoney } from '$lib/money';
 	import ApproveRequestDialog from '$lib/components/admin/ApproveRequestDialog.svelte';
+	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import DocumentViewerDialog from '$lib/components/admin/DocumentViewerDialog.svelte';
 	import DocumentViewerFrame from '$lib/components/admin/DocumentViewerFrame.svelte';
 	import RejectRequestDialog from '$lib/components/admin/RejectRequestDialog.svelte';
@@ -38,6 +41,12 @@
 	// Approve dialog
 	let approveOpen = $state(false);
 	let approving = $state(false);
+
+	// Credibled order fixes: void the order, or mark an optional check N/A.
+	type OrderAction = { kind: 'cancel' } | { kind: 'not-applicable'; itemId: string; name: string };
+	let orderAction = $state<OrderAction | null>(null);
+	let orderReason = $state('');
+	let orderBusy = $state(false);
 
 	// Reject dialog
 	let rejectOpen = $state(false);
@@ -172,12 +181,66 @@
 		approveOpen = true;
 	}
 
+	/** Why approving needs a reason, or null when it doesn't. */
+	const approveReasonPrompt = $derived.by(() => {
+		const safety = detail?.safety;
+		if (!safety?.reasonRequired) return null;
+		return [
+			!safety.verified && safety.attestableCheck
+				? m.admin_requests_approve_reason_attest({ check: safety.attestableCheck })
+				: null,
+			safety.openOrder ? m.admin_requests_approve_reason_open_order() : null
+		]
+			.filter(Boolean)
+			.join(' ');
+	});
+
+	function orderStatusText(status: string): string {
+		if (status === 'draft') return m.admin_requests_order_status_unpaid();
+		if (status === 'payment_pending' || status === 'paid')
+			return m.admin_requests_order_status_paying();
+		return m.admin_requests_order_status_in_progress();
+	}
+
+	function openOrderAction(action: OrderAction) {
+		orderAction = action;
+		orderReason = '';
+	}
+
+	async function confirmOrderAction() {
+		const order = detail?.safety.openOrder;
+		if (!order || !orderAction || orderBusy || orderReason.trim() === '') return;
+		orderBusy = true;
+		const reason = orderReason.trim();
+		const result =
+			orderAction.kind === 'cancel'
+				? await cancelCheckOrder(order.id, reason)
+				: await markCheckNotApplicable(order.id, orderAction.itemId, reason);
+		if (result.ok) {
+			toast.success(
+				orderAction.kind === 'cancel'
+					? m.admin_requests_toast_order_cancelled()
+					: m.admin_requests_toast_check_na({ name: orderAction.name })
+			);
+			orderAction = null;
+			await load();
+		} else {
+			toast.error(
+				result.error.code === 'CHECK_ORDER_CONFLICT' ? result.error.message : RETRY_MESSAGE,
+				{ title: m.admin_requests_toast_order_failed() }
+			);
+		}
+		orderBusy = false;
+	}
+
 	function approveErrorText(error: ApprovalApproveError): string {
 		switch (error.code) {
 			case 'APPROVAL_ELIGIBILITY_FAILED':
 				return eligibilityText(error.message);
 			case 'APPROVAL_INCOMPLETE':
 				return m.admin_requests_error_incomplete();
+			case 'APPROVAL_REASON_REQUIRED':
+				return m.admin_requests_error_reason_required();
 			case 'INVALID_APPROVAL_INPUT':
 				return m.admin_requests_error_approve_invalid();
 			case 'APPROVAL_REQUEST_MISMATCH':
@@ -189,7 +252,7 @@
 		}
 	}
 
-	async function confirmApprove(expiryDate: string) {
+	async function confirmApprove(expiryDate: string, reason?: string) {
 		if (!detail || approving) return;
 		approving = true;
 		// End of the chosen day (local time) so the approval spans the full expiry date.
@@ -197,7 +260,8 @@
 		const result = await approveRequest({
 			userId: detail.approvalRequest.userId,
 			approvalRequestId: detail.approvalRequest.id,
-			expiresAt: expires.toISOString()
+			expiresAt: expires.toISOString(),
+			reason
 		});
 		if (result.ok) {
 			approveOpen = false;
@@ -467,6 +531,57 @@
 					{/each}
 				</ul>
 			</div>
+		{/if}
+
+		{#if detail.safety.openOrder || !detail.safety.verified}
+			<!-- Approval follows Poppynz's own requirements; a Credibled order still
+			     open is shown here, with the fixes for a mistaken one. -->
+			<section class="mt-4 rounded-[10px] border border-card-border bg-base-100 px-4 py-3">
+				<p class="text-[13px] font-semibold text-base-content">
+					{m.admin_requests_safety_heading()}
+				</p>
+				<p class="mt-0.5 text-[12.5px] text-base-content-muted">
+					{detail.safety.verified
+						? m.admin_requests_safety_verified()
+						: detail.safety.attestableCheck
+							? m.admin_requests_safety_attestable({ check: detail.safety.attestableCheck })
+							: m.admin_requests_safety_missing()}
+				</p>
+				{#if detail.safety.openOrder}
+					{@const order = detail.safety.openOrder}
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<span class="text-[12.5px] font-medium text-base-content">
+							{m.admin_requests_order_open({ status: orderStatusText(order.status) })}
+						</span>
+						<button
+							type="button"
+							class="btn btn-ghost btn-xs text-error"
+							onclick={() => openOrderAction({ kind: 'cancel' })}
+						>
+							{m.admin_requests_order_cancel()}
+						</button>
+					</div>
+					<ul class="mt-1 space-y-1">
+						{#each order.items as item (item.id)}
+							<li class="flex flex-wrap items-center gap-2 text-[12.5px] text-base-content">
+								<span>{item.name}</span>
+								{#if item.notApplicable}
+									<span class="badge badge-ghost badge-sm">{m.admin_requests_order_item_na()}</span>
+								{:else if item.isOptional}
+									<button
+										type="button"
+										class="btn btn-ghost btn-xs"
+										onclick={() =>
+											openOrderAction({ kind: 'not-applicable', itemId: item.id, name: item.name })}
+									>
+										{m.admin_requests_order_mark_na()}
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
 		{/if}
 
 		{#if warningCount > 0 && detail.approvalRequest.status === 'submitted'}
@@ -746,10 +861,34 @@
 	blockers={blockers.map((blocker) => describeApprovalBlocker(blocker))}
 	{warningCount}
 	{warningText}
+	reasonPrompt={approveReasonPrompt}
 	busy={approving}
-	onconfirm={(expiryDate) => void confirmApprove(expiryDate)}
+	onconfirm={(expiryDate, reason) => void confirmApprove(expiryDate, reason)}
 	oncancel={() => (approveOpen = false)}
 />
+
+<ConfirmDialog
+	open={orderAction !== null}
+	title={orderAction?.kind === 'cancel'
+		? m.admin_requests_order_cancel_title()
+		: m.admin_requests_order_na_title({ name: orderAction?.name ?? '' })}
+	body={orderAction?.kind === 'cancel'
+		? m.admin_requests_order_cancel_body()
+		: m.admin_requests_order_na_body()}
+	confirmLabel={orderAction?.kind === 'cancel'
+		? m.admin_requests_order_cancel()
+		: m.admin_requests_order_mark_na()}
+	cancelLabel={m.common_back()}
+	busy={orderBusy}
+	confirmDisabled={orderReason.trim() === ''}
+	onconfirm={() => void confirmOrderAction()}
+	oncancel={() => (orderAction = null)}
+>
+	<fieldset class="fieldset">
+		<legend class="fieldset-legend">{m.admin_requests_reason_required()}</legend>
+		<textarea class="textarea min-h-20 w-full" maxlength="1000" bind:value={orderReason}></textarea>
+	</fieldset>
+</ConfirmDialog>
 
 <RejectRequestDialog
 	open={rejectOpen}

@@ -9,6 +9,7 @@ export * from './repos/approval-repo';
 export * from './repos/kyc-document-repo';
 export * from './repos/kyc-document-type-repo';
 export * from './repos/safety-verification-repo';
+export * from './repos/safety-audit-repo';
 export * from './repos/payment-repo';
 export * from './repos/billing-customer-repo';
 export * from './repos/stripe-webhook-event-repo';

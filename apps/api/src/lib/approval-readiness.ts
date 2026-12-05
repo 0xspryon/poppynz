@@ -1,6 +1,7 @@
 import type { SafeUserProfile } from '@repo/db';
 import type { ApplicantRole } from './approval-gate';
 import type { HelperVetting } from './helper-vetting';
+import { isCriminalRecordCheck } from './kyc-document-validity';
 import type { DocumentChecklistEntry } from './onboarding-checklist';
 
 /**
@@ -97,10 +98,31 @@ export const waiveBlockersForChecksInProgress = (
   blockers.filter(
     (blocker) =>
       !(
-        blocker.kind === 'document_missing' &&
-        documentTypeIdsInProgress.has(blocker.documentTypeId)
+        blocker.kind === 'document_missing' && documentTypeIdsInProgress.has(blocker.documentTypeId)
       )
   );
+
+/**
+ * The safety evidence an admin may approve on when there is no verdict yet:
+ * an approved, REQUIRED criminal record check document. Approval follows
+ * Poppynz's own requirements, so a Credibled order still open (often only on
+ * an optional item) cannot hold it up. Null when there is no such document.
+ */
+export const attestableCriminalCheck = <
+  E extends Pick<
+    DocumentChecklistEntry,
+    'name' | 'isOptional' | 'isSafetyGate' | 'status' | 'credibledCheckTypeValue'
+  >
+>(
+  checklist: ReadonlyArray<E>
+): E | null =>
+  checklist.find(
+    (entry) =>
+      !entry.isOptional &&
+      !entry.isSafetyGate &&
+      entry.status === 'approved' &&
+      (isCriminalRecordCheck(entry) || /criminal record/i.test(entry.name))
+  ) ?? null;
 
 /** One line per blocker, for error messages and the admin UI. */
 export const describeBlocker = (blocker: ApprovalBlocker): string => {

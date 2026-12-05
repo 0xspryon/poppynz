@@ -17,6 +17,7 @@ export type HomeContent = {
   };
   servicesHeader: { eyebrow: string; title: string; lead: string };
   services: { file: string; name: string; text: string }[];
+  quotesHeader: { eyebrow: string; title: string; note: string };
   quotes: { initial: string; text: string; who: string }[];
   neighbourhood: { eyebrow: string; title: string; lead: string; next: string; note: string; alt: string; credit: string };
   cities: string[];
@@ -60,10 +61,15 @@ const en: HomeContent = {
     { file: "yard-help", name: "Yard help", text: "From weeding to light clean-ups, we keep your yard neat and tidy." },
     { file: "packages", name: "Small errands", text: "Out when a delivery arrives? Helpers bring in packages, water plants, and take out the rubbish!" },
   ],
+  quotesHeader: {
+    eyebrow: "In families’ own words",
+    title: "Where Poppynz Began",
+    note: "These families used Full St3am Ahead, the service we ran by hand before the Poppynz app launched. Shared with their permission; shortened where marked […].",
+  },
   quotes: [
-    { initial: "SJ", text: `“The daycare matching service helped us find a spot within a week after months of searching on our own. Worth every penny!”`, who: "Sarah Johnson · Working Mom" },
-    { initial: "ER", text: `“The daycare matching service helped us find a spot within a week after months of searching on our own. Worth every penny!”`, who: "Emma Rodriguez · Parent of Three" },
-    { initial: "MC", text: `“The meal prep service has been a game-changer for our busy household. I can finally enjoy quality time with my kids without stressing about dinner.”`, who: "Michael Chen · Single Dad" },
+    { initial: "RR", text: "“I honestly wish Full St3am Ahead had been around during the pandemic – it would have been such a lifesaver back then! As a busy Oakville mom juggling schedules, I find it incredibly helpful now. […] It’s become a go-to resource for our family.”", who: "Rose R. · Oakville" },
+    { initial: "MB", text: "“Knowing that my husband […] is being checked on regularly throughout the workday brings me a sense of calm that I didn’t think was possible while still needing to work. […] I can focus on my work knowing someone is looking out for him. It’s not just about his safety; it’s about my peace of mind too, which is invaluable.”", who: "Margie B. · Toronto" },
+    { initial: "KD", text: "“Before finding Full St3am Ahead, I had struggled to find someone who could help me around the house and with my child while also being on time and showing up regularly. […] Now, I have the perfect helper and I can leave my child without having to worry about her safety or whether she will be cared for properly.”", who: "Krista D. · Hamilton" },
   ],
   neighbourhood: { eyebrow: "Poppynz in Your Neighbourhood", title: "Trusted Help, Right Around the Corner", lead: "We match you with Mom Helpers by distance, so the person watering your plants or walking your dog is usually just a few blocks away, a trusted neighbour, ready when you need them.", next: "Your city next?", note: "All prices in CAD. Data handled under PIPEDA.", alt: "Front porch, residential Canadian street", credit: "Photo by Centre for Ageing Better on Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
@@ -107,10 +113,15 @@ const fr: HomeContent = {
     { file: "yard-help", name: "Aide au jardin", text: "Du désherbage au petit nettoyage, votre cour reste nette et soignée." },
     { file: "packages", name: "Petites courses", text: "Absent lors d’une livraison? Les aides rentrent les colis, arrosent les plantes et sortent les poubelles!" },
   ],
+  quotesHeader: {
+    eyebrow: "Dans les mots des familles",
+    title: "Là où Poppynz a commencé",
+    note: "Ces familles ont fait appel à Full St3am Ahead, le service que nous offrions nous-mêmes avant le lancement de l’application Poppynz. Témoignages publiés avec leur permission, traduits de l’anglais et abrégés là où c’est indiqué […].",
+  },
   quotes: [
-    { initial: "SJ", text: "« Le service de jumelage garderie nous a trouvé une place en une semaine, après des mois de recherche. Ça vaut chaque dollar! »", who: "Sarah Johnson · Maman au travail" },
-    { initial: "ER", text: "« Le service de jumelage garderie nous a trouvé une place en une semaine, après des mois de recherche. Ça vaut chaque dollar! »", who: "Emma Rodriguez · Mère de trois enfants" },
-    { initial: "MC", text: "« La préparation des repas a changé la donne pour notre famille occupée. Je profite enfin de mes enfants sans stresser pour le souper. »", who: "Michael Chen · Père monoparental" },
+    { initial: "RR", text: "« J’aurais vraiment aimé que Full St3am Ahead existe pendant la pandémie – ça m’aurait sauvé la vie! Comme maman occupée d’Oakville qui jongle avec les horaires, je trouve ça incroyablement utile aujourd’hui. […] C’est devenu une ressource incontournable pour notre famille. »", who: "Rose R. · Oakville" },
+    { initial: "MB", text: "« Savoir qu’on prend régulièrement des nouvelles de mon mari […] pendant la journée de travail m’apporte un calme que je ne croyais pas possible tout en devant travailler. […] Je peux me concentrer sur mon travail en sachant que quelqu’un veille sur lui. Ce n’est pas seulement sa sécurité, c’est aussi ma tranquillité d’esprit, qui n’a pas de prix. »", who: "Margie B. · Toronto" },
+    { initial: "KD", text: "« Avant de trouver Full St3am Ahead, j’avais du mal à trouver quelqu’un pour m’aider à la maison et avec mon enfant, qui soit ponctuel et vienne régulièrement. […] Maintenant, j’ai l’aide idéale et je peux confier mon enfant sans m’inquiéter de sa sécurité ni de la qualité des soins. »", who: "Krista D. · Hamilton" },
   ],
   neighbourhood: { eyebrow: "Poppynz dans votre quartier", title: "Une aide de confiance, tout près de chez vous", lead: "Nous vous jumelons avec des aides familiales selon la distance : la personne qui arrose vos plantes ou promène votre chien habite souvent à quelques rues, une voisine de confiance, prête quand vous en avez besoin.", next: "Votre ville ensuite?", note: "Tous les prix en CAD. Données traitées selon la LPRPDE.", alt: "Perron d’une rue résidentielle canadienne", credit: "Photo de Centre for Ageing Better sur Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],

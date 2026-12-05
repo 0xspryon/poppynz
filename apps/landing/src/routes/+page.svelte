@@ -192,6 +192,11 @@
 </section>
 
 <section data-section="Testimonials" class="wrap" style="padding:clamp(56px,8vw,96px) clamp(24px,5vw,96px) 48px">
+	<div class="stack-24" style="margin-bottom:40px;max-width:760px">
+		<p class="eyebrow">{c.quotesHeader.eyebrow}</p>
+		<h2 class="h2-sm">{c.quotesHeader.title}</h2>
+		<p class="lead">{c.quotesHeader.note}</p>
+	</div>
 	<div class="grid-cards">
 		{#each c.quotes as quote, i (quote.initial)}
 			<figure class="quote" style="transform:rotate({QUOTE_TILT[i]})">

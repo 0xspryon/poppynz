@@ -18,6 +18,8 @@ export type KycDocumentSubmitInput = {
   fileKey: string;
   expiryDate: Date | null;
   issuedOn?: string | null;
+  /** The applicant, or the admin impersonating them. */
+  uploadedBy: string;
 };
 
 export type KycDocumentReviewInput = {
@@ -114,6 +116,7 @@ export const KycDocumentRepoLive = Layer.effect(
             reason: null,
             reviewedBy: null,
             reviewedAt: null,
+            uploadedBy: input.uploadedBy,
             deletedAt: null
           })
           .onConflictDoUpdate({
@@ -131,6 +134,7 @@ export const KycDocumentRepoLive = Layer.effect(
               // A new file is a new review.
               reviewedBy: null,
               reviewedAt: null,
+              uploadedBy: input.uploadedBy,
               deletedAt: null,
               updatedAt: new Date()
             }

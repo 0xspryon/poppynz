@@ -574,6 +574,7 @@ describe('createApprovalProgram: incomplete accounts (UAT #25, #27, #30)', () =>
     ...overrides
   });
   const document = (status: KycDocument['status']): KycDocument => ({
+    uploadedBy: null,
     id: 'doc-1',
     userId: 'provider-1',
     documentTypeId: 'type-id',

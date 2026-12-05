@@ -606,7 +606,6 @@
 			}
 		}
 	],
-	"admin_requests_attach_hint": "Joignez une copie que vous détenez, par exemple un rapport téléchargé depuis Credibled. Elle est enregistrée comme approuvée par vous.",
 	"admin_requests_blocker_document_expired": "Le document « {name} » est expiré et doit être téléversé de nouveau",
 	"admin_requests_blocker_document_missing": "Le document « {name} » n’a pas été soumis",
 	"admin_requests_blocker_document_rejected": "Le document « {name} » a été refusé et doit être téléversé de nouveau",
@@ -638,7 +637,6 @@
 	"admin_requests_detail_page_title": "{name} · Administration Poppynz",
 	"admin_requests_detail_review_fallback": "Examen",
 	"admin_requests_doc_approve": "Approuver",
-	"admin_requests_doc_attach": "Joindre un document",
 	"admin_requests_doc_credibled": "Recueilli par Credibled — consultez la vérification de sécurité pour le rapport",
 	"admin_requests_doc_expires": "· expire le {date}",
 	"admin_requests_doc_no_file": "Aucun fichier n’est enregistré pour ce document.",
@@ -710,8 +708,6 @@
 	"admin_requests_remarks_last_saved": "Dernier enregistrement : {date}",
 	"admin_requests_remarks_placeholder": "Notes de l’entrevue",
 	"admin_requests_remarks_saved": "Remarques enregistrées.",
-	"admin_requests_toast_doc_attached": "Document « {name} » joint et approuvé.",
-	"admin_requests_toast_doc_not_attached": "Document « {name} » non joint",
 	"admin_vetting_heading": "Vérification",
 	"admin_vetting_rule": "Il faut la recommandation de 2 aides, ou d’une famille et d’une aide — ou un appel d’accueil avec vous.",
 	"admin_vetting_counts": "Recommandations retenues : {families} de familles, {helpers} d’aides",

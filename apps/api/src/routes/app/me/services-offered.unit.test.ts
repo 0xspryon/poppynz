@@ -109,6 +109,7 @@ const pswType = (overrides: Partial<KycDocumentType> = {}): KycDocumentType => (
 });
 
 const kycDocument = (overrides: Partial<KycDocument> = {}): KycDocument => ({
+  uploadedBy: null,
   id: 'doc-1',
   userId: 'provider-1',
   documentTypeId: pswTypeId,

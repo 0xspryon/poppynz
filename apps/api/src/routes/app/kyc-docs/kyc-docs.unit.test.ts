@@ -16,16 +16,13 @@ import {
   type User
 } from '@repo/db';
 import { makeProviderSearchOutboxRepoTest } from '@repo/db';
-import { makeObjectStorageTest, type PresignedPutInput } from '@repo/objs';
 import { makeProviderSearchQueueTest } from '@repo/queue';
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { adminRole, familyRole, spRole } from '@/api/lib/auth-roles';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
 import {
-  attachAdminKycDocumentRouteProgram,
-  createAdminKycUploadUrlRouteProgram,
   createKycDocumentTypeRouteProgram,
   deleteKycDocumentTypeRouteProgram,
   listKycDocumentTypesRouteProgram,
@@ -86,6 +83,7 @@ const kycDocument = (overrides: Partial<KycDocument> = {}): KycDocument => ({
   issuedOn: null,
   reviewedBy: null,
   reviewedAt: null,
+  uploadedBy: 'provider-1',
   id: 'kyc-document-1',
   userId: 'provider-1',
   documentTypeId: 'document-type-1',
@@ -134,13 +132,15 @@ const makeLayer = (
       input: { status: string; reason: string | null; reviewedBy: string }
     ) => void;
     reconciled?: Array<string>;
-    /** Users other than the caller, e.g. the applicant an admin acts for. */
-    others?: Array<User>;
-    onPresign?: (input: PresignedPutInput) => void;
+    /** The admin impersonating the caller, if any. */
+    impersonatedBy?: string;
   } = {}
 ) => {
   const currentUser = options.user ?? user();
-  const currentSession = session({ userId: currentUser.id });
+  const currentSession = session({
+    userId: currentUser.id,
+    impersonatedBy: options.impersonatedBy ?? null
+  });
   const currentType = options.type === undefined ? documentType() : options.type;
   const currentDocument = options.document === undefined ? kycDocument() : options.document;
 
@@ -214,30 +214,11 @@ const makeLayer = (
             : (options.hasPermission ?? true)
         )
     }),
-    makeObjectStorageTest({
-      ensureBucketExists: () => Effect.void,
-      ensurePublicReadBucket: () => Effect.void,
-      ensureBucketCors: () => Effect.void,
-      checkBucketExists: () => Effect.void,
-      createPresignedGetUrl: () =>
-        Effect.succeed({ url: 'https://example.com', expiresAt: new Date() }),
-      createPresignedPutUrl: (input) => {
-        options.onPresign?.(input);
-        return Effect.succeed({
-          uploadUrl: `https://uploads.example.com/${input.bucket}/${input.key}`,
-          expiresAt: new Date('2026-06-12T00:10:00.000Z')
-        });
-      }
-    }),
     makeUserRepoTest({
-      findById: (id) => {
-        const found = [currentUser, ...(options.others ?? [])].find(
-          (candidate) => candidate.id === id
-        );
-        return found
-          ? Effect.succeed(found)
-          : Effect.fail(new DBNotFoundError({ entity: 'user', value: id }));
-      },
+      findById: (id) =>
+        id === currentUser.id
+          ? Effect.succeed(currentUser)
+          : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: () => Effect.succeed(currentUser)
     }),
     makeSessionRepoTest({
@@ -643,8 +624,38 @@ describe('KYC route programs', () => {
     expect(submitted[0]).toMatchObject({
       userId: 'provider-1',
       documentTypeId: 'document-type-1',
-      fileKey: 'users/provider-1/kyc/document-type-1/id.pdf'
+      fileKey: 'users/provider-1/kyc/document-type-1/id.pdf',
+      uploadedBy: 'provider-1'
     });
+  });
+
+  it('records the impersonating admin as the uploader, for the applicant, awaiting review', async () => {
+    const submitted: Array<KycDocumentSubmitInput> = [];
+    const reviews: Array<string> = [];
+    const result = await Effect.runPromise(
+      submitKycDocumentRouteProgram(
+        contextWithJson({
+          documentTypeId: 'document-type-1',
+          filename: 'id.pdf',
+          fileKey: 'users/provider-1/kyc/document-type-1/id.pdf',
+          expiryDate: '2027-06-12T00:00:00.000Z'
+        }),
+        new Headers()
+      ).pipe(
+        Effect.provide(
+          makeLayer({
+            impersonatedBy: 'admin-1',
+            onSubmit: (input) => submitted.push(input),
+            onReview: (id) => reviews.push(id)
+          })
+        )
+      )
+    );
+
+    expect(submitted[0]).toMatchObject({ userId: 'provider-1', uploadedBy: 'admin-1' });
+    // Uploading never approves: the admin still reviews it as its own step.
+    expect(result.status).toBe('submitted');
+    expect(reviews).toEqual([]);
   });
 
   it('rejects missing required expiry and foreign file keys', async () => {
@@ -1027,214 +1038,5 @@ describe('uploading a criminal record check you already hold', () => {
     );
     expect(submitted).toHaveLength(1);
     expect(removed).toEqual([]);
-  });
-});
-
-describe('admin attaches a document for an applicant', () => {
-  const admin = user({ id: 'admin-1', role: 'admin' });
-  const applicant = user();
-  const body = {
-    userId: 'provider-1',
-    documentTypeId: 'criminal-type',
-    filename: 'credibled-report.pdf',
-    fileKey: 'users/provider-1/kyc/criminal-type/credibled-report.pdf'
-  };
-
-  beforeEach(() => {
-    process.env.OBJS_KYC_BUCKET = 'kyc-documents';
-    process.env.OBJS_PUBLIC_BUCKET = 'public-assets';
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue('up-lo-ad-id-dummy');
-  });
-
-  afterEach(() => vi.restoreAllMocks());
-
-  it('presigns into the applicant’s own folder, not the admin’s', async () => {
-    const presigned: Array<PresignedPutInput> = [];
-    const result = await Effect.runPromise(
-      createAdminKycUploadUrlRouteProgram(
-        contextWithJson({
-          userId: 'provider-1',
-          documentTypeId: 'criminal-type',
-          fileName: 'report.pdf',
-          contentType: 'application/pdf',
-          sizeBytes: 1024
-        }),
-        new Headers()
-      ).pipe(
-        Effect.provide(
-          makeLayer({
-            user: admin,
-            others: [applicant],
-            type: criminalCheck,
-            onPresign: (input) => presigned.push(input)
-          })
-        )
-      )
-    );
-    expect(result.fileKey).toBe('users/provider-1/kyc/criminal-type/up-lo-ad-id-dummy-report.pdf');
-    expect(presigned[0]?.bucket).toBe('kyc-documents');
-  });
-
-  it('refuses a presign for an unsupported file type', async () => {
-    const exit = await Effect.runPromise(
-      createAdminKycUploadUrlRouteProgram(
-        contextWithJson({
-          userId: 'provider-1',
-          documentTypeId: 'criminal-type',
-          fileName: 'report.exe',
-          contentType: 'application/x-msdownload',
-          sizeBytes: 1024
-        }),
-        new Headers()
-      ).pipe(
-        Effect.provide(makeLayer({ user: admin, others: [applicant], type: criminalCheck })),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('KycValidationError');
-  });
-
-  it('records the document as approved by the admin and re-indexes the helper', async () => {
-    const submitted: Array<KycDocumentSubmitInput> = [];
-    const reviews: Array<{ id: string; status: string; reviewedBy: string }> = [];
-    const reconciled: Array<string> = [];
-    const result = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, issuedOn: monthsAgo(0) }),
-        new Headers()
-      ).pipe(
-        Effect.provide(
-          makeLayer({
-            user: admin,
-            others: [applicant],
-            type: criminalCheck,
-            reconciled,
-            onSubmit: (input) => submitted.push(input),
-            onReview: (id, input) => reviews.push({ id, ...input })
-          })
-        )
-      )
-    );
-    expect(submitted[0]).toMatchObject({ userId: 'provider-1', documentTypeId: 'criminal-type' });
-    expect(reviews[0]).toMatchObject({ status: 'approved', reviewedBy: 'admin-1' });
-    expect(result).toMatchObject({ status: 'approved', reviewedBy: 'admin-1' });
-    expect(reconciled).toEqual(['provider-1']);
-  });
-
-  it('applies the same validity rule as the applicant’s own upload', async () => {
-    const exit = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, issuedOn: monthsAgo(14) }),
-        new Headers()
-      ).pipe(
-        Effect.provide(makeLayer({ user: admin, others: [applicant], type: criminalCheck })),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('KycValidationError');
-  });
-
-  it('refuses a file outside the applicant’s folder', async () => {
-    const exit = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({
-          ...body,
-          issuedOn: monthsAgo(0),
-          fileKey: 'users/admin-1/kyc/criminal-type/report.pdf'
-        }),
-        new Headers()
-      ).pipe(
-        Effect.provide(makeLayer({ user: admin, others: [applicant], type: criminalCheck })),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('KycValidationError');
-  });
-
-  it('refuses the safety-gate type, which has its own review', async () => {
-    const exit = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, expiryDate: '2099-01-01' }),
-        new Headers()
-      ).pipe(
-        Effect.provide(
-          makeLayer({
-            user: admin,
-            others: [applicant],
-            type: documentType({ id: 'criminal-type', isSafetyGate: true })
-          })
-        ),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)).toMatchObject({
-      _tag: 'KycValidationError',
-      message: 'Submit this document through safety verification.'
-    });
-  });
-
-  it('reports an unknown applicant, and refuses an admin as the applicant', async () => {
-    const missing = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, userId: 'nobody', issuedOn: monthsAgo(0) }),
-        new Headers()
-      ).pipe(Effect.provide(makeLayer({ user: admin, type: criminalCheck })), Effect.exit)
-    );
-    expect(getFailure(missing)).toMatchObject({ _tag: 'KycNotFoundError', entity: 'user' });
-
-    const notApplicant = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, userId: 'admin-1', issuedOn: monthsAgo(0) }),
-        new Headers()
-      ).pipe(Effect.provide(makeLayer({ user: admin, type: criminalCheck })), Effect.exit)
-    );
-    expect(getFailure(notApplicant)._tag).toBe('KycValidationError');
-  });
-
-  it('is denied to applicants, who lack kycDocument review', async () => {
-    for (const program of [
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, issuedOn: monthsAgo(0) }),
-        new Headers()
-      ),
-      createAdminKycUploadUrlRouteProgram(
-        contextWithJson({
-          userId: 'provider-1',
-          documentTypeId: 'criminal-type',
-          fileName: 'report.pdf',
-          contentType: 'application/pdf',
-          sizeBytes: 1024
-        }),
-        new Headers()
-      )
-    ]) {
-      const exit = await Effect.runPromise(
-        (program as Effect.Effect<unknown, { _tag: string }, never>).pipe(
-          Effect.provide(makeLayer({ type: criminalCheck, grantedBy: spRole })),
-          Effect.exit
-        )
-      );
-      expect(getFailure(exit)._tag).toBe('ForbiddenError');
-    }
-  });
-
-  it('translates a repository failure while recording the document', async () => {
-    const exit = await Effect.runPromise(
-      attachAdminKycDocumentRouteProgram(
-        contextWithJson({ ...body, issuedOn: monthsAgo(0) }),
-        new Headers()
-      ).pipe(
-        Effect.provide(
-          makeLayer({
-            user: admin,
-            others: [applicant],
-            type: criminalCheck,
-            submitError: new SqlError({ cause: new Error('db down') })
-          })
-        ),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('KycRepoError');
   });
 });

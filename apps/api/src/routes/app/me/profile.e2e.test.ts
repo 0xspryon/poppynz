@@ -130,6 +130,7 @@ const makeDocumentType = (overrides: Partial<KycDocumentType> = {}): KycDocument
 });
 
 const makeKycDocument = (overrides: Partial<KycDocument> = {}): KycDocument => ({
+  uploadedBy: null,
   issuedOn: null,
   reviewedBy: null,
   reviewedAt: null,

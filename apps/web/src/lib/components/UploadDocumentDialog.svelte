@@ -8,19 +8,10 @@
 
 	const ACCEPTED_TYPES = 'application/pdf,image/jpeg,image/png,image/webp';
 
-	/** What the dialog needs to know about the document. The applicant's
-	 * checklist entry and the admin review packet's entry both fit. */
-	type UploadTarget = Pick<
-		OnboardingDocument,
-		'name' | 'document' | 'isSafetyGate' | 'requiresExpiryDate' | 'validForMonths'
-	>;
-
 	interface Props {
-		target: UploadTarget | null;
+		target: OnboardingDocument | null;
 		busy?: boolean;
 		error?: string;
-		/** Replaces the default file/privacy hint (the admin attach flow). */
-		hint?: string;
 		onsubmit: (input: {
 			file: File;
 			expiryDate: string | null;
@@ -32,7 +23,7 @@
 		oncancel: () => void;
 	}
 
-	let { target, busy = false, error = '', hint, onsubmit, oncancel }: Props = $props();
+	let { target, busy = false, error = '', onsubmit, oncancel }: Props = $props();
 
 	let file = $state<File | null>(null);
 	let expiry = $state('');
@@ -109,7 +100,7 @@
 					: m.verify_upload_title_upload({ name: target.name })}
 			</h2>
 			<p class="mt-1 text-xs text-base-content-muted">
-				{hint ?? m.verify_upload_hint()}
+				{m.verify_upload_hint()}
 			</p>
 
 			<fieldset class="fieldset mt-4">

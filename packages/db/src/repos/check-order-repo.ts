@@ -352,6 +352,7 @@ export const CheckOrderRepoLive = Layer.effect(
                     reason: null,
                     reviewedBy: null,
                     reviewedAt: null,
+                    uploadedBy: null,
                     deletedAt: null,
                     updatedAt: new Date()
                   },

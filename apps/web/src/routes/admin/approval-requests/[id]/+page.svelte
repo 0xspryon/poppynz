@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		approveRequest,
-		attachKycDocument,
 		describeApprovalBlocker,
 		getApprovalRequest,
 		getKycDocumentFileUrl,
@@ -25,8 +24,6 @@
 	import VouchesCard from '$lib/components/admin/VouchesCard.svelte';
 	import GeneralRemarksCard from '$lib/components/admin/GeneralRemarksCard.svelte';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
-	import UploadDocumentDialog from '$lib/components/UploadDocumentDialog.svelte';
-	import { documentUploadErrorText } from '$lib/components/verification/error-messages';
 	import { toast } from '$lib/toast.svelte';
 	import { formatCalendarDate, formatDate as formatInstant } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
@@ -54,12 +51,6 @@
 	const reviewingIds = new SvelteSet<string>();
 	let rejectingDoc = $state<{ id: string; name: string } | null>(null);
 	let rejectDocReason = $state('');
-
-	// Attach a document the admin holds (e.g. a downloaded Credibled report)
-	// and approve it in one step.
-	let attachTarget = $state<ApprovalRequestDetail['documents'][number] | null>(null);
-	let attaching = $state(false);
-	let attachError = $state('');
 
 	// Fullscreen document viewer
 	let viewer = $state<KycFileView | null>(null);
@@ -296,39 +287,6 @@
 			);
 		}
 		reviewingIds.delete(doc.id);
-	}
-
-	function openAttach(doc: ApprovalRequestDetail['documents'][number]) {
-		attachTarget = doc;
-		attachError = '';
-	}
-
-	async function submitAttach(input: { file: File; expiryDate: string | null; issuedOn?: string }) {
-		if (!attachTarget || !detail || attaching) return;
-		attaching = true;
-		attachError = '';
-		const name = attachTarget.name;
-		const result = await attachKycDocument({
-			userId: detail.user.id,
-			documentTypeId: attachTarget.documentTypeId,
-			file: input.file,
-			expiryDate: input.expiryDate,
-			issuedOn: input.issuedOn ?? null
-		});
-		if (result.ok) {
-			toast.success(m.admin_requests_toast_doc_attached({ name }));
-			attachTarget = null;
-			await load();
-		} else if (
-			result.error.code === 'INVALID_KYC_DOCUMENT' ||
-			result.error.code === 'INVALID_KYC_DOCUMENT_INPUT'
-		) {
-			// The file or dates need correcting: keep it beside the inputs.
-			attachError = documentUploadErrorText(result.error);
-		} else {
-			toast.error(RETRY_MESSAGE, { title: m.admin_requests_toast_doc_not_attached({ name }) });
-		}
-		attaching = false;
 	}
 
 	/** The safety-gate document lives on the verification record; it opens in
@@ -658,11 +616,6 @@
 							!!doc.document &&
 							!doc.isSafetyGate &&
 							(doc.status === 'approved' || doc.status === 'expired')}
-						<!-- Nothing valid on file: the admin may attach one they hold
-						     (e.g. a Credibled report still stuck on another check). -->
-						{@const canAttach =
-							!doc.isSafetyGate &&
-							(doc.status === 'missing' || doc.status === 'expired' || doc.status === 'rejected')}
 						<div
 							class="flex flex-col gap-3 rounded-[10px] border p-3.5
 								{doc.status === 'missing'
@@ -714,17 +667,8 @@
 								</div>
 								<StatusChip status={docChip(doc.status)} />
 							</div>
-							{#if canOpen || canDecide || canRevoke || canAttach}
+							{#if canOpen || canDecide || canRevoke}
 								<div class="flex flex-wrap items-center justify-end gap-2">
-									{#if canAttach}
-										<button
-											type="button"
-											class="btn btn-outline btn-xs btn-secondary"
-											onclick={() => openAttach(doc)}
-										>
-											{m.admin_requests_doc_attach()}
-										</button>
-									{/if}
 									<!-- A fetched document has no file of ours to open. -->
 									{#if canOpen && doc.document}
 										<button
@@ -795,17 +739,6 @@
 		</div>
 	{/if}
 </div>
-
-<UploadDocumentDialog
-	target={attachTarget}
-	busy={attaching}
-	error={attachError}
-	hint={m.admin_requests_attach_hint()}
-	onsubmit={(input) => void submitAttach(input)}
-	oncancel={() => {
-		if (!attaching) attachTarget = null;
-	}}
-/>
 
 <ApproveRequestDialog
 	open={approveOpen && detail !== null}

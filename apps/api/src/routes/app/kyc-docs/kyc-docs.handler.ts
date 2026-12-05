@@ -5,8 +5,7 @@ import {
   KycDocumentRepo,
   type KycDocumentType,
   type KycDocument,
-  KycDocumentTypeRepo,
-  UserRepo
+  KycDocumentTypeRepo
 } from '@repo/db';
 import { objectBucketsConfig } from '@repo/env';
 import { ObjectStorage, type ObjectStorageError } from '@repo/objs';
@@ -23,7 +22,6 @@ import {
 import { documentValidityMonths, resolveDocumentValidity } from '@/api/lib/kyc-document-validity';
 import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
 import { toDateOnly } from '@/api/lib/safety-verification';
-import { createUploadPresignForOwnerProgram } from '../uploads/upload.handler';
 import {
   isRequestValidationError,
   parseJsonBody,
@@ -32,8 +30,6 @@ import {
 import {
   kycDocJsonError,
   kycDocTypeJsonError,
-  validateAdminKycAttachInput,
-  validateAdminKycUploadUrlInput,
   validateKycDocumentExpiryUpdateInput,
   validateKycDocumentReviewInput,
   validateKycDocumentSubmitInput,
@@ -43,10 +39,7 @@ import {
 
 class KycValidationError extends Data.TaggedError('KycValidationError')<{ message: string }> {}
 class KycNotFoundError extends Data.TaggedError('KycNotFoundError')<{
-  entity: 'document' | 'documentType' | 'user';
-}> {}
-class KycUploadUrlError extends Data.TaggedError('KycUploadUrlError')<{
-  cause: ObjectStorageError | ConfigError;
+  entity: 'document' | 'documentType';
 }> {}
 class KycRepoError extends Data.TaggedError('KycRepoError')<{ cause: SqlError }> {}
 class KycDocumentTypeConflictError extends Data.TaggedError('KycDocumentTypeConflictError')<{
@@ -153,28 +146,8 @@ const acceptableExpiry = (
       : yield* Effect.fail(new KycValidationError({ message: validity.message }));
   });
 
-/** The applicant an admin is acting for: they must exist and be screened. */
-const findApplicant = (userId: string) =>
-  Effect.gen(function* () {
-    const users = yield* UserRepo;
-    const found = yield* users.findById(userId).pipe(
-      Effect.catchTags({
-        SqlError: (cause) => Effect.fail(new KycRepoError({ cause })),
-        DBNotFoundError: () => Effect.fail(new KycNotFoundError({ entity: 'user' }))
-      })
-    );
-    if (found.role !== 'service-provider' && found.role !== 'family') {
-      return yield* Effect.fail(
-        new KycValidationError({
-          message: 'Documents can only be attached for families and service providers.'
-        })
-      );
-    }
-    return { id: found.id, role: found.role as 'service-provider' | 'family' };
-  });
-
 /**
- * Uploading it (or an admin attaching it) supersedes having Credibled fetch
+ * Uploading it supersedes having Credibled fetch
  * it: drop the matching item from the unpaid basket so nobody is charged for
  * a check that has just been provided. A paid order is left alone — the money
  * is spent and Credibled's result, when it lands, never overwrites a document
@@ -407,7 +380,10 @@ export const submitKycDocumentRouteProgram = (c: HonoContext<HonoEnv>, headers: 
         filename: input.filename,
         fileKey: input.fileKey,
         expiryDate,
-        issuedOn
+        issuedOn,
+        // An admin impersonating the applicant may upload for them; the
+        // record names the admin so it never passes as the applicant's own.
+        uploadedBy: userAndSession.session.impersonatedBy ?? applicant.user.id
       })
     );
     // A re-upload resets review, which can hide a credential-gated service.
@@ -418,98 +394,6 @@ export const submitKycDocumentRouteProgram = (c: HonoContext<HonoEnv>, headers: 
     yield* dropUnpaidBasketItem(applicant.user.id, applicant.user.role, input.documentTypeId);
 
     return toKycDocResponse(doc);
-  });
-
-/**
- * Where an admin uploads a file they are attaching for an applicant. The file
- * lands under the applicant's own prefix, checked against the applicant's
- * role, exactly as if they had uploaded it.
- */
-export const createAdminKycUploadUrlRouteProgram = (c: HonoContext<HonoEnv>, headers: Headers) =>
-  Effect.gen(function* () {
-    const rawBody = yield* parseJsonBody(c, kycDocJsonError);
-    const input = yield* validateAdminKycUploadUrlInput(rawBody);
-    const authenticated = yield* authenticate(headers);
-    yield* requirePermissions(headers, { kycDocument: ['review'] })(authenticated);
-    const applicant = yield* findApplicant(input.userId);
-
-    return yield* createUploadPresignForOwnerProgram(applicant, {
-      target: 'kyc-document',
-      documentTypeId: input.documentTypeId,
-      fileName: input.fileName,
-      contentType: input.contentType,
-      sizeBytes: input.sizeBytes
-    }).pipe(
-      Effect.catchTags({
-        UploadValidationError: (error) =>
-          Effect.fail(new KycValidationError({ message: error.message })),
-        UploadConfigError: (error) => Effect.fail(new KycUploadUrlError({ cause: error.cause })),
-        UploadStorageError: (error) => Effect.fail(new KycUploadUrlError({ cause: error.cause }))
-      })
-    );
-  });
-
-/**
- * An admin attaches a document on an applicant's behalf and approves it in
- * the same step — e.g. a Credibled report they downloaded while the order is
- * still open because an unrelated check in it is pending. The same validity
- * rule as an applicant's own upload applies: an admin cannot attach a lapsed
- * criminal record check either.
- */
-export const attachAdminKycDocumentRouteProgram = (c: HonoContext<HonoEnv>, headers: Headers) =>
-  Effect.gen(function* () {
-    const rawBody = yield* parseJsonBody(c, kycDocJsonError);
-    const input = yield* validateAdminKycAttachInput(rawBody);
-    const authenticated = yield* authenticate(headers);
-    const admin = yield* requirePermissions(headers, { kycDocument: ['review'] })(authenticated);
-    const applicant = yield* findApplicant(input.userId);
-
-    const typeRepo = yield* KycDocumentTypeRepo;
-    const documentType = yield* typeRepo
-      .findActiveById(input.documentTypeId)
-      .pipe((errors) => mapKycRepoError(errors));
-    if (documentType.appliesToRole !== applicant.role) {
-      return yield* Effect.fail(
-        new KycValidationError({ message: 'KYC document type is not available for this role.' })
-      );
-    }
-    // The gate's evidence lives on the safety-verification record, which has
-    // its own review queue.
-    if (documentType.isSafetyGate) {
-      return yield* Effect.fail(
-        new KycValidationError({ message: 'Submit this document through safety verification.' })
-      );
-    }
-
-    yield* ensureOwnFileKey(applicant.id, input.fileKey);
-    const issuedOn = yield* parseIssuedOn(input.issuedOn);
-    const expiryDate = yield* acceptableExpiry(
-      documentType,
-      issuedOn,
-      yield* parseFutureDate(input.expiryDate, documentType.requiresExpiryDate)
-    );
-
-    const docRepo = yield* KycDocumentRepo;
-    const submitted = yield* docRepo
-      .submit({
-        userId: applicant.id,
-        documentTypeId: documentType.id,
-        filename: input.filename,
-        fileKey: input.fileKey,
-        expiryDate,
-        issuedOn
-      })
-      .pipe((errors) => mapKycRepoError(errors));
-    const approved = yield* docRepo
-      .review(submitted.id, { status: 'approved', reason: null, reviewedBy: admin.user.id })
-      .pipe((errors) => mapKycRepoError(errors));
-
-    if (applicant.role === 'service-provider') {
-      yield* scheduleProviderSearchReconcile(applicant.id);
-    }
-    yield* dropUnpaidBasketItem(applicant.id, applicant.role, documentType.id);
-
-    return toKycDocResponse(approved);
   });
 
 export const updateAdminKycDocumentRouteProgram = (
@@ -627,9 +511,7 @@ export type KycDocsRouteError =
   | Effect.Effect.Error<ReturnType<typeof submitKycDocumentRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof updateAdminKycDocumentRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof getAdminKycDocumentFileUrlRouteProgram>>
-  | Effect.Effect.Error<ReturnType<typeof reviewAdminKycDocumentRouteProgram>>
-  | Effect.Effect.Error<ReturnType<typeof createAdminKycUploadUrlRouteProgram>>
-  | Effect.Effect.Error<ReturnType<typeof attachAdminKycDocumentRouteProgram>>;
+  | Effect.Effect.Error<ReturnType<typeof reviewAdminKycDocumentRouteProgram>>;
 
 const kycDocsErrorToResponse = (c: HonoContext<HonoEnv>, error: KycDocsRouteError) => {
   if (isAuthError(error)) return authErrorToResponse(c, error);
@@ -648,28 +530,14 @@ const kycDocsErrorToResponse = (c: HonoContext<HonoEnv>, error: KycDocsRouteErro
             code:
               error.entity === 'document'
                 ? ('KYC_DOCUMENT_NOT_FOUND' as const)
-                : error.entity === 'user'
-                  ? ('USER_NOT_FOUND' as const)
-                  : ('KYC_DOCUMENT_TYPE_NOT_FOUND' as const),
+                : ('KYC_DOCUMENT_TYPE_NOT_FOUND' as const),
             message:
               error.entity === 'document'
                 ? 'KYC document was not found.'
-                : error.entity === 'user'
-                  ? 'User was not found.'
-                  : 'KYC document type was not found.'
+                : 'KYC document type was not found.'
           }
         },
         404
-      );
-    case 'KycUploadUrlError':
-      return c.json(
-        {
-          error: {
-            code: 'KYC_UPLOAD_URL_FAILED' as const,
-            message: 'Unable to prepare the upload.'
-          }
-        },
-        502
       );
     case 'KycDocumentTypeConflictError':
       return c.json(
@@ -776,22 +644,6 @@ export async function getAdminKycDocumentFileUrlHandler(c: HonoContext<HonoEnv>)
   const headers = c.req.raw.headers;
   const id = c.req.param('id') ?? '';
   const exit = await runtime.runPromiseExit(getAdminKycDocumentFileUrlRouteProgram(headers, id));
-  return exitToResponse(c, exit);
-}
-
-export async function createAdminKycUploadUrlHandler(c: HonoContext<HonoEnv>) {
-  const runtime = c.get('runtime');
-  const exit = await runtime.runPromiseExit(
-    createAdminKycUploadUrlRouteProgram(c, c.req.raw.headers)
-  );
-  return exitToResponse(c, exit);
-}
-
-export async function attachAdminKycDocumentHandler(c: HonoContext<HonoEnv>) {
-  const runtime = c.get('runtime');
-  const exit = await runtime.runPromiseExit(
-    attachAdminKycDocumentRouteProgram(c, c.req.raw.headers)
-  );
   return exitToResponse(c, exit);
 }
 

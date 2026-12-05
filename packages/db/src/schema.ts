@@ -524,6 +524,10 @@ export const kycDocument = appDb.table(
     // re-upload clears both so the new file is reviewed afresh.
     reviewedBy: text('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
     reviewedAt: timestamp('reviewed_at'),
+    // Who put the current file there: the applicant, or the admin who was
+    // impersonating them. Null for a fetched document and for uploads made
+    // before this was recorded.
+    uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')

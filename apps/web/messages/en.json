@@ -606,7 +606,6 @@
 			}
 		}
 	],
-	"admin_requests_attach_hint": "Attach a copy you hold, such as a report downloaded from Credibled. It is recorded as approved by you.",
 	"admin_requests_blocker_document_expired": "{name} has expired and needs a new upload",
 	"admin_requests_blocker_document_missing": "{name} has not been submitted",
 	"admin_requests_blocker_document_rejected": "{name} was rejected and needs a new upload",
@@ -638,7 +637,6 @@
 	"admin_requests_detail_page_title": "{name} · Poppynz admin",
 	"admin_requests_detail_review_fallback": "Review",
 	"admin_requests_doc_approve": "Approve",
-	"admin_requests_doc_attach": "Attach document",
 	"admin_requests_doc_credibled": "Collected by Credibled — see the safety verification for the report",
 	"admin_requests_doc_expires": "· expires {date}",
 	"admin_requests_doc_no_file": "This document has no stored file.",
@@ -710,8 +708,6 @@
 	"admin_requests_remarks_last_saved": "Last saved {date}",
 	"admin_requests_remarks_placeholder": "Notes from the interview",
 	"admin_requests_remarks_saved": "Remarks saved.",
-	"admin_requests_toast_doc_attached": "{name} attached and approved.",
-	"admin_requests_toast_doc_not_attached": "{name} not attached",
 	"admin_vetting_heading": "Vetting",
 	"admin_vetting_rule": "Needs 2 helpers, or 1 family and 1 helper, to vouch — or an onboarding call with you.",
 	"admin_vetting_counts": "Counting vouches: {families} from families, {helpers} from helpers",

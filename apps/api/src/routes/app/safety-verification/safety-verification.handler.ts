@@ -39,6 +39,7 @@ import { SafetyVerificationQueue, type SafetyVerificationQueueError } from '@rep
 import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { currentCredibledAdminFee } from '@/api/lib/credibled-admin-fee';
+import { checkAppliesTo, checkScopeOf } from '@/api/lib/onboarding-checklist';
 import { scheduleFamilySearchReconcile } from '@/api/lib/family-search-jobs';
 import {
   AuthService,
@@ -386,6 +387,19 @@ export const addSafetyVerificationItemRouteProgram = (c: HonoContext<HonoEnv>, h
       return yield* Effect.fail(
         new SafetyVerificationValidationError({
           message: 'That document cannot be collected through Credibled.'
+        })
+      );
+    }
+    // Another country's check is only ordered by someone who lived there.
+    const profile = yield* UserProfileRepo.pipe(
+      Effect.flatMap((profiles) => profiles.findByUserId(userId)),
+      Effect.catchTag('DBNotFoundError', () => Effect.succeed(null)),
+      (errors) => mapRepoError(errors)
+    );
+    if (!checkAppliesTo(documentType, checkScopeOf(profile))) {
+      return yield* Effect.fail(
+        new SafetyVerificationValidationError({
+          message: "That check doesn't apply to where you live or have lived."
         })
       );
     }

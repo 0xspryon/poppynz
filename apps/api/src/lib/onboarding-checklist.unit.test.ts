@@ -1,6 +1,12 @@
 import type { KycDocument, KycDocumentType, SafetyVerification } from '@repo/db';
 import { describe, expect, it } from 'vitest';
-import { buildDocumentChecklist, checklistWarnings } from './onboarding-checklist';
+import {
+  buildDocumentChecklist,
+  checkAppliesTo,
+  checklistWarnings,
+  checkScopeOf,
+  countryCodeOf
+} from './onboarding-checklist';
 
 // The checklist is the one place three kinds of evidence meet: uploaded
 // documents, documents Credibled fetched, and the safety verdict behind the
@@ -171,5 +177,75 @@ describe('validity window on the checklist', () => {
     const list = buildDocumentChecklist([type(), criminal], [], 'service-provider', null, 6);
     expect(entry(list, 'criminal-1').validForMonths).toBe(6);
     expect(entry(list, 'type-1').validForMonths).toBeNull();
+  });
+});
+
+describe('country-scoped checks', () => {
+  const optional = (id: string, countryCode: string | null, provinceCode: string | null = null) =>
+    type({ id, name: id, isOptional: true, countryCode, provinceCode });
+  const usa = optional('usa', 'US');
+  const uk = optional('uk', 'GB');
+  const international = optional('international', '*');
+  const soquij = optional('soquij', 'CA', 'QC');
+  const canadian = optional('canadian-credential', 'CA');
+  const firstAid = optional('first-aid', null);
+  const all = [usa, uk, international, soquij, canadian, firstAid];
+  const ids = (list: ReturnType<typeof buildDocumentChecklist>) =>
+    list.map((e) => e.documentTypeId);
+
+  const ontario = checkScopeOf({
+    country: 'Canada',
+    stateProvince: 'Ontario',
+    livedAbroadCountries: null
+  });
+  const quebec = checkScopeOf({ country: 'CA', stateProvince: 'Québec', livedAbroadCountries: [] });
+
+  it('reads the residence, defaulting to Canada', () => {
+    expect(countryCodeOf(null)).toBe('CA');
+    expect(countryCodeOf(' canada ')).toBe('CA');
+    expect(countryCodeOf('United States')).toBe('US');
+    expect(ontario).toEqual({ country: 'CA', province: 'ON', livedAbroad: [] });
+  });
+
+  it('shows a new Ontario applicant no foreign checks and no Quebec-only check', () => {
+    const list = buildDocumentChecklist(all, [], 'service-provider', null, 12, ontario);
+    expect(ids(list)).toEqual(['canadian-credential', 'first-aid']);
+  });
+
+  it('offers SOQUIJ to Quebec residents only', () => {
+    expect(checkAppliesTo(soquij, quebec)).toBe(true);
+    expect(checkAppliesTo(soquij, ontario)).toBe(false);
+  });
+
+  it('reveals only the countries the applicant lived in, plus the generic international check', () => {
+    const livedInUs = { ...ontario, livedAbroad: ['US'] };
+    const list = buildDocumentChecklist(all, [], 'service-provider', null, 12, livedInUs);
+    expect(ids(list)).toEqual(['usa', 'international', 'canadian-credential', 'first-aid']);
+  });
+
+  it('never hides a required check, wherever the applicant lives', () => {
+    const required = type({ id: 'crc', isOptional: false, countryCode: 'CA' });
+    const visitor = checkScopeOf({
+      country: 'Singapore',
+      stateProvince: null,
+      livedAbroadCountries: null
+    });
+    expect(checkAppliesTo(required, visitor)).toBe(true);
+  });
+
+  it('keeps an out-of-scope check that already has something on file', () => {
+    const list = buildDocumentChecklist(
+      all,
+      [document({ documentTypeId: 'usa' })],
+      'service-provider',
+      null,
+      12,
+      ontario
+    );
+    expect(ids(list)).toContain('usa');
+  });
+
+  it('shows every check when no scope is given', () => {
+    expect(ids(buildDocumentChecklist(all, [], 'service-provider'))).toHaveLength(all.length);
   });
 });

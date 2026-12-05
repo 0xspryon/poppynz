@@ -15,7 +15,12 @@ import {
   type KycDocument,
   type KycDocumentType,
   makeSafetyVerificationRepoTest,
+  makeSafetyAuditRepoTest,
+  makeCheckOrderRepoTest,
   makeUserRepoTest,
+  type CheckOrder,
+  type SafetyAuditEventInput,
+  type SafetyVerificationCreateInput,
   type User
 } from '@repo/db';
 import { SqlError } from '@effect/sql/SqlError';
@@ -33,6 +38,7 @@ import {
   ApprovalIncompleteError,
   ApprovalRepoError,
   ApprovalRequestMismatchError,
+  ApprovalReasonRequiredError,
   ApprovalRequestNotFoundError,
   createApprovalProgram,
   revokeApprovalProgram
@@ -163,10 +169,25 @@ const makeLayer = (
     documentsError?: SqlError;
     /** Whether an admin met the helper on a call; helpers default to vetted. */
     interviewed?: boolean;
+    /** The live safety verdict; verified unless a test says otherwise. */
+    verification?: { status: string; expiresOn: string | null } | null;
+    /** A Credibled order still open for the applicant. */
+    openOrder?: Partial<CheckOrder> | null;
+    createdVerifications?: Array<SafetyVerificationCreateInput>;
+    audited?: Array<SafetyAuditEventInput>;
   } = {}
 ) =>
   Layer.mergeAll(
     NoopNotificationHubTest,
+    makeSafetyAuditRepoTest(options.audited),
+    makeCheckOrderRepoTest({
+      findOpen: () =>
+        Effect.succeed(
+          options.openOrder
+            ? ({ id: 'order-1', status: 'in_progress', ...options.openOrder } as CheckOrder)
+            : null
+        )
+    }),
     EmptyVouchRepoTest,
     (options.interviewed ?? true)
       ? makeInMemoryApplicantInterviewRepo([
@@ -204,11 +225,21 @@ const makeLayer = (
     // other behaviour, so the applicant is verified unless a test says so.
     makeSafetyVerificationRepoTest({
       findLive: () =>
-        Effect.succeed({ id: 'sv-1', status: 'verified', expiresOn: '2099-01-01' } as never),
+        Effect.succeed(
+          (options.verification === undefined
+            ? { id: 'sv-1', status: 'verified', expiresOn: '2099-01-01' }
+            : options.verification === null
+              ? null
+              : { id: 'sv-1', ...options.verification }) as never
+        ),
       findById: () => Effect.fail(new DBNotFoundError({ entity: 'safetyVerification', value: '' })),
       listByUser: () => Effect.succeed([]),
       listForReview: () => Effect.succeed([]),
-      create: () => Effect.fail(new DBNotFoundError({ entity: 'x', value: '' }) as never),
+      create: (created) =>
+        Effect.sync(() => {
+          options.createdVerifications?.push(created);
+          return { id: 'sv-new', ...created } as never;
+        }),
       update: () => Effect.fail(new DBNotFoundError({ entity: 'x', value: '' })),
       listExpiringForNotification: () => Effect.succeed([]),
       markExpiryNotified: () =>
@@ -568,6 +599,8 @@ describe('createApprovalProgram: incomplete accounts (UAT #25, #27, #30)', () =>
     credibledCheckTypeValue: null,
     credibledCostCents: null,
     isSafetyGate: false,
+    countryCode: null,
+    provinceCode: null,
     deletedAt: null,
     createdAt: new Date('2026-06-12T00:00:00.000Z'),
     updatedAt: new Date('2026-06-12T00:00:00.000Z'),
@@ -686,6 +719,171 @@ describe('createApprovalProgram: incomplete accounts (UAT #25, #27, #30)', () =>
       )
     );
     expect(getFailure(exit)).toBeInstanceOf(ApprovalRepoError);
+  });
+});
+
+describe('createApprovalProgram: safety gate follows Poppynz requirements, not the Credibled order', () => {
+  const type = (id: string, name: string, credibledCheckTypeValue: string | null) =>
+    ({
+      id,
+      name,
+      appliesToRole: 'service-provider',
+      isOptional: false,
+      requiresExpiryDate: false,
+      credibledCheckTypeValue,
+      credibledCostCents: credibledCheckTypeValue ? 5500 : null,
+      isSafetyGate: false,
+      countryCode: null,
+      provinceCode: null,
+      deletedAt: null,
+      createdAt: new Date('2026-06-12T00:00:00.000Z'),
+      updatedAt: new Date('2026-06-12T00:00:00.000Z')
+    }) as KycDocumentType;
+  const approved = (documentTypeId: string, expiryDate: Date | null = null) =>
+    ({
+      uploadedBy: null,
+      id: `doc-${documentTypeId}`,
+      userId: 'provider-1',
+      documentTypeId,
+      filename: 'file.pdf',
+      fileKey: 'key',
+      expiryDate,
+      issuedOn: null,
+      status: 'approved',
+      source: 'upload',
+      reason: null,
+      reviewedBy: 'admin-1',
+      reviewedAt: new Date('2026-11-01T00:00:00.000Z'),
+      deletedAt: null,
+      createdAt: new Date('2026-11-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-11-01T00:00:00.000Z')
+    }) as KycDocument;
+  // Halina's case: ID and an Enhanced Canadian Criminal Record Check approved,
+  // no verdict, and a Credibled order still in progress on an optional item.
+  const halina = (extra: Parameters<typeof makeLayer>[0] = {}) =>
+    makeLayer({
+      documentTypes: [
+        type('id-type', 'Government ID', null),
+        type(
+          'crc-type',
+          'Enhanced Canadian Criminal Record Check',
+          'request_enhanced_criminal_record_check'
+        )
+      ],
+      documents: [approved('id-type'), approved('crc-type', new Date('2027-10-01T00:00:00.000Z'))],
+      verification: null,
+      openOrder: { id: 'order-1', status: 'in_progress' },
+      ...extra
+    });
+
+  it('asks for a reason before approving past an open Credibled order', async () => {
+    const created: Array<ApprovalCreateInput> = [];
+    const exit = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, input).pipe(
+        Effect.provide(halina({ onCreateApproval: (row) => created.push(row) }))
+      )
+    );
+    expect(getFailure(exit)).toBeInstanceOf(ApprovalReasonRequiredError);
+    expect(created).toEqual([]);
+  });
+
+  it('approves with a reason, attests the criminal record check and audits both', async () => {
+    const verifications: Array<SafetyVerificationCreateInput> = [];
+    const audited: Array<SafetyAuditEventInput> = [];
+    const result = await Effect.runPromise(
+      createApprovalProgram(userAndSession, {
+        ...input,
+        reason: 'Lifeguard check is optional'
+      }).pipe(Effect.provide(halina({ createdVerifications: verifications, audited })))
+    );
+    expect(result.id).toBe(APPROVAL_ID);
+    expect(verifications).toEqual([
+      expect.objectContaining({
+        status: 'verified',
+        route: 'admin_attested',
+        checkOrderId: 'order-1',
+        expiresOn: '2027-10-01',
+        reviewedBy: 'admin-1',
+        decisionReason: 'Lifeguard check is optional'
+      })
+    ]);
+    expect(audited.map((event) => event.action)).toEqual([
+      'verdict_attested',
+      'approved_with_open_order'
+    ]);
+    expect(audited[1]).toMatchObject({
+      userId: 'provider-1',
+      actorUserId: 'admin-1',
+      checkOrderId: 'order-1',
+      reason: 'Lifeguard check is optional'
+    });
+  });
+
+  it('needs a reason, but attests nothing, when already verified with an order open', async () => {
+    const verifications: Array<SafetyVerificationCreateInput> = [];
+    const audited: Array<SafetyAuditEventInput> = [];
+    const missing = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, input).pipe(
+        Effect.provide(makeLayer({ openOrder: { id: 'order-1' } }))
+      )
+    );
+    expect(getFailure(missing)).toBeInstanceOf(ApprovalReasonRequiredError);
+
+    await Effect.runPromise(
+      createApprovalProgram(userAndSession, {
+        ...input,
+        reason: 'USA check opened by mistake'
+      }).pipe(
+        Effect.provide(
+          makeLayer({ openOrder: { id: 'order-1' }, createdVerifications: verifications, audited })
+        )
+      )
+    );
+    expect(verifications).toEqual([]);
+    expect(audited.map((event) => event.action)).toEqual(['approved_with_open_order']);
+  });
+
+  it('approves without a reason when verified and nothing is open', async () => {
+    const audited: Array<SafetyAuditEventInput> = [];
+    const result = await Effect.runPromise(
+      createApprovalProgram(userAndSession, input).pipe(Effect.provide(makeLayer({ audited })))
+    );
+    expect(result.id).toBe(APPROVAL_ID);
+    expect(audited).toEqual([]);
+  });
+
+  it('still refuses with no verdict and no approved criminal record check', async () => {
+    const exit = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, { ...input, reason: 'please' }).pipe(
+        Effect.provide(
+          makeLayer({
+            documentTypes: [type('id-type', 'Government ID', null)],
+            documents: [approved('id-type')],
+            verification: null
+          })
+        )
+      )
+    );
+    expect(getFailure(exit)).toMatchObject({
+      _tag: 'ApprovalEligibilityError',
+      message: 'Applicant must complete Poppynz safety verification before approval.'
+    });
+  });
+
+  it('does not attest over a verdict still awaiting review', async () => {
+    const verifications: Array<SafetyVerificationCreateInput> = [];
+    const exit = await Effect.runPromiseExit(
+      createApprovalProgram(userAndSession, { ...input, reason: 'x' }).pipe(
+        Effect.provide(
+          halina({
+            verification: { status: 'review_required', expiresOn: null },
+            createdVerifications: verifications
+          })
+        )
+      )
+    );
+    expect(getFailure(exit)).toMatchObject({ _tag: 'ApprovalEligibilityError' });
+    expect(verifications).toEqual([]);
   });
 });
 

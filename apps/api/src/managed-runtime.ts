@@ -42,7 +42,8 @@ import {
   UserProfileRepoDefault,
   UserRepoDefault,
   UserSearchRepoDefault,
-  VouchRepoDefault
+  VouchRepoDefault,
+  SafetyAuditRepoDefault
 } from '@repo/db';
 import { CardDisputeLedgerLive, CycleSettlementLive } from '@repo/billing';
 import { CredibledDefault } from '@repo/credibled';
@@ -84,6 +85,7 @@ const BaseLive = Layer.mergeAll(
   ReferralRepoDefault,
   VouchRepoDefault,
   SafetyVerificationRepoDefault,
+  SafetyAuditRepoDefault,
   CheckOrderRepoDefault,
   PaymentRepoDefault,
   BillingCustomerRepoDefault,

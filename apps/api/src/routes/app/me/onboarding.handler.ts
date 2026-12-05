@@ -111,14 +111,15 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
         SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
       })
     );
-    const [{ checklist, services, warnings }, approval, latestRequest] = yield* Effect.all(
-      [
-        mapRepoError(loadChecklist(userId, 'service-provider')),
-        nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
-      ],
-      { concurrency: 'unbounded' }
-    );
+    const [{ checklist, screening, services, warnings }, approval, latestRequest] =
+      yield* Effect.all(
+        [
+          mapRepoError(loadChecklist(userId, 'service-provider')),
+          nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
+          nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
+        ],
+        { concurrency: 'unbounded' }
+      );
 
     const missingFields = profileMissingFields(profile);
     const requiredEntries = checklist.filter((entry) => !entry.isOptional);
@@ -151,6 +152,7 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
         services: { complete: servicesComplete, count: services.length }
       },
       documents: checklist,
+      screening,
       approval: toApprovalSummary(approval),
       latestApprovalRequest: toRequestSummary(latestRequest),
       canSubmit: latestRequest?.status !== 'submitted',
@@ -185,23 +187,29 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
       Effect.flatMap((repo) => repo.listKeys(userId)),
       (errors) => mapRepoError(errors)
     );
-    const [profile, needs, { checklist, warnings }, verification, approval, latestRequest] =
-      yield* Effect.all(
-        [
-          profileRepo.findByUserId(userId).pipe(
-            Effect.catchTags({
-              DBNotFoundError: () => Effect.fail(new OnboardingProfileNotFoundError()),
-              SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
-            })
-          ),
-          mapRepoError(needsRepo.listByUserId(userId)),
-          mapRepoError(loadChecklist(userId, 'family')),
-          mapRepoError(safetyRepo.findLive(userId, 'family')),
-          nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-          nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
-        ],
-        { concurrency: 'unbounded' }
-      );
+    const [
+      profile,
+      needs,
+      { checklist, screening, warnings },
+      verification,
+      approval,
+      latestRequest
+    ] = yield* Effect.all(
+      [
+        profileRepo.findByUserId(userId).pipe(
+          Effect.catchTags({
+            DBNotFoundError: () => Effect.fail(new OnboardingProfileNotFoundError()),
+            SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
+          })
+        ),
+        mapRepoError(needsRepo.listByUserId(userId)),
+        mapRepoError(loadChecklist(userId, 'family')),
+        mapRepoError(safetyRepo.findLive(userId, 'family')),
+        nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
+        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
+      ],
+      { concurrency: 'unbounded' }
+    );
 
     const locationComplete =
       typeof profile.latitude === 'number' && typeof profile.longitude === 'number';
@@ -240,6 +248,7 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
         }
       },
       documents: checklist,
+      screening,
       // The gate itself, as the applicant is allowed to see it: submitted is
       // not verified, and only verified makes a family discoverable.
       safetyVerification: {

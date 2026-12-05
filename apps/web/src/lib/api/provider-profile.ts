@@ -33,6 +33,8 @@ export interface ProfileDraft {
 	phoneNumber?: string | null;
 	dateOfBirth?: string | null;
 	shortBio?: string | null;
+	/** "Lived outside Canada in the last 5 years?" — [] for no. */
+	livedAbroadCountries?: Array<string> | null;
 }
 
 export async function getProfile() {

@@ -41,6 +41,9 @@ export type SafetyVerificationCreateInput = Pick<
       | 'fileKey'
       | 'issuedOn'
       | 'expiresOn'
+      | 'reviewedBy'
+      | 'reviewedAt'
+      | 'decisionReason'
     >
   >;
 
@@ -125,9 +128,7 @@ export const SafetyVerificationRepoLive = Layer.effect(
         db
           .select()
           .from(safetyVerification)
-          .where(
-            and(eq(safetyVerification.userId, userId), isNull(safetyVerification.deletedAt))
-          )
+          .where(and(eq(safetyVerification.userId, userId), isNull(safetyVerification.deletedAt)))
           .orderBy(desc(safetyVerification.createdAt)),
 
       listForReview: () =>
@@ -143,7 +144,11 @@ export const SafetyVerificationRepoLive = Layer.effect(
           .orderBy(safetyVerification.createdAt),
 
       create: (input) =>
-        db.insert(safetyVerification).values(input).returning().pipe(Effect.map((rows) => rows[0])),
+        db
+          .insert(safetyVerification)
+          .values(input)
+          .returning()
+          .pipe(Effect.map((rows) => rows[0])),
 
       update: (id, input) =>
         db

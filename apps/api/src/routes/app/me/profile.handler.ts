@@ -119,6 +119,7 @@ const toProfileResponse = (
   postalCode: profile.postalCode,
   country: profile.country,
   stateProvince: profile.stateProvince,
+  livedAbroadCountries: profile.livedAbroadCountries,
   shortBio: profile.shortBio,
   googlePlaceId: profile.googlePlaceId,
   // B9: radius search centres on saved COORDINATES; a profile can have them

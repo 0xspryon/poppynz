@@ -34,6 +34,7 @@ import type {
   ProviderSearchRepo,
   ReferralRepo,
   SafetyVerificationRepo,
+  SafetyAuditRepo,
   StripeWebhookEventRepo,
   TaxConfigRepo,
   TaxReportRepo,
@@ -81,6 +82,7 @@ export type AppServices =
   | ReferralRepo
   | VouchRepo
   | SafetyVerificationRepo
+  | SafetyAuditRepo
   | CheckOrderRepo
   | PaymentRepo
   | BillingCustomerRepo

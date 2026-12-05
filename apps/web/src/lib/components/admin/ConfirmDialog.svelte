@@ -13,6 +13,8 @@
 		/** btn class of the confirm action; destructive red by default. */
 		confirmClass?: string;
 		busy?: boolean;
+		/** Holds the confirm button until the content is filled (e.g. a reason). */
+		confirmDisabled?: boolean;
 		onconfirm: () => void;
 		oncancel: () => void;
 		/** Optional extra content under the body (e.g. a reminder with a link). */
@@ -27,6 +29,7 @@
 		cancelLabel = m.common_cancel(),
 		confirmClass = 'btn-error',
 		busy = false,
+		confirmDisabled = false,
 		onconfirm,
 		oncancel,
 		children
@@ -59,7 +62,12 @@
 				<button type="button" class="btn btn-ghost" onclick={oncancel} disabled={busy}>
 					{cancelLabel}
 				</button>
-				<button type="button" class="btn {confirmClass}" onclick={onconfirm} disabled={busy}>
+				<button
+					type="button"
+					class="btn {confirmClass}"
+					onclick={onconfirm}
+					disabled={busy || confirmDisabled}
+				>
 					{#if busy}<span class="loading loading-spinner loading-sm"></span>{/if}
 					{confirmLabel}
 				</button>

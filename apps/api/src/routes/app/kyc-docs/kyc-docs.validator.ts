@@ -32,7 +32,13 @@ export const kycDocumentTypeCreateSchema = Schema.Struct({
   ),
   // This type is the safety gate for its role. At most one per role — the
   // handler refuses a second, and the database enforces it underneath.
-  isSafetyGate: Schema.optional(Schema.Boolean)
+  isSafetyGate: Schema.optional(Schema.Boolean),
+  // Where an optional check is offered: an ISO country (or '*' for a generic
+  // international check), narrowed by province. Null = everywhere.
+  countryCode: Schema.optional(
+    Schema.NullOr(Schema.String.pipe(Schema.pattern(/^([A-Z]{2}|[*])$/)))
+  ),
+  provinceCode: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.pattern(/^[A-Z]{2}$/))))
 });
 
 export const kycDocumentTypeUpdateSchema = Schema.partial(kycDocumentTypeCreateSchema);

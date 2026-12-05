@@ -351,6 +351,13 @@
       "when": 1788900000000,
       "tag": "0052_kyc_document_uploaded_by",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796500000000,
+      "tag": "0053_approval_gate_and_country_checks",
+      "breakpoints": true
     }
   ]
 }

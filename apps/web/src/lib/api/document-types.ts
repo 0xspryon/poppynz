@@ -30,6 +30,10 @@ export interface DocumentTypeDraft {
 	/** This type is the safety gate for its role: uploading it creates the
 	 * safety verification rather than an ordinary document. One per role. */
 	isSafetyGate: boolean;
+	/** Where an optional check is offered: ISO country, or '*' for any country
+	 * abroad; null = everywhere. Province narrows it (SOQUIJ: QC). */
+	countryCode: string | null;
+	provinceCode: string | null;
 }
 
 export async function listDocumentTypes() {

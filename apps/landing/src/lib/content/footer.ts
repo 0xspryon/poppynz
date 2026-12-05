@@ -19,7 +19,7 @@ export const FOOTER: Localized<FooterContent> = {
   en: {
     tagline: "Vetted Mom Helpers for Canadian families. Trust runs both ways.",
     trust: "Background-checked · End-to-end encrypted",
-    address: ["Poppynz Inc.", "200 Bay Street, Suite 1200, Office 1338", "Toronto, ON M5J 2J2"],
+    address: ["Full St3am Ahead Inc. (Poppynz)", "200 Bay Street, Suite 1200, Office 1338", "Toronto, ON M5J 2J2"],
     phone: "647-792-7762",
     email: "support@poppynz.com",
     columns: [
@@ -33,13 +33,13 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Legal", links: [
         { label: "Privacy Policy", page: "privacy" }, { label: "Terms of Service", page: "terms" }, { label: "Service Agreement", page: "agreement" } ] },
     ],
-    copyright: "© 2026 Poppynz Inc. · Made with care in Toronto, ON",
+    copyright: "© 2026 Full St3am Ahead Inc., doing business as Poppynz · Made with care in Toronto, ON",
     prices: "Prices in CAD",
   },
   fr: {
     tagline: "Des aides familiales vérifiées pour les familles canadiennes. La confiance va dans les deux sens.",
     trust: "Vérification des antécédents · Chiffrement de bout en bout",
-    address: ["Poppynz Inc.", "200, rue Bay, bureau 1200, local 1338", "Toronto (Ontario) M5J 2J2"],
+    address: ["Full St3am Ahead Inc. (Poppynz)", "200, rue Bay, bureau 1200, local 1338", "Toronto (Ontario) M5J 2J2"],
     phone: "647-792-7762",
     email: "support@poppynz.com",
     columns: [
@@ -53,7 +53,7 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Mentions légales", links: [
         { label: "Politique de confidentialité", page: "privacy" }, { label: "Conditions d’utilisation", page: "terms" }, { label: "Entente de service", page: "agreement" } ] },
     ],
-    copyright: "© 2026 Poppynz Inc. · Conçu avec soin à Toronto (Ontario)",
+    copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz · Conçu avec soin à Toronto (Ontario)",
     prices: "Prix en CAD",
   },
 };

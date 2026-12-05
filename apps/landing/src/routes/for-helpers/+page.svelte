@@ -40,16 +40,6 @@
 				<a href="#documents" class="btn-ghost-light">{c.hero.ctaSecondary}</a>
 			</div>
 		</div>
-		<blockquote
-			style="display:flex;flex-direction:column;gap:14px;max-width:460px;padding-top:24px;border-top:1px solid rgba(255,255,255,.15)"
-		>
-			<p style="font:500 italic 20px/1.5 'Hanken Grotesk',sans-serif;color:#ECF4FF">{c.hero.quote.text}</p>
-			<footer style="display:flex;align-items:center;gap:12px">
-				<span class="avatar">{c.hero.quote.initial}</span><span style="font:400 14px 'Inter',sans-serif;color:#B9C6E8"
-					>{c.hero.quote.who}</span
-				>
-			</footer>
-		</blockquote>
 	</div>
 	<div style="min-height:320px">
 		<Video

@@ -6,7 +6,6 @@ export type HelpersContent = {
     // Split for the `em-accent` treatment: `${title} <em>${titleAccent}</em> ${titleTail}`.
     title: string; titleAccent: string; titleTail: string;
     lead: string; ctaPrimary: string; ctaSecondary: string;
-    quote: { text: string; initial: string; who: string };
     video: { src: string; credit: string; creditUrl: string };
   };
   why: { eyebrow: string; title: string; cards: { file: string; title: string; text: string }[] };
@@ -39,11 +38,6 @@ const en: HelpersContent = {
     lead: "Become a certified Mom Helper, set your own services and rates, work when and where you choose, and support families in your community, every one of them verified before they can message you.",
     ctaPrimary: "Become a helper",
     ctaSecondary: "See what’s required",
-    quote: {
-      text: "“I set my rate, I pick my hours, and I know every family I talk to has been checked. That changes how the first visit feels.”",
-      initial: "P",
-      who: "Priya, Mom Helper · Ottawa",
-    },
     video: {
       src: "https://videos.pexels.com/video-files/5302510/5302510-hd_1920_1080_25fps.mp4",
       credit: "Video: Tima Miroshnichenko / Pexels",
@@ -158,11 +152,6 @@ const fr: HelpersContent = {
     lead: "Devenez aide familiale certifiée, définissez vos services et vos tarifs, travaillez quand et où vous le voulez, et soutenez les familles de votre communauté, toutes vérifiées avant de pouvoir vous écrire.",
     ctaPrimary: "Devenir aide familiale",
     ctaSecondary: "Voir les conditions",
-    quote: {
-      text: "« Je fixe mon tarif, je choisis mes heures, et je sais que chaque famille à qui je parle a été vérifiée. Ça change la façon dont se déroule la première visite. »",
-      initial: "P",
-      who: "Priya, aide familiale · Ottawa",
-    },
     video: {
       src: "https://videos.pexels.com/video-files/5302510/5302510-hd_1920_1080_25fps.mp4",
       credit: "Vidéo : Tima Miroshnichenko / Pexels",

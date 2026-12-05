@@ -3,15 +3,24 @@
 	 * Owns the file + expiry inputs; emits them on submit. Opens while
 	 * `target` is set. */
 	import type { OnboardingDocument } from '$lib/api/onboarding';
-	import { todayInputValue } from '$lib/date';
+	import { toDateInputValue, todayInputValue } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
 
 	const ACCEPTED_TYPES = 'application/pdf,image/jpeg,image/png,image/webp';
 
+	/** What the dialog needs to know about the document. The applicant's
+	 * checklist entry and the admin review packet's entry both fit. */
+	type UploadTarget = Pick<
+		OnboardingDocument,
+		'name' | 'document' | 'isSafetyGate' | 'requiresExpiryDate' | 'validForMonths'
+	>;
+
 	interface Props {
-		target: OnboardingDocument | null;
+		target: UploadTarget | null;
 		busy?: boolean;
 		error?: string;
+		/** Replaces the default file/privacy hint (the admin attach flow). */
+		hint?: string;
 		onsubmit: (input: {
 			file: File;
 			expiryDate: string | null;
@@ -23,7 +32,7 @@
 		oncancel: () => void;
 	}
 
-	let { target, busy = false, error = '', onsubmit, oncancel }: Props = $props();
+	let { target, busy = false, error = '', hint, onsubmit, oncancel }: Props = $props();
 
 	let file = $state<File | null>(null);
 	let expiry = $state('');
@@ -50,10 +59,21 @@
 	}
 
 	const needsIssuingDetails = $derived(target?.isSafetyGate === true);
+	/** A criminal record check prints no expiry: its issue date decides whether
+	 * it is still recent enough, so it is required and bounded. */
+	const validForMonths = $derived(target?.validForMonths ?? null);
+	const earliestIssuedOn = $derived.by(() => {
+		if (validForMonths === null) return undefined;
+		const now = new Date();
+		return toDateInputValue(
+			new Date(now.getFullYear(), now.getMonth() - validForMonths, now.getDate() + 1)
+		);
+	});
 
 	const canSubmit = $derived(
 		file !== null &&
 			(!target?.requiresExpiryDate || expiry !== '') &&
+			(validForMonths === null || issuedOn !== '') &&
 			(!needsIssuingDetails ||
 				(issuingAuthority.trim() !== '' && documentNumber.trim() !== '' && issuedOn !== ''))
 	);
@@ -89,7 +109,7 @@
 					: m.verify_upload_title_upload({ name: target.name })}
 			</h2>
 			<p class="mt-1 text-xs text-base-content-muted">
-				{m.verify_upload_hint()}
+				{hint ?? m.verify_upload_hint()}
 			</p>
 
 			<fieldset class="fieldset mt-4">
@@ -123,7 +143,22 @@
 				</fieldset>
 			{/if}
 
-			{#if !needsIssuingDetails}
+			{#if !needsIssuingDetails && validForMonths !== null}
+				<fieldset class="fieldset mt-2">
+					<legend class="fieldset-legend">{m.verify_upload_issued_on()}</legend>
+					<input
+						type="date"
+						class="input w-full"
+						min={earliestIssuedOn}
+						max={todayInputValue()}
+						required
+						bind:value={issuedOn}
+					/>
+					<p class="label text-xs whitespace-normal">
+						{m.verify_upload_check_recent_hint({ months: validForMonths })}
+					</p>
+				</fieldset>
+			{:else if !needsIssuingDetails}
 				<!-- UAT #31: the issue date as printed on the document. -->
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">{m.verify_upload_issued_on_optional()}</legend>

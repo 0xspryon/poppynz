@@ -161,3 +161,15 @@ describe('the document checklist', () => {
     ).toBe('approved');
   });
 });
+
+describe('validity window on the checklist', () => {
+  it('tells the applicant how recent a criminal check must be, and nothing for other types', () => {
+    const criminal = type({
+      id: 'criminal-1',
+      credibledCheckTypeValue: 'request_enhanced_criminal_record_check'
+    });
+    const list = buildDocumentChecklist([type(), criminal], [], 'service-provider', null, 6);
+    expect(entry(list, 'criminal-1').validForMonths).toBe(6);
+    expect(entry(list, 'type-1').validForMonths).toBeNull();
+  });
+});

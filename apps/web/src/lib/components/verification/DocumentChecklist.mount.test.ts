@@ -19,6 +19,7 @@ const document_ = {
 	isSafetyGate: false,
 	requiresExpiryDate: false,
 	credibledCheckTypeValue: 'criminal_record',
+	validForMonths: 12,
 	status: 'missing',
 	document: null
 } as never;
@@ -57,6 +58,22 @@ describe('DocumentChecklist and a Credibled check list (UAT)', () => {
 		expect(text()).not.toContain('Upload yourself');
 		expect(text()).toContain('With Credibled');
 		expect(text()).toContain('Paid — see next step');
+		unmount(app);
+	});
+
+	it('still lets the applicant upload a valid copy they hold once the check is paid for', () => {
+		const app = render('ordered');
+		flushSync();
+		const button = [...document.querySelectorAll('button')].find((candidate) =>
+			candidate.textContent?.includes('Already have one? Upload it')
+		);
+		expect(button).toBeDefined();
+		button!.click();
+		flushSync();
+		// The check prints no expiry, so its issue date is asked for and bounded.
+		expect(text()).toContain('counts for 12 months from the date it was issued');
+		const issued = document.querySelector<HTMLInputElement>('input[type="date"][required]');
+		expect(issued?.min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 		unmount(app);
 	});
 

@@ -268,6 +268,18 @@
 			</div>
 			<StatusChip status={chipStatus(doc)} label={chipLabel(doc)} />
 			{#if withCredibled(doc)}
+				<!-- Paid for, but a valid copy already in hand still counts: the
+				     applicant need not wait on Credibled for it. -->
+				{#if !doc.isSafetyGate}
+					<button
+						type="button"
+						class="btn btn-outline btn-sm btn-secondary"
+						title={m.verify_upload_held_hint()}
+						onclick={() => openUpload(doc)}
+					>
+						{m.verify_upload_held()}
+					</button>
+				{/if}
 				<!-- Paid for (UAT): Credibled is collecting it. Point at the check
 				     list, where the next step (the Credibled link) lives. -->
 				{@render checkListLink(

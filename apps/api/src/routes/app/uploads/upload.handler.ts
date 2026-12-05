@@ -149,8 +149,14 @@ const buildObjectKey = (userId: string, input: UploadPresignInput) => {
   return `users/${userId}/public/profile-pictures/${uploadId}-${safeName}`;
 };
 
-export const createUploadPresignProgram = (
-  userAndSession: UserAndSession,
+/**
+ * Presigns an upload into `owner`'s own prefix, validated against the owner's
+ * role. The applicant route passes the caller; the admin attach route passes
+ * the applicant, so a file an admin attaches lives where the applicant's own
+ * uploads do and passes the same own-prefix check on submit.
+ */
+export const createUploadPresignForOwnerProgram = (
+  owner: { id: string; role: Roles | null },
   input: UploadPresignInput
 ) =>
   Effect.gen(function* () {
@@ -159,7 +165,7 @@ export const createUploadPresignProgram = (
       Effect.mapError((cause) => new UploadConfigError({ cause }))
     );
 
-    yield* validateUploadInput(userAndSession.user.role, input);
+    yield* validateUploadInput(owner.role, input);
 
     // Verification evidence is as sensitive as KYC — private bucket, never the
     // public one.
@@ -167,7 +173,7 @@ export const createUploadPresignProgram = (
       input.target === 'kyc-document' || input.target === 'safety-verification-document'
         ? buckets.kycBucket
         : buckets.publicBucket;
-    const fileKey = buildObjectKey(userAndSession.user.id, input);
+    const fileKey = buildObjectKey(owner.id, input);
     const presignedUrl = yield* objectStorage
       .createPresignedPutUrl({
         bucket,
@@ -184,6 +190,11 @@ export const createUploadPresignProgram = (
       expiresAt: presignedUrl.expiresAt.toISOString()
     };
   });
+
+export const createUploadPresignProgram = (
+  userAndSession: UserAndSession,
+  input: UploadPresignInput
+) => createUploadPresignForOwnerProgram(userAndSession.user, input);
 
 export type UploadError = Effect.Effect.Error<ReturnType<typeof createUploadPresignProgram>>;
 

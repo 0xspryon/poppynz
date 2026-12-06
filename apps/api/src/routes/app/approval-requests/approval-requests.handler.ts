@@ -32,7 +32,7 @@ import {
   paidCheckStatuses,
   submissionBlockers,
   waiveBlockersForChecksInProgress,
-  waiveSafetyGateWhenAttesting
+  waiveCoveredSafetyGate
 } from '@/api/lib/approval-readiness';
 import { parseJsonBody, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
 import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
@@ -332,10 +332,10 @@ export const getAdminApprovalRequestRouteProgram = (headers: Headers, id: string
       documents: checklist,
       missingRequiredDocuments: warnings.missingRequiredDocuments,
       // What the approve action will refuse on (UAT #25/#30), worded.
-      approvalBlockers: waiveSafetyGateWhenAttesting(
+      approvalBlockers: waiveCoveredSafetyGate(
         approvalBlockers({ role, profile, checklist, vetting }),
         checklist,
-        attested !== null
+        isVerified(verification, toDateOnly(now)) || attested !== null
       ).map((blocker) => ({
         ...blocker,
         message: describeBlocker(blocker)

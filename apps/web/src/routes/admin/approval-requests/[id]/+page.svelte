@@ -777,8 +777,10 @@
 													date: formatCalendarDate(doc.document.expiryDate)
 												})}
 											{/if}
-										{:else}
+										{:else if doc.status === 'missing'}
 											{m.admin_requests_doc_not_submitted()}
+										{:else if doc.isSafetyGate}
+											{m.admin_requests_doc_covered_by_safety()}
 										{/if}
 									</div>
 								</div>

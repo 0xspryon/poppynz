@@ -40,7 +40,7 @@ import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { currentCredibledAdminFee } from '@/api/lib/credibled-admin-fee';
 import { checkAppliesTo, checkScopeOf } from '@/api/lib/onboarding-checklist';
-import { scheduleFamilySearchReconcile } from '@/api/lib/family-search-jobs';
+import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
 import {
   AuthService,
   authErrorToResponse,
@@ -1098,13 +1098,11 @@ export const decideSafetyVerificationRouteProgram = (
     const currentDate = today();
     const now = new Date();
 
-    // A family's discoverability rides directly on this verdict, so a decision
-    // either way re-indexes them. Best-effort: the read path re-verifies — and
-    // for helpers it is the read path alone that drops a stale index entry
-    // once their verdict stops being verified (search reconciles what it
-    // skips).
-    const reindex =
-      record.role === 'family' ? scheduleFamilySearchReconcile(record.userId) : Effect.void;
+    // Either side's discoverability rides on this verdict, and the index
+    // carries its expiry as the cutoff search filters on, so a decision either
+    // way re-indexes the applicant. Best-effort: the read path re-verifies, so
+    // a missed job only delays the change.
+    const reindex = scheduleSearchReconcileFor(record.role, record.userId);
 
     if (input.decision === 'reject') {
       const rejected = yield* mapRepoError(

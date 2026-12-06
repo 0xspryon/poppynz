@@ -2,6 +2,7 @@ import {
   DBNotFoundError,
   EmptySafetyVerificationRepoTest,
   FamilySearchOutboxRepo,
+  ProviderSearchOutboxRepo,
   makeSafetyVerificationRepoTest,
   makeUserProfileRepoTest,
   makeUserRepoTest,
@@ -10,7 +11,7 @@ import {
   type User
 } from '@repo/db';
 import { makeMailerTest, MailerError, type SafetyVerificationExpiringMail } from '@repo/mail';
-import { FamilySearchQueue } from '@repo/queue';
+import { FamilySearchQueue, ProviderSearchQueue } from '@repo/queue';
 import { Context, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { processSafetyVerificationExpiries } from './safety-verification-expiry-processor';
@@ -67,9 +68,11 @@ const run = (
         return options.failMail ? Effect.fail(new MailerError({ cause: 'boom' })) : Effect.void;
       }
     }),
-    // Nothing lapses in these cases, so the family re-index is never reached.
+    // Nothing lapses in these cases, so the re-index is never reached.
     Layer.succeed(FamilySearchOutboxRepo, {} as Context.Tag.Service<FamilySearchOutboxRepo>),
-    Layer.succeed(FamilySearchQueue, {} as Context.Tag.Service<FamilySearchQueue>)
+    Layer.succeed(FamilySearchQueue, {} as Context.Tag.Service<FamilySearchQueue>),
+    Layer.succeed(ProviderSearchOutboxRepo, {} as Context.Tag.Service<ProviderSearchOutboxRepo>),
+    Layer.succeed(ProviderSearchQueue, {} as Context.Tag.Service<ProviderSearchQueue>)
   );
   return Effect.runPromise(
     processSafetyVerificationExpiries(now, uiOrigin).pipe(Effect.provide(layer))

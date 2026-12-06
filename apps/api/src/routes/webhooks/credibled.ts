@@ -12,6 +12,7 @@ import { Effect, Option, Redacted } from 'effect';
 import { Hono } from 'hono';
 import type { BaseAppEnv, HonoContext } from '@/api/app-env';
 import { expiryFromCompletion, toDateOnly } from '@/api/lib/safety-verification';
+import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
 import { publishNotificationBestEffort } from '@repo/notify';
 
 /**
@@ -181,11 +182,18 @@ export const applyCredibledWebhook = (
       if (!result) {
         return `ignored: ${order.status} -> complete was applied concurrently`;
       }
+      // The verdict this lands on may already be live (an attested check):
+      // its status or dates can change, and the index cuts off on them.
+      yield* scheduleSearchReconcileFor(order.role, order.userId);
       yield* publishNotificationBestEffort(order.userId, {
         type: 'safety_verification.updated',
-        payload: { status: 'review_required' }
+        // An attested verdict a clean result lands on stays verified;
+        // anything else is waiting on an admin.
+        payload: {
+          status: result.verification.status === 'verified' ? 'verified' : 'review_required'
+        }
       });
-      return `applied: ${order.status} -> complete, ${outcome.outcome} (verification ${result.verification.id} awaiting review)`;
+      return `applied: ${order.status} -> complete, ${outcome.outcome} (verification ${result.verification.id} ${result.verification.status})`;
     }
 
     // Guarded like completion is: the rank check ran on the row as read, and

@@ -4,6 +4,7 @@ import {
   dummyBillingCustomer,
   makeCheckOrderRepoTest,
   makeFamilySearchOutboxRepoTest,
+  makeProviderSearchOutboxRepoTest,
   makeInMemoryBillingCustomerRepo,
   makeInMemoryPlatformSettingsRepo,
   makeKycDocumentTypeRepoTest,
@@ -39,7 +40,11 @@ import {
   type ProviderPaymentStatus,
   type StartPaymentInput
 } from '@repo/payments';
-import { makeFamilySearchQueueTest, makeSafetyVerificationQueueTest } from '@repo/queue';
+import {
+  makeFamilySearchQueueTest,
+  makeProviderSearchQueueTest,
+  makeSafetyVerificationQueueTest
+} from '@repo/queue';
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
@@ -512,8 +517,9 @@ const makeLayer = (
         return Effect.succeed({ id: 'job-1', name: 'place-order' });
       }
     }),
-    // A decision on a FAMILY re-indexes them (their discoverability rides on
-    // the verdict); the outbox row comes first, then the job.
+    // A decision re-indexes the applicant on their side of the marketplace
+    // (both sides' discoverability rides on the verdict); the outbox row comes
+    // first, then the job.
     makeFamilySearchOutboxRepoTest({
       createPending: (userId) => Effect.succeed({ id: `outbox-${userId}`, userId } as never),
       listUnresolved: () => Effect.succeed([]),
@@ -526,6 +532,21 @@ const makeLayer = (
       enqueueReconcile: ({ userId }) => {
         recorded.reindexed.push(userId);
         return Effect.succeed({ id: 'job-2', name: 'reconcile-family' });
+      },
+      enqueueReindex: () => Effect.die('not used')
+    }),
+    makeProviderSearchOutboxRepoTest({
+      createPending: (userId) => Effect.succeed({ id: `outbox-${userId}`, userId } as never),
+      listUnresolved: () => Effect.succeed([]),
+      markProcessing: () => Effect.die('not used'),
+      markProcessed: () => Effect.die('not used'),
+      markFailed: () => Effect.die('not used'),
+      markSupersededBefore: () => Effect.succeed(0)
+    }),
+    makeProviderSearchQueueTest({
+      enqueueReconcile: ({ userId }) => {
+        recorded.reindexed.push(userId);
+        return Effect.succeed({ id: 'job-3', name: 'reconcile-provider' });
       },
       enqueueReindex: () => Effect.die('not used')
     }),
@@ -1537,34 +1558,24 @@ describe('admin decisions', () => {
     expect(recorded.notified.map((entry) => entry.input.payload)).toEqual([{ status: 'verified' }]);
   });
 
-  it('re-indexes a family on either decision, and never a helper', async () => {
-    for (const decision of [{ decision: 'approve' }, { decision: 'reject', reason: 'No.' }]) {
-      const recorded = record();
-      await Effect.runPromise(
-        decideSafetyVerificationRouteProgram(contextWithJson(decision), new Headers(), 'sv-1').pipe(
-          Effect.provide(
-            makeLayer({
-              user: admin,
-              byId: verification({ role: 'family', userId: 'family-1' }),
-              recorded
-            })
+  it('re-indexes the applicant on either decision, family or helper', async () => {
+    // A helper's index entry cuts off at their verdict's expiry, and search
+    // filters on that cutoff before it re-verifies anything: a re-verified
+    // helper who wasn't re-indexed would stay hidden.
+    for (const applicant of [
+      { role: 'family', userId: 'family-1' },
+      { role: 'service-provider', userId: 'helper-1' }
+    ] as const) {
+      for (const decision of [{ decision: 'approve' }, { decision: 'reject', reason: 'No.' }]) {
+        const recorded = record();
+        await Effect.runPromise(
+          decideSafetyVerificationRouteProgram(contextWithJson(decision), new Headers(), 'sv-1').pipe(
+            Effect.provide(makeLayer({ user: admin, byId: verification(applicant), recorded }))
           )
-        )
-      );
-      expect(recorded.reindexed).toEqual(['family-1']);
+        );
+        expect(recorded.reindexed).toEqual([applicant.userId]);
+      }
     }
-
-    // A helper's discoverability rides on their approval, which already
-    // requires the verdict — nothing to re-index here.
-    const recorded = record();
-    await Effect.runPromise(
-      decideSafetyVerificationRouteProgram(
-        contextWithJson({ decision: 'approve' }),
-        new Headers(),
-        'sv-1'
-      ).pipe(Effect.provide(makeLayer({ user: admin, byId: verification(), recorded })))
-    );
-    expect(recorded.reindexed).toEqual([]);
   });
 
   it('refuses a rejection with no reason — the applicant sees it', async () => {

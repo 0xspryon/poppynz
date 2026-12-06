@@ -2,11 +2,14 @@ import { CredibledRequestError, makeCredibledTest } from '@repo/credibled';
 import {
   DBNotFoundError,
   makeCheckOrderRepoTest,
+  makeFamilySearchOutboxRepoTest,
+  makeProviderSearchOutboxRepoTest,
   type CheckOrder,
   type CheckOrderCompletionInput,
   type CheckOrderUpdateInput,
   type SafetyVerification
 } from '@repo/db';
+import { makeFamilySearchQueueTest, makeProviderSearchQueueTest } from '@repo/queue';
 import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { reconcileCheckOrderStatuses } from './safety-verification-status-processor';
@@ -40,9 +43,19 @@ type Recorded = {
   updates: Array<CheckOrderUpdateInput>;
   completions: Array<CheckOrderCompletionInput>;
   notified: Array<{ userId: string; input: NotificationInput }>;
+  reindexed: Array<string>;
 };
 
-const record = (): Recorded => ({ updates: [], completions: [], notified: [] });
+const record = (): Recorded => ({ updates: [], completions: [], notified: [], reindexed: [] });
+
+const outbox = {
+  createPending: (userId: string) => Effect.succeed({ id: `outbox-${userId}`, userId } as never),
+  listUnresolved: () => Effect.succeed([]),
+  markProcessing: () => Effect.die('not used'),
+  markProcessed: () => Effect.die('not used'),
+  markFailed: () => Effect.die('not used'),
+  markSupersededBefore: () => Effect.succeed(0)
+};
 
 const makeLayer = (
   options: {
@@ -51,6 +64,7 @@ const makeLayer = (
     vendorStatus?: string | 'unreachable';
     completeLosesRace?: boolean;
     advanceLosesRace?: boolean;
+    verdictStatus?: SafetyVerification['status'];
     recorded?: Recorded;
   } = {}
 ) => {
@@ -79,7 +93,10 @@ const makeLayer = (
         const closed = order({ ...inFlight[0], status: 'complete' } as Partial<CheckOrder>);
         return Effect.succeed({
           order: closed,
-          verification: { id: 'sv-1', status: 'review_required' } as SafetyVerification
+          verification: {
+            id: 'sv-1',
+            status: options.verdictStatus ?? 'review_required'
+          } as SafetyVerification
         });
       },
       listInFlight: () => Effect.succeed(inFlight),
@@ -104,6 +121,24 @@ const makeLayer = (
               applicationStatus: options.vendorStatus ?? 'Complete',
               checkStatuses: []
             })
+    }),
+    // A completion can change a live verdict (an attested check), so the
+    // applicant is re-indexed on their side of the marketplace.
+    makeFamilySearchOutboxRepoTest(outbox),
+    makeProviderSearchOutboxRepoTest(outbox),
+    makeFamilySearchQueueTest({
+      enqueueReconcile: ({ userId }) => {
+        recorded.reindexed.push(`family:${userId}`);
+        return Effect.succeed({ id: 'job-1', name: 'reconcile-family' });
+      },
+      enqueueReindex: () => Effect.die('not used')
+    }),
+    makeProviderSearchQueueTest({
+      enqueueReconcile: ({ userId }) => {
+        recorded.reindexed.push(`provider:${userId}`);
+        return Effect.succeed({ id: 'job-2', name: 'reconcile-provider' });
+      },
+      enqueueReindex: () => Effect.die('not used')
     }),
     makeNotificationHubTest({
       publish: (userId, input) => {
@@ -134,6 +169,14 @@ describe('reconciling in-flight check orders', () => {
     expect(recorded.notified.map((entry) => entry.input.payload)).toEqual([
       { status: 'review_required' }
     ]);
+    expect(recorded.reindexed).toEqual(['provider:provider-1']);
+  });
+
+  it('tells the applicant the status their verdict actually holds', async () => {
+    // An attested verdict a clean result lands on stays verified.
+    const recorded = record();
+    await run(makeLayer({ vendorStatus: 'Complete', recorded, verdictStatus: 'verified' }));
+    expect(recorded.notified.map((entry) => entry.input.payload)).toEqual([{ status: 'verified' }]);
   });
 
   it('completes without dates when a person is needed but nothing is finished', async () => {
@@ -172,9 +215,13 @@ describe('reconciling in-flight check orders', () => {
   });
 
   it('treats a completion the webhook already applied as unchanged', async () => {
-    const summary = await run(makeLayer({ vendorStatus: 'Complete', completeLosesRace: true }));
+    const recorded = record();
+    const summary = await run(
+      makeLayer({ vendorStatus: 'Complete', completeLosesRace: true, recorded })
+    );
 
     expect(summary).toMatchObject({ advanced: 0, failed: 0 });
+    expect(recorded.reindexed).toEqual([]);
   });
 
   it('counts an unreachable vendor without failing the sweep', async () => {

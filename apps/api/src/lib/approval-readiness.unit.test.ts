@@ -3,7 +3,7 @@ import {
   approvalBlockers,
   describeBlocker,
   submissionBlockers,
-  waiveSafetyGateWhenAttesting
+  waiveCoveredSafetyGate
 } from './approval-readiness';
 
 const entry = (
@@ -145,7 +145,7 @@ describe('describeBlocker', () => {
   });
 });
 
-describe('waiveSafetyGateWhenAttesting', () => {
+describe('waiveCoveredSafetyGate', () => {
   const checklist = [
     { documentTypeId: 'gate', isSafetyGate: true },
     { documentTypeId: 'id', isSafetyGate: false }
@@ -157,10 +157,10 @@ describe('waiveSafetyGateWhenAttesting', () => {
   ];
 
   it("drops only the gate's missing entry when the admin is attesting", () => {
-    expect(waiveSafetyGateWhenAttesting(blockers, checklist, true)).toEqual(blockers.slice(1));
+    expect(waiveCoveredSafetyGate(blockers, checklist, true)).toEqual(blockers.slice(1));
   });
 
   it('keeps every blocker when there is nothing to attest', () => {
-    expect(waiveSafetyGateWhenAttesting(blockers, checklist, false)).toEqual(blockers);
+    expect(waiveCoveredSafetyGate(blockers, checklist, false)).toEqual(blockers);
   });
 });

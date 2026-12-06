@@ -114,8 +114,13 @@ export const countingOutcome = (
     );
 };
 
-/** A criminal record check, Canadian or international (by Credibled value). */
-const isCriminalRecordCheckValue = (value: string) => value.includes('criminal_record');
+/** The domestic criminal record check the safety gate rests on (Credibled's
+ * `ca_crim_check` tiers). The international check covers history abroad, not
+ * the record at home, so it never renews the verdict's dates. */
+const domesticCriminalRecordCheckValues: ReadonlySet<string> = new Set([
+  'request_enhanced_criminal_record_check',
+  'request_criminal_record_check'
+]);
 
 /**
  * What a completed order changes on a verdict that already holds the live
@@ -124,10 +129,11 @@ const isCriminalRecordCheckValue = (value: string) => value.includes('criminal_r
  * - Anything short of a clean result on the checks that still count sends it
  *   back to review.
  * - Credibled's consent is recorded where the verdict has none.
- * - A clean criminal record check that still counts is fresher evidence than
- *   the attested upload, so its dates replace the verdict's when they run
- *   later. A clean result on optional checks alone says nothing about the
- *   criminal record, so it leaves the dates alone.
+ * - A clean domestic criminal record check that still counts is fresher
+ *   evidence than the attested upload, so its dates replace the verdict's when
+ *   they run later. A clean result on other checks alone (the international
+ *   one included) says nothing about the domestic record, so it leaves the
+ *   dates alone.
  */
 export const attachToLiveVerdict = (
   live: SafetyVerification,
@@ -136,14 +142,15 @@ export const attachToLiveVerdict = (
   items: ReadonlyArray<Pick<CheckOrderItem, 'credibledCheckTypeValue' | 'notApplicableAt'>>
 ): Partial<SafetyVerificationInsert> => {
   const clean = countingOutcome(input.result, items) === 'cleared';
-  const coversCriminalRecord = items.some(
+  const coversDomesticRecord = items.some(
     (item) =>
-      item.notApplicableAt === null && isCriminalRecordCheckValue(item.credibledCheckTypeValue)
+      item.notApplicableAt === null &&
+      domesticCriminalRecordCheckValues.has(item.credibledCheckTypeValue)
   );
   const { issuedOn, expiresOn } = input.verification;
   const fresher =
     clean &&
-    coversCriminalRecord &&
+    coversDomesticRecord &&
     !!issuedOn &&
     !!expiresOn &&
     (live.expiresOn === null || expiresOn > live.expiresOn);

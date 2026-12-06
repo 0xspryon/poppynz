@@ -16,6 +16,7 @@ import {
   makeUserRepoTest,
   type Approval,
   type ApprovalCreateInput,
+  type ApprovalGrantInput,
   type ApprovalRequest,
   type Session,
   type User
@@ -159,7 +160,25 @@ const makeInMemoryApprovalRequestRepo = (requests: Array<ApprovalRequest>) => ({
   updateGeneralRemarks: () => Effect.die('not used')
 });
 
-const makeInMemoryApprovalRepo = (approvals: Array<Approval>) => ({
+const makeInMemoryApprovalRepo = (
+  approvals: Array<Approval>,
+  requests: Array<ApprovalRequest> = []
+) => ({
+  // The repo's transaction: mark the request approved, then add the approval.
+  grant: ({ approval: input }: ApprovalGrantInput) => {
+    const request = requests.find((request) => request.id === input.approvalRequestId);
+    if (!request) {
+      return Effect.fail(
+        new DBNotFoundError({ entity: 'approvalRequest', value: input.approvalRequestId })
+      );
+    }
+    request.status = 'approved';
+    request.reviewedBy = input.approvedBy;
+    request.reviewedAt = new Date('2026-06-12T00:00:00.000Z');
+    const approval = makeApproval(input, { id: `approval-${approvals.length + 1}` });
+    approvals.push(approval);
+    return Effect.succeed(approval);
+  },
   create: (input: ApprovalCreateInput) => {
     const approval = makeApproval(input, { id: `approval-${approvals.length + 1}` });
     approvals.push(approval);
@@ -308,7 +327,7 @@ const makeApp = (
         createPresignedGetUrl: () =>
           Effect.succeed({ url: 'https://example.com', expiresAt: new Date() })
       }),
-      makeApprovalRepoTest(makeInMemoryApprovalRepo(approvals)),
+      makeApprovalRepoTest(makeInMemoryApprovalRepo(approvals, requests)),
       makeApprovalRequestRepoTest(makeInMemoryApprovalRequestRepo(requests)),
       makeAuthServiceTest({
         getSession: () => Effect.succeed(authSession),

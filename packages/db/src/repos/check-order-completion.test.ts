@@ -7,6 +7,7 @@ import type { SafetyVerification } from './safety-verification-repo';
 
 const criminal = 'request_enhanced_criminal_record_check';
 const firstAid = 'request_credential_verification';
+const international = 'request_international_criminal_record_check';
 const waivedAt = new Date('2026-12-01T00:00:00.000Z');
 
 const item = (value: string, notApplicableAt: Date | null = null) => ({
@@ -136,6 +137,17 @@ describe('attachToLiveVerdict', () => {
       completion('cleared', [check(firstAid, 'cleared')]),
       [item(firstAid)]
     );
+    expect(update.expiresOn).toBeUndefined();
+  });
+
+  it('keeps the dates when only the international check came back clean', () => {
+    const update = attachToLiveVerdict(
+      attested(),
+      'order-1',
+      completion('cleared', [check(international, 'cleared')]),
+      [item(international)]
+    );
+    expect(update.issuedOn).toBeUndefined();
     expect(update.expiresOn).toBeUndefined();
   });
 

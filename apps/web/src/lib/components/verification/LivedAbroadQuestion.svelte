@@ -29,8 +29,15 @@
 	});
 
 	const regionNames = new Intl.DisplayNames([getLocale()], { type: 'region' });
+	// The residence country comes from a free-text profile field, so it may
+	// not be a region code (`of` throws a RangeError on e.g. "FRANCE"): show
+	// anything that isn't one as written.
 	const label = (code: string) =>
-		code === 'OTHER' ? m.verify_abroad_other() : (regionNames.of(code) ?? code);
+		code === 'OTHER'
+			? m.verify_abroad_other()
+			: /^[A-Z]{2}$/.test(code)
+				? (regionNames.of(code) ?? code)
+				: code;
 
 	async function save(countries: Array<string>) {
 		if (saving) return;

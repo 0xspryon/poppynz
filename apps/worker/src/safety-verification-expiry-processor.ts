@@ -2,7 +2,7 @@ import { SafetyVerificationRepo, UserRepo, type SafetyVerification } from '@repo
 import { safetyVerificationConfig } from '@repo/env';
 import { Mailer } from '@repo/mail';
 import { Effect } from 'effect';
-import { scheduleFamilySearchReconcile } from './family-search-jobs';
+import { scheduleSearchReconcileFor } from './search-jobs';
 import { userMailLocale } from './mail-locale';
 
 /**
@@ -54,11 +54,9 @@ export const processSafetyVerificationExpiries = (now: Date, uiOrigin: string) =
       (record) =>
         repo.update(record.id, { status: 'expired' }).pipe(
           Effect.option,
-          // A family's discoverability rides on this verdict; the index
+          // Either side's discoverability rides on this verdict; the index
           // already hides them at read time, this just tidies the document.
-          Effect.tap(() =>
-            record.role === 'family' ? scheduleFamilySearchReconcile(record.userId) : Effect.void
-          )
+          Effect.tap(() => scheduleSearchReconcileFor(record.role, record.userId))
         ),
       { concurrency: 5 }
     );

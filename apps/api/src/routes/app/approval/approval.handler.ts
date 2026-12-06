@@ -35,15 +35,14 @@ import {
 import type { SqlError } from '@effect/sql/SqlError';
 import { Mailer, sendMailBestEffort, toMailLocale } from '@/api/lib/mailer';
 import { userMailLocale } from '@/api/lib/mail-locale';
-import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
-import { scheduleFamilySearchReconcile } from '@/api/lib/family-search-jobs';
-import { applicantRoleOf, type ApplicantRole } from '@/api/lib/approval-gate';
+import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
+import { applicantRoleOf } from '@/api/lib/approval-gate';
 import {
   type ApprovalBlocker,
   approvalBlockers,
   attestableCriminalCheck,
   describeBlocker,
-  waiveSafetyGateWhenAttesting
+  waiveCoveredSafetyGate
 } from '@/api/lib/approval-readiness';
 import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
 import { loadChecklist } from '@/api/lib/onboarding-checklist';
@@ -65,10 +64,10 @@ export class ApprovalEligibilityError extends Data.TaggedError('ApprovalEligibil
 export class ApprovalIncompleteError extends Data.TaggedError('ApprovalIncompleteError')<{
   blockers: Array<ApprovalBlocker>;
 }> {}
+/** Another verdict or approval for the same applicant landed first. */
+export class ApprovalConflictError extends Data.TaggedError('ApprovalConflictError')<{}> {}
 /** Approving past an open Credibled order, or on an attested criminal record
  * check, needs the admin's reason for the audit log. */
-/** Another approval of the same applicant landed first. */
-export class ApprovalConflictError extends Data.TaggedError('ApprovalConflictError')<{}> {}
 export class ApprovalReasonRequiredError extends Data.TaggedError(
   'ApprovalReasonRequiredError'
 )<{}> {}
@@ -77,11 +76,6 @@ export class ApprovalReasonRequiredError extends Data.TaggedError(
  * Checked before the database, whose uuid cast would otherwise 500. */
 const isUuid = Schema.is(Schema.UUID);
 
-/** Re-indexes the side of the marketplace the applicant is listed on. */
-const scheduleSearchReconcile = (role: ApplicantRole, userId: string) =>
-  role === 'family'
-    ? scheduleFamilySearchReconcile(userId)
-    : scheduleProviderSearchReconcile(userId);
 
 export const createApprovalProgram = (userAndSession: UserAndSession, input: ApprovalInput) =>
   Effect.gen(function* () {
@@ -177,15 +171,16 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     ]).pipe(Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause }))));
     const now = new Date();
     const attested = verification === null ? attestableCriminalCheck(checklist) : null;
-    const blockers = waiveSafetyGateWhenAttesting(
+    const verified = isVerified(verification, toDateOnly(now));
+    const blockers = waiveCoveredSafetyGate(
       approvalBlockers({ role, profile, checklist, vetting }),
       checklist,
-      attested !== null
+      verified || attested !== null
     );
     if (blockers.length > 0) {
       return yield* Effect.fail(new ApprovalIncompleteError({ blockers }));
     }
-    if (!isVerified(verification, toDateOnly(now)) && attested === null) {
+    if (!verified && attested === null) {
       return yield* Effect.fail(
         new ApprovalEligibilityError({
           message: 'Applicant must complete Poppynz safety verification before approval.'
@@ -269,7 +264,7 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     // Indexing on grant is still required; expiry needs no delayed job — the
     // search read path filters on the approval's expiry and re-verifies in
     // the DB, on both sides of the marketplace.
-    yield* scheduleSearchReconcile(role, response.userId);
+    yield* scheduleSearchReconcileFor(role, response.userId);
 
     const mailer = yield* Mailer;
     yield* sendMailBestEffort(
@@ -395,7 +390,7 @@ const approvalErrorToResponse = (c: HonoContext<HonoEnv>, error: ApprovalError) 
         {
           error: {
             code: 'APPROVAL_CONFLICT' as const,
-            message: 'This applicant was approved a moment ago. Reload to see the latest state.'
+            message: 'This applicant changed a moment ago (approved, or their check came back). Reload to see the latest state.'
           }
         },
         409

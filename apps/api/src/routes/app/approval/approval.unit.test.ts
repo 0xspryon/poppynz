@@ -172,6 +172,9 @@ const makeLayer = (
     interviewed?: boolean;
     /** The live safety verdict; verified unless a test says otherwise. */
     verification?: { status: string; expiresOn: string | null } | null;
+    /** The verdict the checklist read before a concurrent approval attested
+     * one; later reads see `verification`. */
+    verificationBeforeRace?: null;
     /** A Credibled order still open for the applicant. */
     openOrder?: Partial<CheckOrder> | null;
     createdVerifications?: Array<SafetyVerificationCreateInput>;
@@ -225,14 +228,16 @@ const makeLayer = (
     // Safety verification now gates the bookable actions; these suites assert
     // other behaviour, so the applicant is verified unless a test says so.
     makeSafetyVerificationRepoTest({
-      findLive: () =>
+      findLive: ((reads = { count: 0 }) => () =>
         Effect.succeed(
-          (options.verification === undefined
-            ? { id: 'sv-1', status: 'verified', expiresOn: '2099-01-01' }
-            : options.verification === null
-              ? null
-              : { id: 'sv-1', ...options.verification }) as never
-        ),
+          (options.verificationBeforeRace === null && reads.count++ === 0
+            ? null
+            : options.verification === undefined
+              ? { id: 'sv-1', status: 'verified', expiresOn: '2099-01-01' }
+              : options.verification === null
+                ? null
+                : { id: 'sv-1', ...options.verification }) as never
+        ))(),
       findById: () => Effect.fail(new DBNotFoundError({ entity: 'safetyVerification', value: '' })),
       listByUser: () => Effect.succeed([]),
       listForReview: () => Effect.succeed([]),
@@ -923,6 +928,25 @@ describe('createApprovalProgram: safety gate follows Poppynz requirements, not t
       )
     );
     expect(getFailure(exit)).toMatchObject({ _tag: 'ApprovalIncompleteError' });
+  });
+
+  it('lets a verified verdict cover a required gate entry that still reads missing', async () => {
+    // A concurrent approval can attest the verdict between this request's
+    // checklist read and its verdict read: the gate mirror is stale, the
+    // verdict is not. It must not turn into "incomplete".
+    const gate = { ...type('gate-type', 'Vulnerable Sector Check', null), isSafetyGate: true };
+    const result = await Effect.runPromise(
+      createApprovalProgram(userAndSession, input).pipe(
+        Effect.provide(
+          makeLayer({
+            documentTypes: [type('id-type', 'Government ID', null), gate],
+            documents: [approved('id-type')],
+            verificationBeforeRace: null
+          })
+        )
+      )
+    );
+    expect(result.id).toBe(APPROVAL_ID);
   });
 
   it('reports a conflict, and writes nothing, when another approval attested first', async () => {

@@ -2099,7 +2099,7 @@
                           "value": {
                             "content": {
                               "$$type": "string",
-                              "value": "Sign up as a family with a magic link and tell us about your household and care needs. A quick safety check lets helpers know you’re verified too."
+                              "value": "Sign up as a family with a code sent to your email and tell us about your household and care needs. A quick safety check lets helpers know you’re verified too."
                             },
                             "children": []
                           }
@@ -8069,7 +8069,7 @@
                   "value": {
                     "content": {
                       "$$type": "string",
-                      "value": "Join Poppynz today and connect with certified Mom Helpers in your area. Sign in with a magic link, no password needed."
+                      "value": "Join Poppynz today and connect with certified Mom Helpers in your area. Sign in with a code sent to your email, no password needed."
                     },
                     "children": []
                   }

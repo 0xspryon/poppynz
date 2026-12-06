@@ -38,7 +38,7 @@ const en: HomeContent = {
   },
   how: { eyebrow: "How It Works", title: "Getting Started Is Simple", lead: "Here’s how you can find the perfect Mom Helper for your family, no bidding, no surge pricing, just a clear hourly rate agreed in writing." },
   steps: [
-    { n: "01", icon: "clipboard-list", title: "Create Your Account", text: "Sign up as a family with a magic link and tell us about your household and care needs. A quick safety check lets helpers know you’re verified too." },
+    { n: "01", icon: "clipboard-list", title: "Create Your Account", text: "Sign up as a family with a code sent to your email and tell us about your household and care needs. A quick safety check lets helpers know you’re verified too." },
     { n: "02", icon: "map-marked-alt", title: "Find Your Perfect Helper", text: "Browse profiles of verified Mom Helpers in your area, photo, bio, services with hourly rates, distance, and the Vetted badge." },
     { n: "03", icon: "file-signature", title: "Schedule Your Service", text: "Connect with your helper, book on-demand or regular help, and put the details into a simple written agreement." },
     { n: "04", icon: "stopwatch", title: "Simple Payment", text: "Enjoy secure, automated payments after each session based on the helper’s rate, plus a 5% service fee. That’s it!" },
@@ -74,7 +74,7 @@ const en: HomeContent = {
   neighbourhood: { eyebrow: "Poppynz in Your Neighbourhood", title: "Trusted Help, Right Around the Corner", lead: "We match you with Mom Helpers by distance, so the person watering your plants or walking your dog is usually just a few blocks away, a trusted neighbour, ready when you need them.", next: "Your city next?", note: "All prices in CAD. Data handled under PIPEDA.", alt: "Front porch, residential Canadian street", credit: "Photo by Centre for Ageing Better on Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "For helpers", title: "Earn Flexibly.", titleAccent: "Support", titleTail: "Your Community.", lead: "Become a Mom Helper and earn income on your own schedule. Set your services and hourly rate in CAD, work when and where you choose, and keep 85% of what you earn. Experienced helpers can grow into Major-domo status.", ctaPrimary: "Become a helper", ctaSecondary: "See what’s required", alt: "Tutor and student at a kitchen table", credit: "Photo by Adam Winger on Unsplash" },
-  cta: { title: "Ready to Find Your Perfect Helper?", text: "Join Poppynz today and connect with certified Mom Helpers in your area. Sign in with a magic link, no password needed.", find: "Find a helper", become: "Become a helper" },
+  cta: { title: "Ready to Find Your Perfect Helper?", text: "Join Poppynz today and connect with certified Mom Helpers in your area. Sign in with a code sent to your email, no password needed.", find: "Find a helper", become: "Become a helper" },
 };
 
 const fr: HomeContent = {
@@ -90,7 +90,7 @@ const fr: HomeContent = {
   },
   how: { eyebrow: "Comment ça marche", title: "Commencer, c’est simple", lead: "Voici comment trouver l’aide familiale idéale pour votre famille : pas d’enchères, pas de tarification dynamique, juste un tarif horaire clair convenu par écrit." },
   steps: [
-    { n: "01", icon: "clipboard-list", title: "Créez votre compte", text: "Inscrivez-vous comme famille avec un lien magique et parlez-nous de votre foyer et de vos besoins. Une courte vérification de sécurité indique aux aides que vous êtes vérifiés aussi." },
+    { n: "01", icon: "clipboard-list", title: "Créez votre compte", text: "Inscrivez-vous comme famille avec un code reçu par courriel et parlez-nous de votre foyer et de vos besoins. Une courte vérification de sécurité indique aux aides que vous êtes vérifiés aussi." },
     { n: "02", icon: "map-marked-alt", title: "Trouvez l’aide idéale", text: "Parcourez les profils d’aides familiales vérifiées près de chez vous : photo, bio, services et tarifs horaires, distance et badge Vérifiée." },
     { n: "03", icon: "file-signature", title: "Planifiez le service", text: "Entrez en contact avec votre aide, réservez une aide ponctuelle ou régulière, et consignez les détails dans une entente écrite simple." },
     { n: "04", icon: "stopwatch", title: "Paiement simple", text: "Profitez de paiements sécurisés et automatisés après chaque séance, selon le tarif de l’aide, plus des frais de service de 5 %. C’est tout!" },
@@ -126,7 +126,7 @@ const fr: HomeContent = {
   neighbourhood: { eyebrow: "Poppynz dans votre quartier", title: "Une aide de confiance, tout près de chez vous", lead: "Nous vous jumelons avec des aides familiales selon la distance : la personne qui arrose vos plantes ou promène votre chien habite souvent à quelques rues, une voisine de confiance, prête quand vous en avez besoin.", next: "Votre ville ensuite?", note: "Tous les prix en CAD. Données traitées selon la LPRPDE.", alt: "Perron d’une rue résidentielle canadienne", credit: "Photo de Centre for Ageing Better sur Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "Pour les aides", title: "Gagnez avec souplesse.", titleAccent: "Soutenez", titleTail: "votre communauté.", lead: "Devenez aide familiale et gagnez un revenu selon votre horaire. Définissez vos services et votre tarif horaire en CAD, travaillez quand et où vous le voulez, et conservez 85 % de vos gains. Les aides expérimentées peuvent accéder au statut de Major-domo.", ctaPrimary: "Devenir aide familiale", ctaSecondary: "Voir les conditions", alt: "Tutrice et élève à une table de cuisine", credit: "Photo de Adam Winger sur Unsplash" },
-  cta: { title: "Prêt à trouver l’aide idéale?", text: "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales certifiées près de chez vous. Connexion par lien magique, sans mot de passe.", find: "Trouver une aide", become: "Devenir aide familiale" },
+  cta: { title: "Prêt à trouver l’aide idéale?", text: "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales certifiées près de chez vous. Connexion par code reçu par courriel, sans mot de passe.", find: "Trouver une aide", become: "Devenir aide familiale" },
 };
 
 export const HOME: Localized<HomeContent> = { en, fr };

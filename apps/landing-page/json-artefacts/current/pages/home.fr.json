@@ -2099,7 +2099,7 @@
                           "value": {
                             "content": {
                               "$$type": "string",
-                              "value": "Inscrivez-vous comme famille avec un lien magique et parlez-nous de votre foyer et de vos besoins. Une courte vérification de sécurité indique aux aides que vous êtes vérifiés aussi."
+                              "value": "Inscrivez-vous comme famille avec un code reçu par courriel et parlez-nous de votre foyer et de vos besoins. Une courte vérification de sécurité indique aux aides que vous êtes vérifiés aussi."
                             },
                             "children": []
                           }
@@ -8069,7 +8069,7 @@
                   "value": {
                     "content": {
                       "$$type": "string",
-                      "value": "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales certifiées près de chez vous. Connexion par lien magique, sans mot de passe."
+                      "value": "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales certifiées près de chez vous. Connexion par code reçu par courriel, sans mot de passe."
                     },
                     "children": []
                   }

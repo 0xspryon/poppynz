@@ -7781,7 +7781,7 @@
                           "value": {
                             "content": {
                               "$$type": "string",
-                              "value": "Un lien magique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier."
+                              "value": "Un code à usage unique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier."
                             },
                             "children": []
                           }

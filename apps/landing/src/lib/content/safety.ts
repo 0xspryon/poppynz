@@ -120,7 +120,7 @@ const en: SafetyContent = {
     title: "Your Information Is Safe With Us",
     cards: [
       { icon: "lock", title: "End-to-end encrypted messaging", text: "Conversations between families and helpers are encrypted in transit and at rest." },
-      { icon: "envelope-open-text", title: "Passwordless sign-in", text: "A magic link by email. No password to reuse, leak or forget." },
+      { icon: "envelope-open-text", title: "Passwordless sign-in", text: "A one-time code by email. No password to reuse, leak or forget." },
       { icon: "eye-slash", title: "Check results stay private", text: "Background-check documents are visible to admins only. Families see the Vetted badge and credential tags, never the files." },
     ],
   },
@@ -146,7 +146,7 @@ const en: SafetyContent = {
 
 // French copy follows the terminology already established in content/home.ts and content/footer.ts:
 // "aide familiale", badge "Vérifiée", "vérification du secteur vulnérable", "entente écrite",
-// "séance", "LPRPDE", "ÉPE" / "PSSP", "lien magique". No-break spaces (U+00A0) sit before the
+// "séance", "LPRPDE", "ÉPE" / "PSSP", "code à usage unique". No-break spaces (U+00A0) sit before the
 // colons, semicolons and question marks that French typography spaces out, and inside the
 // guillemets — the headless render is how a missing one shows up (see poppynz.md § French copy).
 const fr: SafetyContent = {
@@ -245,7 +245,7 @@ const fr: SafetyContent = {
     title: "Vos renseignements sont en sécurité avec nous",
     cards: [
       { icon: "lock", title: "Messagerie chiffrée de bout en bout", text: "Les conversations entre les familles et les aides sont chiffrées en transit et au repos." },
-      { icon: "envelope-open-text", title: "Connexion sans mot de passe", text: "Un lien magique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier." },
+      { icon: "envelope-open-text", title: "Connexion sans mot de passe", text: "Un code à usage unique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier." },
       { icon: "eye-slash", title: "Les résultats restent privés", text: "Les documents de vérification ne sont visibles que par les admins. Les familles voient le badge Vérifiée et les étiquettes de qualification, jamais les fichiers." },
     ],
   },

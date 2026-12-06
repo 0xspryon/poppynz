@@ -7781,7 +7781,7 @@
                           "value": {
                             "content": {
                               "$$type": "string",
-                              "value": "A magic link by email. No password to reuse, leak or forget."
+                              "value": "A one-time code by email. No password to reuse, leak or forget."
                             },
                             "children": []
                           }

@@ -301,42 +301,80 @@ export const providerWelcomeMail = (mail: {
 
 // --- sign-in -----------------------------------------------------------------
 
-const magicLinkCopy: Record<
+const signInCodeCopy: Record<
   MailLocale,
-  { subject: string; useButton: string; useLink: string; button: string; ignore: string }
+  {
+    subject: string;
+    intro: string;
+    button: string;
+    orLink: string;
+    expiry: (minutes: number) => string;
+    ignore: string;
+  }
 > = {
   en: {
-    subject: 'Your Poppynz sign-in link',
-    useButton: 'Use the button below to sign in to Poppynz. This link can only be used once.',
-    useLink: 'Use the link below to sign in to Poppynz. This link can only be used once.',
+    subject: 'Your Poppynz sign-in code',
+    intro: 'Enter this code on the Poppynz page that asked for it:',
     button: 'Sign in to Poppynz',
+    orLink: 'Or open this link and confirm:',
+    expiry: (minutes) =>
+      `The code expires in ${minutes} minutes and can only be used once. Requesting a new code cancels this one.`,
     ignore: "If you didn't request this email, you can safely ignore it."
   },
   fr: {
-    subject: 'Votre lien de connexion Poppynz',
-    useButton:
-      'Utilisez le bouton ci-dessous pour vous connecter à Poppynz. Ce lien ne peut être utilisé qu’une seule fois.',
-    useLink:
-      'Utilisez le lien ci-dessous pour vous connecter à Poppynz. Ce lien ne peut être utilisé qu’une seule fois.',
+    subject: 'Votre code de connexion Poppynz',
+    intro: 'Saisissez ce code sur la page Poppynz qui vous l’a demandé :',
     button: 'Se connecter à Poppynz',
+    orLink: 'Ou ouvrez ce lien et confirmez :',
+    expiry: (minutes) =>
+      `Le code expire dans ${minutes} minutes et ne peut être utilisé qu’une seule fois. Demander un nouveau code annule celui-ci.`,
     ignore: 'Si vous n’avez pas demandé ce courriel, vous pouvez simplement l’ignorer.'
   }
 };
 
-export const magicLinkMail = (mail: { link: string; locale?: MailLocale }): MailContent => {
+/** The code, large and spaced so it reads (and copies) as one unit. */
+const codeBlock = (code: string) =>
+  `<p style="margin:16px 0 24px;font-size:32px;font-weight:700;letter-spacing:8px;font-family:Menlo,Consolas,monospace;">${escapeHtml(code)}</p>`;
+
+/**
+ * The sign-in (and sign-up) mail. The code is the credential; the button
+ * opens the code page with it filled in, where the person still has to
+ * confirm. Opening the link alone — as mail scanners do — uses nothing up.
+ */
+export const signInCodeMail = (mail: {
+  code: string;
+  link: string;
+  expiresInMinutes: number;
+  locale?: MailLocale;
+}): MailContent => {
   const locale = mail.locale ?? defaultMailLocale;
-  const copy = magicLinkCopy[locale];
+  const copy = signInCodeCopy[locale];
   const greeting = greetings[locale](null);
   return {
     subject: copy.subject,
     html: layout(
-      paragraph(greeting) +
-        paragraph(copy.useButton) +
+      paragraph(escapeHtml(greeting)) +
+        paragraph(escapeHtml(copy.intro)) +
+        codeBlock(mail.code) +
         button(mail.link, copy.button) +
-        paragraph(copy.ignore),
+        paragraph(escapeHtml(copy.expiry(mail.expiresInMinutes))) +
+        paragraph(escapeHtml(copy.ignore)),
       locale
     ),
-    text: [greeting, '', copy.useLink, '', mail.link, '', copy.ignore].join('\n')
+    text: [
+      greeting,
+      '',
+      copy.intro,
+      '',
+      mail.code,
+      '',
+      copy.orLink,
+      mail.link,
+      '',
+      copy.expiry(mail.expiresInMinutes),
+      '',
+      copy.ignore
+    ].join('\n')
   };
 };
 

@@ -4,7 +4,9 @@ export const validKycDocumentStatuses = ['submitted', 'approved', 'rejected'] as
 export const validLanguages = ['en', 'fr'] as const;
 /** Paraglide's locale cookie, written by the web app's EN/FR toggle. */
 export const LOCALE_COOKIE_NAME = 'PARAGLIDE_LOCALE';
-export const signupIntentTtlMs = 5 * 60 * 1000;
+/** Outlives the 15-minute sign-in code, so a new account entered late still
+ * gets its role and profile. */
+export const signupIntentTtlMs = 30 * 60 * 1000;
 export const referralInviteTtlMs = 14 * 24 * 60 * 60 * 1000;
 
 /** Vouches a helper applicant is encouraged (not required) to collect. */

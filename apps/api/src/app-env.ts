@@ -55,6 +55,7 @@ import type { FamilySearchIndex, ProviderSearchIndex } from '@repo/typesense';
 import type { ManagedRuntime } from 'effect';
 import type { SigninService } from './routes/app/auth/signin/signin.handler';
 import type { SignupService } from './routes/app/auth/signup/signup.handler';
+import type { VerifyCodeService } from './routes/app/auth/verify-code/verify-code.handler';
 import type { AuthService } from './lib/effect-auth';
 import type { Mailer } from './lib/mailer';
 import type { Env, Handler } from 'hono';
@@ -63,6 +64,7 @@ export type AppServices =
   | SignupIntentRepo
   | SigninService
   | SignupService
+  | VerifyCodeService
   | UserProfileRepo
   | UserRepo
   | SessionRepo

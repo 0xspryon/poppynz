@@ -110,9 +110,11 @@ describe('makeMailer (resend mode)', () => {
     );
 
     const exit = await Effect.runPromiseExit(
-      resendMailer().sendMagicLink({
+      resendMailer().sendSignInCode({
         email: 'user@example.com',
-        link: 'https://app.poppynz.com/magic'
+        code: '123456',
+        link: 'https://app.poppynz.com/auth/check-email#code=123456',
+        expiresInMinutes: 15
       })
     );
 
@@ -282,21 +284,23 @@ describe('makeMailer (ENVIRONMENT gating)', () => {
     expect(String(logSpy.mock.calls[0]![0])).toContain('[mail] to helper@poppynz.com');
   });
 
-  it('dev keeps the historical magic-link log line even with a key set', async () => {
+  it('dev logs the sign-in code even with a key set', async () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ id: 'mail-1' }), { status: 200 }));
 
     await Effect.runPromise(
-      gatedMailer('dev').sendMagicLink({
+      gatedMailer('dev').sendSignInCode({
         email: 'kay@poppynz.com',
-        link: 'https://localhost:5173/magic'
+        code: '123456',
+        link: 'https://localhost:5173/auth/check-email#code=123456',
+        expiresInMinutes: 15
       })
     );
 
     expect(logSpy).toHaveBeenCalledWith(
-      'Magic link for kay@poppynz.com: https://localhost:5173/magic'
+      'Sign-in code for kay@poppynz.com: 123456 (https://localhost:5173/auth/check-email#code=123456)'
     );
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
@@ -321,17 +325,22 @@ describe('makeMailer (ENVIRONMENT gating)', () => {
 });
 
 describe('makeMailer (log mode, no RESEND_API_KEY)', () => {
-  it('logs the magic link in the historical format instead of sending', async () => {
+  it('logs the sign-in code instead of sending', async () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
     await Effect.runPromise(
-      logMailer().sendMagicLink({ email: 'user@example.com', link: 'https://localhost:5173/magic' })
+      logMailer().sendSignInCode({
+        email: 'user@example.com',
+        code: '123456',
+        link: 'https://localhost:5173/auth/check-email#code=123456',
+        expiresInMinutes: 15
+      })
     );
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(logSpy).toHaveBeenCalledWith(
-      'Magic link for user@example.com: https://localhost:5173/magic'
+      'Sign-in code for user@example.com: 123456 (https://localhost:5173/auth/check-email#code=123456)'
     );
   });
 

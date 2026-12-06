@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import type { HonoEnv } from '../../../../app-env';
-import { latestDevMagicLinkHandler } from './dev-inbox.handler';
-import { isDevInboxEnabled } from '../../../../lib/dev-magic-links';
+import { latestDevSignInCodeHandler } from './dev-inbox.handler';
+import { isDevInboxEnabled } from '../../../../lib/dev-sign-in-codes';
 
-export const devInboxRoute = new Hono<HonoEnv>().get('/dev/magic-link', (c) =>
-  latestDevMagicLinkHandler(c)
+export const devInboxRoute = new Hono<HonoEnv>().get('/dev/sign-in-code', (c) =>
+  latestDevSignInCodeHandler(c)
 );
 
 /**

@@ -47,7 +47,7 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
 
 const makeLayer = (options: {
   findByEmail: Parameters<typeof makeUserRepoTest>[0]['findByEmail'];
-  sendSigninLink: (input: {
+  sendSigninCode: (input: {
     email: string;
     headers: Headers;
   }) => Effect.Effect<void, SigninAuthError>;
@@ -57,7 +57,7 @@ const makeLayer = (options: {
       findById: (id: string) => Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: options.findByEmail
     }),
-    makeSigninServiceTest({ sendSigninLink: options.sendSigninLink })
+    makeSigninServiceTest({ sendSigninCode: options.sendSigninCode })
   );
 
 describe('requestSigninProgram', () => {
@@ -74,35 +74,35 @@ describe('requestSigninProgram', () => {
     expect(isSigninInput({})).toBe(false);
   });
 
-  it('sends a signin link for an existing user', async () => {
+  it('sends a sign-in code for an existing user', async () => {
     const headers = new Headers({ 'x-test-header': 'test-value' });
-    const sendSigninLink = vi.fn((_: { email: string; headers: Headers }) => Effect.void);
+    const sendSigninCode = vi.fn((_: { email: string; headers: Headers }) => Effect.void);
 
     const result = await Effect.runPromise(
       requestSigninProgram(decodeSigninInput({ email: 'User@Example.com' }), headers).pipe(
         Effect.provide(
           makeLayer({
             findByEmail: () => Effect.succeed(makeUser()),
-            sendSigninLink
+            sendSigninCode
           })
         )
       )
     );
 
     expect(result).toEqual({ ok: true });
-    expect(sendSigninLink).toHaveBeenCalledWith({ email: 'user@example.com', headers });
+    expect(sendSigninCode).toHaveBeenCalledWith({ email: 'user@example.com', headers });
   });
 
-  it('does not send a signin link when the user does not exist', async () => {
-    const sentLinks: Array<unknown> = [];
+  it('does not send a sign-in code when the user does not exist', async () => {
+    const sentCodes: Array<unknown> = [];
     const exit = await Effect.runPromise(
       requestSigninProgram({ email: 'missing@example.com' }, new Headers()).pipe(
         Effect.provide(
           makeLayer({
             findByEmail: () =>
               Effect.fail(new DBNotFoundError({ entity: 'user', value: 'missing@example.com' })),
-            sendSigninLink: (input) => {
-              sentLinks.push(input);
+            sendSigninCode: (input) => {
+              sentCodes.push(input);
               return Effect.void;
             }
           })
@@ -112,19 +112,19 @@ describe('requestSigninProgram', () => {
     );
 
     expect(getFailure(exit)).toBeInstanceOf(SigninUserNotFoundError);
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
   it('maps user lookup failures', async () => {
     const sqlError = new SqlError({ message: 'db down' });
-    const sentLinks: Array<unknown> = [];
+    const sentCodes: Array<unknown> = [];
     const exit = await Effect.runPromise(
       requestSigninProgram({ email: 'user@example.com' }, new Headers()).pipe(
         Effect.provide(
           makeLayer({
             findByEmail: () => Effect.fail(sqlError),
-            sendSigninLink: (input) => {
-              sentLinks.push(input);
+            sendSigninCode: (input) => {
+              sentCodes.push(input);
               return Effect.void;
             }
           })
@@ -137,17 +137,17 @@ describe('requestSigninProgram', () => {
 
     expect(failure).toBeInstanceOf(SigninUserLookupError);
     expect(failure.cause).toBe(sqlError);
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
-  it('maps magic-link failures', async () => {
+  it('maps code-sending failures', async () => {
     const authError = new SigninAuthError({ cause: new Error('auth down') });
     const exit = await Effect.runPromise(
       requestSigninProgram({ email: 'user@example.com' }, new Headers()).pipe(
         Effect.provide(
           makeLayer({
             findByEmail: () => Effect.succeed(makeUser()),
-            sendSigninLink: () => Effect.fail(authError)
+            sendSigninCode: () => Effect.fail(authError)
           })
         ),
         Effect.exit

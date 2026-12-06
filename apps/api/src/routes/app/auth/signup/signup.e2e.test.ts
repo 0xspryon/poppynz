@@ -30,7 +30,7 @@ import { makeSignupServiceTest, SignupAuthError, type SignupRole } from './signu
 
 const makeApp = (options: {
   create: Parameters<typeof makeSignupIntentRepoTest>[0]['create'];
-  sendSignupLink: (input: {
+  sendSignupCode: (input: {
     email: string;
     role: SignupRole;
     headers: Headers;
@@ -53,7 +53,7 @@ const makeApp = (options: {
           )
       }),
       EmptySigninServiceTest,
-      makeSignupServiceTest({ sendSignupLink: options.sendSignupLink }),
+      makeSignupServiceTest({ sendSignupCode: options.sendSignupCode }),
       makeGooglePlacesTest({
         lookupPlaceById: () => Effect.die('not used'),
         autocompletePlaces: () => Effect.succeed([])
@@ -219,7 +219,7 @@ describe('POST /auth/sign-up', () => {
         createdLanguages.push(input.language);
         return Effect.succeed(makeSignupIntent(input));
       },
-      sendSignupLink: () => Effect.void
+      sendSignupCode: () => Effect.void
     });
 
     const res = await app.request('/api/v1/auth/sign-up', {
@@ -236,7 +236,7 @@ describe('POST /auth/sign-up', () => {
   it('returns a safe invalid input response', async () => {
     const app = makeApp({
       create: (input) => Effect.succeed(makeSignupIntent(input)),
-      sendSignupLink: () => Effect.void
+      sendSignupCode: () => Effect.void
     });
 
     const res = await app.request('/api/v1/auth/sign-up', {
@@ -260,7 +260,7 @@ describe('POST /auth/sign-up', () => {
   it('returns a safe signup intent failure response', async () => {
     const app = makeApp({
       create: () => Effect.fail(new SqlError({ message: 'db down' })),
-      sendSignupLink: () => Effect.void
+      sendSignupCode: () => Effect.void
     });
 
     const res = await app.request('/api/v1/auth/sign-up', {
@@ -278,10 +278,10 @@ describe('POST /auth/sign-up', () => {
     });
   });
 
-  it('returns a safe magic-link failure response', async () => {
+  it('returns a safe code-sending failure response', async () => {
     const app = makeApp({
       create: (input) => Effect.succeed(makeSignupIntent(input)),
-      sendSignupLink: () => Effect.fail(new SignupAuthError({ cause: new Error('auth down') }))
+      sendSignupCode: () => Effect.fail(new SignupAuthError({ cause: new Error('auth down') }))
     });
 
     const res = await app.request('/api/v1/auth/sign-up', {
@@ -293,23 +293,23 @@ describe('POST /auth/sign-up', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({
       error: {
-        code: 'SIGNUP_LINK_FAILED',
-        message: 'Unable to send signup link.'
+        code: 'SIGNUP_CODE_FAILED',
+        message: 'Unable to send signup code.'
       }
     });
   });
 
   it('returns conflict and does not create a signup intent for an existing user', async () => {
     const createdIntents: Array<unknown> = [];
-    const sentLinks: Array<unknown> = [];
+    const sentCodes: Array<unknown> = [];
     const app = makeApp({
       existingUser: makeUser(),
       create: (input) => {
         createdIntents.push(input);
         return Effect.succeed(makeSignupIntent(input));
       },
-      sendSignupLink: (input) => {
-        sentLinks.push(input);
+      sendSignupCode: (input) => {
+        sentCodes.push(input);
         return Effect.void;
       }
     });
@@ -328,7 +328,7 @@ describe('POST /auth/sign-up', () => {
       }
     });
     expect(createdIntents).toEqual([]);
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
   it('uses signup intent to assign role, create profile, and consume intent', async () => {
@@ -338,7 +338,7 @@ describe('POST /auth/sign-up', () => {
     const userProfileRepo = makeInMemoryUserProfileRepo(profiles);
     const app = makeApp({
       create: signupIntentRepo.create,
-      sendSignupLink: () => Effect.void
+      sendSignupCode: () => Effect.void
     });
     const hookLayer = Layer.mergeAll(
       makeSignupIntentRepoTest(signupIntentRepo),
@@ -405,7 +405,7 @@ describe('POST /auth/sign-up', () => {
     const userProfileRepo = makeInMemoryUserProfileRepo(profiles);
     const app = makeApp({
       create: signupIntentRepo.create,
-      sendSignupLink: () => Effect.void
+      sendSignupCode: () => Effect.void
     });
     const hookLayer = Layer.mergeAll(
       makeSignupIntentRepoTest(signupIntentRepo),

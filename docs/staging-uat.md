@@ -24,7 +24,7 @@ documented in the header of `compose.dokploy.yml` and in
 | `DEPLOY_NAME` | `poppynz-staging` | compose project + Traefik router prefix |
 | `APP_HOST` | `app.staging.poppynz.com` | public host of web + api |
 | `ENVIRONMENT` | `staging` | explicit — required by every UAT switch; mail goes to everyone |
-| `ORIGIN`, `TRUSTED_ORIGINS`, `BETTER_AUTH_URL` | `https://app.staging.poppynz.com` | CSRF, magic-link callbacks |
+| `ORIGIN`, `TRUSTED_ORIGINS`, `BETTER_AUTH_URL` | `https://app.staging.poppynz.com` | CSRF, sign-in link origins |
 | `APP_WEB_ORIGIN` | `https://app.staging.poppynz.com` | where Stripe's hosted payout onboarding returns |
 | `PAYMENTS_PROVIDER` | `stripe` | real Stripe calls (test mode) |
 | `STRIPE_SECRET_KEY` | `sk_test_…` | the platform's **test** secret key |
@@ -82,7 +82,7 @@ Paula. With `UAT_HELPER_PAYOUT_ACCOUNT` Hana's payout account is linked (in
 `onboarding`, refreshed from Stripe on first use), so contracts with her can
 be billed and paid out.
 
-Sign in with a magic link: on staging it is mailed for real, so every
+Sign in with an emailed code: on staging it is mailed for real, so every
 plus-address lands in the base mailbox. The worker starts after the seeds and
 rebuilds the search index on boot, so the helpers appear in Find help.
 

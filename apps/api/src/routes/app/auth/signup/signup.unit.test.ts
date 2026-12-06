@@ -18,6 +18,7 @@ import {
   type SignupRole
 } from './signup.handler';
 import { signupInputSchema } from './signup.validator';
+import { signupIntentTtlMs } from '../../../../lib/constants';
 
 const getFailure = <E>(exit: Exit.Exit<unknown, E>) => {
   if (!Exit.isFailure(exit)) {
@@ -37,7 +38,7 @@ const isSignupInput = Schema.is(signupInputSchema);
 
 const makeLayer = (options: {
   create: Parameters<typeof makeSignupIntentRepoTest>[0]['create'];
-  sendSignupLink: (input: {
+  sendSignupCode: (input: {
     email: string;
     role: SignupRole;
     headers: Headers;
@@ -58,7 +59,7 @@ const makeLayer = (options: {
           })
         )
     }),
-    makeSignupServiceTest({ sendSignupLink: options.sendSignupLink }),
+    makeSignupServiceTest({ sendSignupCode: options.sendSignupCode }),
     makeUserRepoTest({
       findById: (id: string) => Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: (email: string) =>
@@ -102,14 +103,14 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
 });
 
 describe('requestSignupProgram', () => {
-  it('creates a lowercase signup intent and sends a signup link', async () => {
+  it('creates a lowercase signup intent and sends a sign-up code', async () => {
     const createdIntents: Array<{
       email: string;
       role: string;
       language: string;
       expiresAt: Date;
     }> = [];
-    const sentLinks: Array<{ email: string; role: SignupRole }> = [];
+    const sentCodes: Array<{ email: string; role: SignupRole }> = [];
     const before = Date.now();
 
     const result = await Effect.runPromise(
@@ -127,8 +128,8 @@ describe('requestSignupProgram', () => {
               createdIntents.push(input);
               return Effect.succeed(makeSignupIntent(input));
             },
-            sendSignupLink: ({ email, role }) => {
-              sentLinks.push({ email, role });
+            sendSignupCode: ({ email, role }) => {
+              sentCodes.push({ email, role });
               return Effect.void;
             }
           })
@@ -142,12 +143,12 @@ describe('requestSignupProgram', () => {
     expect(createdIntents[0]?.role).toBe('service-provider');
     expect(createdIntents[0]?.language).toBe('fr');
     expect(createdIntents[0]?.expiresAt.getTime()).toBeGreaterThanOrEqual(
-      before + 5 * 60 * 1000 - 1_000
+      before + signupIntentTtlMs - 1_000
     );
     expect(createdIntents[0]?.expiresAt.getTime()).toBeLessThanOrEqual(
-      Date.now() + 5 * 60 * 1000 + 1_000
+      Date.now() + signupIntentTtlMs + 1_000
     );
-    expect(sentLinks).toEqual([{ email: 'provider@example.com', role: 'service-provider' }]);
+    expect(sentCodes).toEqual([{ email: 'provider@example.com', role: 'service-provider' }]);
   });
 
   it('validates signup input with Effect Schema', () => {
@@ -171,9 +172,9 @@ describe('requestSignupProgram', () => {
     expect(valid).toEqual({ email: 'user@xn--mnchen-3ya.de', role: 'service-provider' });
   });
 
-  it('calls sendSignupLink during signup', async () => {
+  it('calls sendSignupCode during signup', async () => {
     const headers = new Headers({ 'x-test-header': 'test-value' });
-    const sendSignupLink = vi.fn(
+    const sendSignupCode = vi.fn(
       (_: { email: string; role: SignupRole; headers: Headers }) => Effect.void
     );
 
@@ -186,14 +187,14 @@ describe('requestSignupProgram', () => {
         Effect.provide(
           makeLayer({
             create: (input) => Effect.succeed(makeSignupIntent(input)),
-            sendSignupLink
+            sendSignupCode
           })
         )
       )
     );
 
-    expect(sendSignupLink).toHaveBeenCalledTimes(1);
-    expect(sendSignupLink).toHaveBeenCalledWith({
+    expect(sendSignupCode).toHaveBeenCalledTimes(1);
+    expect(sendSignupCode).toHaveBeenCalledWith({
       email: 'provider@example.com',
       role: 'service-provider',
       headers
@@ -202,7 +203,7 @@ describe('requestSignupProgram', () => {
 
   it('does not create a signup intent when user already exists', async () => {
     const createdIntents: Array<unknown> = [];
-    const sentLinks: Array<unknown> = [];
+    const sentCodes: Array<unknown> = [];
     const exit = await Effect.runPromise(
       requestSignupProgram(
         { email: 'provider@example.com', role: 'family' },
@@ -216,8 +217,8 @@ describe('requestSignupProgram', () => {
               createdIntents.push(input);
               return Effect.succeed(makeSignupIntent(input));
             },
-            sendSignupLink: (input) => {
-              sentLinks.push(input);
+            sendSignupCode: (input) => {
+              sentCodes.push(input);
               return Effect.void;
             }
           })
@@ -230,13 +231,13 @@ describe('requestSignupProgram', () => {
 
     expect(failure).toBeInstanceOf(SignupUserAlreadyExistsError);
     expect(createdIntents).toEqual([]);
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
   it('does not create a signup intent or send email when user lookup fails', async () => {
     const sqlError = new SqlError({ message: 'db down' });
     const createdIntents: Array<unknown> = [];
-    const sentLinks: Array<unknown> = [];
+    const sentCodes: Array<unknown> = [];
     const exit = await Effect.runPromise(
       requestSignupProgram(
         { email: 'provider@example.com', role: 'family' },
@@ -262,8 +263,8 @@ describe('requestSignupProgram', () => {
                 )
             }),
             makeSignupServiceTest({
-              sendSignupLink: (input) => {
-                sentLinks.push(input);
+              sendSignupCode: (input) => {
+                sentCodes.push(input);
                 return Effect.void;
               }
             }),
@@ -283,7 +284,7 @@ describe('requestSignupProgram', () => {
     expect(failure).toBeInstanceOf(SignupUserLookupError);
     expect(failure.cause).toBe(sqlError);
     expect(createdIntents).toEqual([]);
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
   it('maps signup intent repo failures', async () => {
@@ -297,7 +298,7 @@ describe('requestSignupProgram', () => {
         Effect.provide(
           makeLayer({
             create: () => Effect.fail(sqlError),
-            sendSignupLink: () => Effect.void
+            sendSignupCode: () => Effect.void
           })
         ),
         Effect.exit
@@ -310,7 +311,7 @@ describe('requestSignupProgram', () => {
     expect(failure.cause).toBe(sqlError);
   });
 
-  it('maps magic-link failures', async () => {
+  it('maps code-sending failures', async () => {
     const authError = new SignupAuthError({ cause: new Error('auth down') });
     const exit = await Effect.runPromise(
       requestSignupProgram(
@@ -321,7 +322,7 @@ describe('requestSignupProgram', () => {
         Effect.provide(
           makeLayer({
             create: (input) => Effect.succeed(makeSignupIntent(input)),
-            sendSignupLink: () => Effect.fail(authError)
+            sendSignupCode: () => Effect.fail(authError)
           })
         ),
         Effect.exit

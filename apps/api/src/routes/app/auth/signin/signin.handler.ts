@@ -3,7 +3,6 @@ import { UserRepo } from '@repo/db';
 import { Cause, Context, Data, Effect, Exit, Layer, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '../../../../app-env';
 import { auth } from '../../../../lib/auth';
-import { resolveUiOrigin } from '../../../../lib/ui-origin';
 import { signinJsonError, validateSigninInput, type SigninInput } from './signin.validator';
 import {
   isRequestValidationError,
@@ -25,7 +24,7 @@ export class SigninAuthError extends Data.TaggedError('SigninAuthError')<{
 export class SigninService extends Context.Tag('@api/routes/auth/signin/SigninService')<
   SigninService,
   {
-    sendSigninLink: (input: {
+    sendSigninCode: (input: {
       email: string;
       headers: Headers;
     }) => Effect.Effect<void, SigninAuthError>;
@@ -33,18 +32,12 @@ export class SigninService extends Context.Tag('@api/routes/auth/signin/SigninSe
 >() {}
 
 export const SigninServiceLive = Layer.succeed(SigninService, {
-  sendSigninLink: ({ email, headers }) =>
+  sendSigninCode: ({ email, headers }) =>
     Effect.tryPromise({
       try: async () => {
-        const uiOrigin = resolveUiOrigin(headers);
-        await auth.api.signInMagicLink({
-          body: {
-            email,
-            callbackURL: `${uiOrigin}/`,
-            errorCallbackURL: `${uiOrigin}/auth/sign-in/error`
-          },
-          headers
-        });
+        // The headers carry the UI's Origin, which the code mail's link
+        // is built on.
+        await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' }, headers });
       },
       catch: (cause) => new SigninAuthError({ cause })
     })
@@ -54,7 +47,7 @@ export const makeSigninServiceTest = (implementation: Context.Tag.Service<Signin
   Layer.succeed(SigninService, implementation);
 
 export const EmptySigninServiceTest = makeSigninServiceTest({
-  sendSigninLink: (_: { email: string; headers: Headers }) => Effect.void
+  sendSigninCode: (_: { email: string; headers: Headers }) => Effect.void
 });
 
 const ensureSigninUserExists = (email: string) =>
@@ -76,7 +69,7 @@ export const requestSigninProgram = (body: SigninInput, headers: Headers) =>
 
     yield* ensureSigninUserExists(email);
 
-    yield* signinService.sendSigninLink({ email, headers });
+    yield* signinService.sendSigninCode({ email, headers });
 
     return { ok: true };
   });
@@ -109,8 +102,8 @@ const signinErrorToResponse = (c: HonoContext<HonoEnv>, error: SigninError) => {
       return c.json(
         {
           error: {
-            code: 'SIGNIN_LINK_FAILED' as const,
-            message: 'Unable to send sign-in link.'
+            code: 'SIGNIN_CODE_FAILED' as const,
+            message: 'Unable to send sign-in code.'
           }
         },
         500

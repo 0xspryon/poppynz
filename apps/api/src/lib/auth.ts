@@ -1,7 +1,13 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { magicLink } from 'better-auth/plugins';
-import { rememberDevMagicLink } from './dev-magic-links';
+import { emailOTP } from 'better-auth/plugins';
+import { rememberDevSignInCode } from './dev-sign-in-codes';
+import {
+  disabledAuthPaths,
+  SIGN_IN_CODE_TTL_SECONDS,
+  signInCodeLink,
+  signInCodeOptions
+} from './sign-in-code';
 import { admin } from 'better-auth/plugins';
 import { apiKey } from '@better-auth/api-key';
 import { organization } from 'better-auth/plugins';
@@ -37,7 +43,7 @@ export class SignupHookDbError extends Data.TaggedError('SignupHookDbError')<{
 const AuthHookLive = Layer.mergeAll(
   SignupIntentRepoDefault,
   UserProfileRepoDefault,
-  // The magic link finds an existing user's language by email.
+  // The sign-in code mail finds an existing user's language by email.
   UserRepoDefault,
   ReferralRepoDefault,
   ProviderSearchOutboxRepoDefault,
@@ -123,8 +129,8 @@ const runSignupHookEffect = async <A>(exitPromise: Promise<Exit.Exit<A, unknown>
 };
 
 /** Welcome mail with role-specific next steps, sent once when the user record
- * is created (i.e. on the first magic-link verification). Links are rebased
- * onto the UI origin that initiated the request, like magic links, and
+ * is created (i.e. when a new account's first sign-in code is used). Links are
+ * built on the UI origin that initiated the request, like the code mail's, and
  * written in the language of the profile the signup just created (else the
  * request's). Best-effort: a mail failure must never fail account creation. */
 export const sendWelcomeMailEffect = (
@@ -227,8 +233,9 @@ export const notifyBanStatusChangeEffect = (
 
 export const auth = betterAuth({
   appName: 'Poppynz',
-  // Allows magic-link callback URLs to point back at the calling UI app.
+  // The UI apps allowed to call the auth API and receive its cookies.
   trustedOrigins: [...trustedUiOrigins],
+  disabledPaths: [...disabledAuthPaths],
   emailAndPassword: {
     enabled: false
   },
@@ -257,18 +264,17 @@ export const auth = betterAuth({
         }
       }
     }),
-    magicLink({
-      // UAT: 30 minutes (better-auth's default is 5) — people switch to their
-      // mail app, wait for the message and come back. The web copy says 30.
-      expiresIn: 30 * 60,
-      sendMagicLink: async ({ email, url }, ctx) => {
-        // Rebase the link onto the UI origin that initiated the request —
-        // every UI proxies /api/* to this server (vite in dev, Traefik in
-        // prod) — rather than the static BETTER_AUTH_URL host. Untrusted or
-        // absent origins fall back to the first trusted origin.
-        const generated = new URL(url);
+    emailOTP({
+      ...signInCodeOptions,
+      sendVerificationOTP: async ({ email, otp, type }, ctx) => {
+        // Only sign-in codes exist here: every other OTP flow is disabled
+        // (see disabledPaths) and there are no passwords to reset.
+        if (type !== 'sign-in') {
+          throw new Error(`Unsupported email OTP type: ${type}`);
+        }
+        // The mail's button opens the code page of the UI that asked for it.
         const uiOrigin = resolveUiOrigin(ctx?.headers ?? new Headers());
-        const link = new URL(`${generated.pathname}${generated.search}`, uiOrigin);
+        const link = signInCodeLink(uiOrigin, email, otp);
         // Failures propagate so better-auth reports the send error instead of
         // silently succeeding while no mail goes out. The language lookup
         // itself never fails: an existing user's profile language, else the
@@ -276,12 +282,18 @@ export const auth = betterAuth({
         await authHookRuntime.runPromise(
           Effect.all([Mailer, emailMailLocale(email, requestMailLocale(ctx?.headers))]).pipe(
             Effect.flatMap(([mailer, locale]) =>
-              mailer.sendMagicLink({ email, link: link.toString(), locale })
+              mailer.sendSignInCode({
+                email,
+                code: otp,
+                link,
+                expiresInMinutes: SIGN_IN_CODE_TTL_SECONDS / 60,
+                locale
+              })
             )
           )
         );
-        // Dev only: the check-email page's mock inbox opens this real link.
-        rememberDevMagicLink(email, link.toString());
+        // Dev only: the check-email page's mock inbox fills this code in.
+        rememberDevSignInCode(email, otp, link);
       }
     })
   ],

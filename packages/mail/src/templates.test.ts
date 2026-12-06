@@ -18,11 +18,11 @@ import {
   approvalRevokedMail,
   contractBillingNoticeMail,
   familyWelcomeMail,
-  magicLinkMail,
   providerWelcomeMail,
   referralInviteMail,
   safetyVerificationExpiringMail,
   safetyVerificationInviteMail,
+  signInCodeMail,
   vouchRequestMail,
   type MailContent,
   type MailRole
@@ -53,7 +53,12 @@ const allTemplates = (
     findLink: 'https://app.test/sp/find',
     locale
   }),
-  magicLink: magicLinkMail({ link: 'https://app.test/magic', locale }),
+  signInCode: signInCodeMail({
+    code: '123456',
+    link: 'https://app.test/auth/code#code=123456',
+    expiresInMinutes: 15,
+    locale
+  }),
   referralInvite: referralInviteMail({
     inviterName: 'Maria',
     role,
@@ -127,24 +132,33 @@ const visibleText = (html: string) =>
     .replace(/https?:\/\/\S+/g, ' ');
 
 describe('English mails (default locale)', () => {
-  it('keeps the magic-link mail exactly as before', () => {
-    const mail = magicLinkMail({ link: 'https://app.test/magic' });
-    expect(mail.subject).toBe('Your Poppynz sign-in link');
+  it('puts the code, the confirm link and the expiry in the sign-in mail', () => {
+    const mail = signInCodeMail({
+      code: '123456',
+      link: 'https://app.test/auth/code#code=123456',
+      expiresInMinutes: 15
+    });
+    expect(mail.subject).toBe('Your Poppynz sign-in code');
+    expect(mail.subject).not.toContain('123456');
     expect(mail.text).toBe(
       [
         'Hi,',
         '',
-        'Use the link below to sign in to Poppynz. This link can only be used once.',
+        'Enter this code on the Poppynz page that asked for it:',
         '',
-        'https://app.test/magic',
+        '123456',
+        '',
+        'Or open this link and confirm:',
+        'https://app.test/auth/code#code=123456',
+        '',
+        'The code expires in 15 minutes and can only be used once. Requesting a new code cancels this one.',
         '',
         "If you didn't request this email, you can safely ignore it."
       ].join('\n')
     );
     expect(mail.html).toContain('<html lang="en">');
-    expect(mail.html).toContain(
-      'You received this email because of activity on your Poppynz account.'
-    );
+    expect(mail.html).toContain('>123456</p>');
+    expect(mail.html).toContain('href="https://app.test/auth/code#code=123456"');
     expect(mail.html).toContain('>Sign in to Poppynz</a>');
   });
 
@@ -230,13 +244,19 @@ describe('French mails', () => {
     expect(mail.html).toContain('<p style="margin:0 0 16px;">Bonjour,</p>');
   });
 
-  it('writes the magic-link mail in French', () => {
-    const mail = magicLinkMail({ link: 'https://app.test/magic', locale: 'fr' });
-    expect(mail.subject).toBe('Votre lien de connexion Poppynz');
+  it('writes the sign-in code mail in French', () => {
+    const mail = signInCodeMail({
+      code: '123456',
+      link: 'https://app.test/auth/code#code=123456',
+      expiresInMinutes: 15,
+      locale: 'fr'
+    });
+    expect(mail.subject).toBe('Votre code de connexion Poppynz');
     expect(mail.html).toContain('>Se connecter à Poppynz</a>');
     expect(mail.text).toContain(
-      'Utilisez le lien ci-dessous pour vous connecter à Poppynz. Ce lien ne peut être utilisé qu’une seule fois.'
+      `Saisissez ce code sur la page Poppynz qui vous l’a demandé${nbsp}:`
     );
+    expect(mail.text).toContain('Le code expire dans 15 minutes');
   });
 
   it('labels links and reasons with a non-breaking space before the colon', () => {

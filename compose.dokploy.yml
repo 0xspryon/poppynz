@@ -15,7 +15,7 @@
 #                         only mails @poppynz.com addresses and the admin accounts
 #   ORIGIN, TRUSTED_ORIGINS, BETTER_AUTH_URL
 #                         https://$APP_HOST — adapter-node CSRF / absolute URLs
-#                         and better-auth magic-link callback origins
+#                         and the UI origins emailed sign-in links point at
 # Staging UAT only (docs/staging-uat.md; never set them on production —
 # they are refused there anyway, and need ENVIRONMENT set explicitly to
 # staging):

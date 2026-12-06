@@ -16,7 +16,7 @@ import {
   approvalRequestSubmittedMail,
   approvalRevokedMail,
   familyWelcomeMail,
-  magicLinkMail,
+  signInCodeMail,
   type MailContent,
   providerWelcomeMail,
   referralInviteMail,
@@ -27,9 +27,13 @@ export class MailerError extends Data.TaggedError('MailerError')<{
   cause: unknown;
 }> {}
 
-export type MagicLinkMail = {
+export type SignInCodeMail = {
   email: string;
+  /** The one-time code itself. */
+  code: string;
+  /** Opens the code page with the code filled in (still needs a click). */
   link: string;
+  expiresInMinutes: number;
   /** The recipient's language; English when unknown. */
   locale?: MailLocale;
 };
@@ -192,7 +196,7 @@ export type AdminBillingAlertMail = {
 export class Mailer extends Context.Tag('@api/lib/Mailer')<
   Mailer,
   {
-    sendMagicLink: (mail: MagicLinkMail) => Effect.Effect<void, MailerError>;
+    sendSignInCode: (mail: SignInCodeMail) => Effect.Effect<void, MailerError>;
     sendFamilyWelcome: (mail: FamilyWelcomeMail) => Effect.Effect<void, MailerError>;
     sendProviderWelcome: (mail: ProviderWelcomeMail) => Effect.Effect<void, MailerError>;
     sendReferralInvite: (mail: ReferralInviteMail) => Effect.Effect<void, MailerError>;
@@ -253,8 +257,8 @@ const makeResendDeliver =
       catch: (cause) => new MailerError({ cause })
     });
 
-/** Dev log-mode delivery. The magic-link line keeps its exact historical
- * format — the local sign-in recipe reads the link out of the api logs. */
+/** Dev log-mode delivery. The sign-in code has its own log line — the local
+ * sign-in recipe reads the code out of the api logs. */
 const makeLogDeliver =
   () =>
   (to: ReadonlyArray<string>, content: MailContent): Effect.Effect<void, MailerError> =>
@@ -316,19 +320,19 @@ export const makeMailer = (config: {
   };
 
   return {
-    sendMagicLink: (mail) => {
+    sendSignInCode: (mail) => {
       const logLine = Effect.sync(() => {
-        console.log(`Magic link for ${mail.email}: ${mail.link}`);
+        console.log(`Sign-in code for ${mail.email}: ${mail.code} (${mail.link})`);
       });
       if (logMode) {
         return logLine;
       }
 
-      // Dev keeps the historical log line even when a key is set — the local
-      // sign-in recipe reads the link out of the api logs.
+      // Dev keeps the log line even when a key is set — the local sign-in
+      // recipe reads the code out of the api logs.
       return config.environment === 'dev'
-        ? logLine.pipe(Effect.zipRight(deliver([mail.email], magicLinkMail(mail))))
-        : deliver([mail.email], magicLinkMail(mail));
+        ? logLine.pipe(Effect.zipRight(deliver([mail.email], signInCodeMail(mail))))
+        : deliver([mail.email], signInCodeMail(mail));
     },
     sendFamilyWelcome: (mail) => deliver([mail.email], familyWelcomeMail(mail)),
     sendProviderWelcome: (mail) => deliver([mail.email], providerWelcomeMail(mail)),
@@ -372,7 +376,7 @@ export const sendMailBestEffort = <A, E, R>(label: string, effect: Effect.Effect
 
 export const makeMailerTest = (implementation: Partial<Context.Tag.Service<Mailer>>) =>
   Layer.succeed(Mailer, {
-    sendMagicLink: () => Effect.void,
+    sendSignInCode: () => Effect.void,
     sendFamilyWelcome: () => Effect.void,
     sendProviderWelcome: () => Effect.void,
     sendReferralInvite: () => Effect.void,

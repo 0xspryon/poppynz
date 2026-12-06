@@ -1,7 +1,7 @@
 import { Cause, Config, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { handleNever } from '@/api/lib/effect-auth';
-import { isDevInboxEnabled, latestDevMagicLink } from '@/api/lib/dev-magic-links';
+import { isDevInboxEnabled, latestDevSignInCode } from '@/api/lib/dev-sign-in-codes';
 import { validateInput, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
 
 /** Outside dev the mock inbox does not exist at all. */
@@ -24,8 +24,8 @@ const devInboxEnvConfig = Config.all({
   NODE_ENV: Config.option(Config.string('NODE_ENV'))
 });
 
-/** The latest real magic link for an address — dev only (UAT #32, B10). */
-export const latestDevMagicLinkRouteProgram = (query: Record<string, string | undefined>) =>
+/** The latest real sign-in code for an address — dev only (UAT #32, B10). */
+export const latestDevSignInCodeRouteProgram = (query: Record<string, string | undefined>) =>
   Effect.gen(function* () {
     const env = yield* devInboxEnvConfig.pipe(Effect.mapError(() => new DevInboxConfigError()));
     const enabled = isDevInboxEnabled({
@@ -36,14 +36,14 @@ export const latestDevMagicLinkRouteProgram = (query: Record<string, string | un
       return yield* Effect.fail(new DevInboxUnavailableError());
     }
     const input = yield* validateQuery(query);
-    const entry = latestDevMagicLink(input.email);
+    const entry = latestDevSignInCode(input.email);
     if (!entry) {
       return yield* Effect.fail(new DevInboxEmptyError());
     }
-    return { link: entry.link, sentAt: entry.sentAt.toISOString() };
+    return { code: entry.code, link: entry.link, sentAt: entry.sentAt.toISOString() };
   });
 
-type DevInboxError = Effect.Effect.Error<ReturnType<typeof latestDevMagicLinkRouteProgram>>;
+type DevInboxError = Effect.Effect.Error<ReturnType<typeof latestDevSignInCodeRouteProgram>>;
 
 const errorToResponse = (c: HonoContext<HonoEnv>, error: DevInboxError) => {
   switch (error._tag) {
@@ -57,7 +57,7 @@ const errorToResponse = (c: HonoContext<HonoEnv>, error: DevInboxError) => {
         {
           error: {
             code: 'DEV_INBOX_EMPTY' as const,
-            message: 'No magic link has been sent to that address since the API started.'
+            message: 'No sign-in code has been sent to that address since the API started.'
           }
         },
         404
@@ -67,10 +67,10 @@ const errorToResponse = (c: HonoContext<HonoEnv>, error: DevInboxError) => {
   }
 };
 
-export async function latestDevMagicLinkHandler(c: HonoContext<HonoEnv>) {
+export async function latestDevSignInCodeHandler(c: HonoContext<HonoEnv>) {
   const runtime = c.get('runtime');
   const exit = await runtime.runPromiseExit(
-    latestDevMagicLinkRouteProgram({ email: c.req.query('email') })
+    latestDevSignInCodeRouteProgram({ email: c.req.query('email') })
   );
   return Exit.match(exit, {
     onSuccess: (value) => c.json(value),

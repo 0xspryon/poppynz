@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import type { Seed } from '../types';
 
 // `adminAccounts` is a semicolon-separated email list (see @repo/env for the
-// dev defaults). Admins sign in with the regular magic-link flow afterwards.
+// dev defaults). Admins sign in with the regular emailed-code flow afterwards.
 // NOTE: this seed runs once and is then tracked — adding an email to the env
 // var later needs a new `NNNN_...` seed file to take effect.
 export const adminUsers: Seed = {

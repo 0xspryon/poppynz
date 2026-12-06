@@ -63,6 +63,7 @@ import { AuthServiceLive } from './lib/effect-auth';
 import { MailerLive } from './lib/mailer';
 import { SigninServiceLive } from './routes/app/auth/signin/signin.handler';
 import { SignupServiceLive } from './routes/app/auth/signup/signup.handler';
+import { VerifyCodeServiceLive } from './routes/app/auth/verify-code/verify-code.handler';
 
 const BaseLive = Layer.mergeAll(
   SignupIntentRepoDefault,
@@ -132,6 +133,7 @@ const BaseLive = Layer.mergeAll(
   PaymentsLive,
   SigninServiceLive,
   SignupServiceLive,
+  VerifyCodeServiceLive,
   AuthServiceLive
 );
 

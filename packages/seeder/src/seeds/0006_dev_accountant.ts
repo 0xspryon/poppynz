@@ -4,7 +4,7 @@ import { Effect } from 'effect';
 import type { Seed } from '../types';
 
 /** The local accountant (tax portal), like the admin seed users: signs in
- * with the regular magic-link flow (the link is printed in the api logs). */
+ * with the regular emailed-code flow (the code is printed in the api logs). */
 export const DEV_ACCOUNTANT_EMAIL = 'accountant@example.test';
 
 /** Dev only: never on a production image (NODE_ENV=production) nor on a

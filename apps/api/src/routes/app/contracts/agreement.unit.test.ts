@@ -7,6 +7,7 @@ import {
   dummyContractVersion,
   emptyTcDocumentRepo,
   makeApprovalRepoTest,
+  VerifiedSafetyVerificationRepoTest,
   makeContractAgreementRepoTest,
   makeContractRepoTest,
   makeInMemoryBillingCustomerRepo,
@@ -235,6 +236,8 @@ const makeLayer = (
       updateByIdForUser: () => Effect.die('not used'),
       softDeleteByIdForUser: () => Effect.die('not used')
     }),
+    // The counterpart gate also needs both sides' verdicts still verified.
+    VerifiedSafetyVerificationRepoTest,
     makeApprovalRepoTest({
       findCurrentByUserId: (userId) =>
         Effect.succeed({

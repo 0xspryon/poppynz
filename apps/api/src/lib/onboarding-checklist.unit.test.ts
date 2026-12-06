@@ -1,6 +1,7 @@
 import type { KycDocument, KycDocumentType, SafetyVerification } from '@repo/db';
 import { describe, expect, it } from 'vitest';
 import {
+  abroadCountryOptionsFor,
   buildDocumentChecklist,
   checkAppliesTo,
   checklistWarnings,
@@ -247,5 +248,25 @@ describe('country-scoped checks', () => {
 
   it('shows every check when no scope is given', () => {
     expect(ids(buildDocumentChecklist(all, [], 'service-provider'))).toHaveLength(all.length);
+  });
+
+  it('offers only optional foreign checks, never the residence country', () => {
+    const requiredCanadian = type({ id: 'crc', isOptional: false, countryCode: 'CA' });
+    const types = [...all, requiredCanadian];
+    // An Ontario resident: the UK, the US and the generic check, nothing Canadian.
+    expect(abroadCountryOptionsFor(types, 'service-provider', ontario)).toEqual([
+      'GB',
+      'OTHER',
+      'US'
+    ]);
+    // A US resident is not offered the US, nor Canada for a check that is
+    // required (and so shown) anyway — but is offered Canada's optional one.
+    const usResident = checkScopeOf({ country: 'USA', stateProvince: null, livedAbroadCountries: [] });
+    expect(abroadCountryOptionsFor(types, 'service-provider', usResident)).toEqual([
+      'CA',
+      'GB',
+      'OTHER'
+    ]);
+    expect(abroadCountryOptionsFor([requiredCanadian], 'service-provider', usResident)).toEqual([]);
   });
 });

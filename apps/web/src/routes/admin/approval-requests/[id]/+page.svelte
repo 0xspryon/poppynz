@@ -241,6 +241,8 @@
 				return m.admin_requests_error_incomplete();
 			case 'APPROVAL_REASON_REQUIRED':
 				return m.admin_requests_error_reason_required();
+			case 'APPROVAL_CONFLICT':
+				return m.admin_requests_error_approve_conflict();
 			case 'INVALID_APPROVAL_INPUT':
 				return m.admin_requests_error_approve_invalid();
 			case 'APPROVAL_REQUEST_MISMATCH':
@@ -775,8 +777,10 @@
 													date: formatCalendarDate(doc.document.expiryDate)
 												})}
 											{/if}
-										{:else}
+										{:else if doc.status === 'missing'}
 											{m.admin_requests_doc_not_submitted()}
+										{:else if doc.isSafetyGate}
+											{m.admin_requests_doc_covered_by_safety()}
 										{/if}
 									</div>
 								</div>

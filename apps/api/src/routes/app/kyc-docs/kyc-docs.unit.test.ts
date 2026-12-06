@@ -73,6 +73,8 @@ const documentType = (overrides: Partial<KycDocumentType> = {}): KycDocumentType
   credibledCheckTypeValue: null,
   credibledCostCents: null,
   isSafetyGate: false,
+  countryCode: null,
+  provinceCode: null,
   deletedAt: null,
   createdAt: new Date('2026-06-12T00:00:00.000Z'),
   updatedAt: new Date('2026-06-12T00:00:00.000Z'),
@@ -469,6 +471,48 @@ describe('KYC route programs', () => {
       ).pipe(Effect.provide(makeLayer({})))
     );
     expect(Exit.isFailure(exit)).toBe(true);
+  });
+
+  it('refuses a province without a country, which would be silently ignored', async () => {
+    const exit = await Effect.runPromiseExit(
+      createKycDocumentTypeRouteProgram(
+        contextWithJson({
+          name: 'Quebec court check',
+          isOptional: true,
+          requiresExpiryDate: false,
+          provinceCode: 'QC'
+        }),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer({})))
+    );
+    expect(getFailure(exit)).toMatchObject({
+      _tag: 'KycValidationError',
+      message: 'A province only applies with a country: set the country too.'
+    });
+  });
+
+  it('checks the province against the merged country on update', async () => {
+    // Setting only the province on a type with no country is refused…
+    const refused = await Effect.runPromiseExit(
+      updateKycDocumentTypeRouteProgram(
+        contextWithJson({ provinceCode: 'QC' }),
+        new Headers(),
+        'document-type-1'
+      ).pipe(Effect.provide(makeLayer({ type: documentType({ isOptional: true }) })))
+    );
+    expect(getFailure(refused)).toMatchObject({ _tag: 'KycValidationError' });
+
+    // …and accepted on a type that already has its country.
+    const accepted = await Effect.runPromiseExit(
+      updateKycDocumentTypeRouteProgram(
+        contextWithJson({ provinceCode: 'QC' }),
+        new Headers(),
+        'document-type-1'
+      ).pipe(
+        Effect.provide(makeLayer({ type: documentType({ isOptional: true, countryCode: 'CA' }) }))
+      )
+    );
+    expect(Exit.isSuccess(accepted)).toBe(true);
   });
 
   it('allows the one safety gate a role is entitled to', async () => {

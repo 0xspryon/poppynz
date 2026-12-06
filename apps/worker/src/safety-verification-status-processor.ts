@@ -8,6 +8,7 @@ import { CheckOrderRepo, inFlightCheckOrderStatuses, type CheckOrder } from '@re
 import { safetyVerificationConfig } from '@repo/env';
 import { Effect } from 'effect';
 import { publishNotificationBestEffort } from '@repo/notify';
+import { scheduleSearchReconcileFor } from './search-jobs';
 
 /**
  * Reconcile poller — the recovery path for dropped Credibled webhooks.
@@ -85,9 +86,16 @@ const reconcileOne = (order: CheckOrder, months: number) =>
       if (!result) {
         return 'unchanged';
       }
+      // The verdict this lands on may already be live (an attested check):
+      // its status or dates can change, and the index cuts off on them.
+      yield* scheduleSearchReconcileFor(order.role, order.userId);
       yield* publishNotificationBestEffort(order.userId, {
         type: 'safety_verification.updated',
-        payload: { status: 'review_required' }
+        // An attested verdict a clean result lands on stays verified;
+        // anything else is waiting on an admin.
+        payload: {
+          status: result.verification.status === 'verified' ? 'verified' : 'review_required'
+        }
       });
       return 'advanced';
     }

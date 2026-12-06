@@ -4,11 +4,14 @@ import review from '@repo/credibled/fixtures/webhook-complete-review.json';
 import {
   DBNotFoundError,
   makeCheckOrderRepoTest,
+  makeFamilySearchOutboxRepoTest,
+  makeProviderSearchOutboxRepoTest,
   type CheckOrder,
   type CheckOrderCompletionInput,
   type CheckOrderUpdateInput,
   type SafetyVerification
 } from '@repo/db';
+import { makeFamilySearchQueueTest, makeProviderSearchQueueTest } from '@repo/queue';
 import { Effect, Layer, ManagedRuntime } from 'effect';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -61,6 +64,15 @@ type Options = {
   updateFails?: boolean;
 };
 
+const searchOutbox = {
+  createPending: (userId: string) => Effect.succeed({ id: `outbox-${userId}`, userId } as never),
+  listUnresolved: () => Effect.succeed([]),
+  markProcessing: () => Effect.die('not used'),
+  markProcessed: () => Effect.die('not used'),
+  markFailed: () => Effect.die('not used'),
+  markSupersededBefore: () => Effect.succeed(0)
+};
+
 const makeRuntime = (options: Options = {}) => {
   const found = options.found === undefined ? record() : options.found;
   const runtime = ManagedRuntime.make(
@@ -111,7 +123,18 @@ const makeRuntime = (options: Options = {}) => {
         addItem: () => Effect.die('not used'),
         removeItem: () => Effect.die('not used')
       }),
-      NoopNotificationHubTest
+      NoopNotificationHubTest,
+      // A completion re-indexes the applicant (it can change a live verdict).
+      makeFamilySearchOutboxRepoTest(searchOutbox),
+      makeProviderSearchOutboxRepoTest(searchOutbox),
+      makeFamilySearchQueueTest({
+        enqueueReconcile: () => Effect.succeed({ id: 'job-1', name: 'reconcile-family' }),
+        enqueueReindex: () => Effect.die('not used')
+      }),
+      makeProviderSearchQueueTest({
+        enqueueReconcile: () => Effect.succeed({ id: 'job-2', name: 'reconcile-provider' }),
+        enqueueReindex: () => Effect.die('not used')
+      })
     )
   );
   return runtime;

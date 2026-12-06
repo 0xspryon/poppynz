@@ -1,9 +1,9 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
 import type { SqlError } from '@effect/sql/SqlError';
-import { and, desc, eq, gt, inArray, type InferSelectModel, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, type InferSelectModel, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DBNotFoundError, DrizzleLive } from '../effect-db';
-import { approval, user, userProfile } from '../schema';
+import { approval, safetyVerification, user, userProfile } from '../schema';
 import { type PublishableService, selectPublishableServices } from './service-offered-repo';
 
 export type ProviderSearchProfile = InferSelectModel<typeof userProfile> & {
@@ -19,9 +19,18 @@ export type ProviderSearchApproval = InferSelectModel<typeof approval>;
  * index or a family's view of a helper. */
 export type ProviderSearchService = PublishableService;
 
+/** The helper's `verified` safety verdict, or null. Approval alone is not
+ * enough to be found: a verdict can leave `verified` after approval (a
+ * Credibled result that isn't clean, a rejection) or lapse before it, and
+ * either must hide the helper. Expiry is applied by the document builder. */
+export type ProviderSearchVerification = {
+  expiresOn: string | null;
+};
+
 export type ProviderSearchCandidate = {
   profile: ProviderSearchProfile;
   approval: ProviderSearchApproval | null;
+  verification: ProviderSearchVerification | null;
   services: Array<ProviderSearchService>;
 };
 
@@ -100,6 +109,19 @@ export const ProviderSearchRepoLive = Layer.effect(
 
     const listServices = (userId: string) => selectPublishableServices(db, [userId]);
 
+    const verifiedVerdicts = (userIds: Array<string>) =>
+      db
+        .select({ userId: safetyVerification.userId, expiresOn: safetyVerification.expiresOn })
+        .from(safetyVerification)
+        .where(
+          and(
+            inArray(safetyVerification.userId, userIds),
+            eq(safetyVerification.role, 'service-provider'),
+            eq(safetyVerification.status, 'verified'),
+            isNull(safetyVerification.deletedAt)
+          )
+        );
+
     const listCandidatesByUserIds = (
       userIds: Array<string>
     ): Effect.Effect<Array<ProviderSearchCandidate>, SqlError> => {
@@ -123,11 +145,16 @@ export const ProviderSearchRepoLive = Layer.effect(
               )
             )
             .orderBy(desc(approval.expiresAt)),
-          services: selectPublishableServices(db, userIds)
+          services: selectPublishableServices(db, userIds),
+          verdicts: verifiedVerdicts(userIds)
         },
         { concurrency: 'unbounded' }
       ).pipe(
-        Effect.map(({ profiles, approvals, services }) => {
+        Effect.map(({ profiles, approvals, services, verdicts }) => {
+          const verdictByUserId = new Map(
+            verdicts.map((row) => [row.userId, { expiresOn: row.expiresOn }])
+          );
+
           // Rows arrive expiresAt-desc, so the first row per user is the current approval.
           const approvalByUserId = new Map<string, ProviderSearchApproval>();
           for (const row of approvals) {
@@ -144,6 +171,7 @@ export const ProviderSearchRepoLive = Layer.effect(
           return profiles.map((row) => ({
             profile: toProfile(row),
             approval: approvalByUserId.get(row.profile.userId) ?? null,
+            verification: verdictByUserId.get(row.profile.userId) ?? null,
             services: servicesByUserId.get(row.profile.userId) ?? []
           }));
         })
@@ -156,6 +184,9 @@ export const ProviderSearchRepoLive = Layer.effect(
           {
             profile: findProfile(userId),
             approval: findCurrentApproval(userId),
+            verification: verifiedVerdicts([userId]).pipe(
+              Effect.map((rows) => (rows[0] ? { expiresOn: rows[0].expiresOn } : null))
+            ),
             services: listServices(userId)
           },
           { concurrency: 'unbounded' }

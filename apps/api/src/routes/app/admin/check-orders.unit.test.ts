@@ -3,6 +3,8 @@ import {
   makeCheckOrderRepoTest,
   makeKycDocumentTypeRepoTest,
   makeSafetyAuditRepoTest,
+  makeSessionRepoTest,
+  makeUserRepoTest,
   type CheckOrder,
   type CheckOrderItem,
   type KycDocumentType,
@@ -11,7 +13,10 @@ import {
 import { SqlError } from '@effect/sql/SqlError';
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
+import type { HonoContext, HonoEnv } from '@/api/app-env';
+import { makeAuthServiceTest } from '@/api/lib/effect-auth';
 import {
+  adminWithReason,
   CheckOrderConflictError,
   CheckOrderNotFoundError,
   CheckOrderRepoError,
@@ -191,5 +196,31 @@ describe('markCheckOrderItemNotApplicableProgram', () => {
       )
     );
     expect(failureOf(missing)).toBeInstanceOf(CheckOrderNotFoundError);
+  });
+});
+
+describe('adminWithReason', () => {
+  // Signed out: no session at all. The repos are never reached.
+  const signedOut = Layer.mergeAll(
+    makeAuthServiceTest({
+      getSession: () => Effect.succeed(null),
+      userHasPermission: () => Effect.succeed(false)
+    } as never),
+    makeUserRepoTest({} as never),
+    makeSessionRepoTest({} as never)
+  );
+  const withBody = (json: () => Promise<unknown>) =>
+    ({ req: { json } }) as unknown as HonoContext<HonoEnv>;
+
+  it('checks who is asking before reading the body', async () => {
+    const exit = await Effect.runPromiseExit(
+      adminWithReason(
+        withBody(async () => {
+          throw new SyntaxError('not json');
+        }),
+        new Headers()
+      ).pipe(Effect.provide(signedOut))
+    );
+    expect(failureOf(exit)).toMatchObject({ _tag: 'UnauthorizedError' });
   });
 });

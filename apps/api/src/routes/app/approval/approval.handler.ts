@@ -1,7 +1,6 @@
 import {
   ApprovalRepo,
   CheckOrderRepo,
-  SafetyAuditRepo,
   SafetyVerificationRepo,
   ApprovalRequestRepo,
   DBNotFoundError,
@@ -13,6 +12,7 @@ import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { addMonths, isVerified, toDateOnly } from '@/api/lib/safety-verification';
 import { documentValidityMonths } from '@/api/lib/kyc-document-validity';
+import { isUniqueViolation } from '@/api/lib/sql-errors';
 import {
   authErrorToResponse,
   authenticate,
@@ -35,14 +35,14 @@ import {
 import type { SqlError } from '@effect/sql/SqlError';
 import { Mailer, sendMailBestEffort, toMailLocale } from '@/api/lib/mailer';
 import { userMailLocale } from '@/api/lib/mail-locale';
-import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
-import { scheduleFamilySearchReconcile } from '@/api/lib/family-search-jobs';
-import { applicantRoleOf, type ApplicantRole } from '@/api/lib/approval-gate';
+import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
+import { applicantRoleOf } from '@/api/lib/approval-gate';
 import {
   type ApprovalBlocker,
   approvalBlockers,
   attestableCriminalCheck,
-  describeBlocker
+  describeBlocker,
+  waiveCoveredSafetyGate
 } from '@/api/lib/approval-readiness';
 import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
 import { loadChecklist } from '@/api/lib/onboarding-checklist';
@@ -64,6 +64,8 @@ export class ApprovalEligibilityError extends Data.TaggedError('ApprovalEligibil
 export class ApprovalIncompleteError extends Data.TaggedError('ApprovalIncompleteError')<{
   blockers: Array<ApprovalBlocker>;
 }> {}
+/** Another verdict or approval for the same applicant landed first. */
+export class ApprovalConflictError extends Data.TaggedError('ApprovalConflictError')<{}> {}
 /** Approving past an open Credibled order, or on an attested criminal record
  * check, needs the admin's reason for the audit log. */
 export class ApprovalReasonRequiredError extends Data.TaggedError(
@@ -74,11 +76,6 @@ export class ApprovalReasonRequiredError extends Data.TaggedError(
  * Checked before the database, whose uuid cast would otherwise 500. */
 const isUuid = Schema.is(Schema.UUID);
 
-/** Re-indexes the side of the marketplace the applicant is listed on. */
-const scheduleSearchReconcile = (role: ApplicantRole, userId: string) =>
-  role === 'family'
-    ? scheduleFamilySearchReconcile(userId)
-    : scheduleProviderSearchReconcile(userId);
 
 export const createApprovalProgram = (userAndSession: UserAndSession, input: ApprovalInput) =>
   Effect.gen(function* () {
@@ -156,15 +153,11 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
             Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause })))
           )
         : null;
-    const blockers = approvalBlockers({ role, profile, checklist, vetting });
-    if (blockers.length > 0) {
-      return yield* Effect.fail(new ApprovalIncompleteError({ blockers }));
-    }
 
-    // Nobody becomes approved — and therefore searchable — without a current
-    // safety verification. Enforcing it HERE rather than only in the search
-    // index means the one rule covers discovery, reach-out and bookings at
-    // once: the index eligibility already keys off a live approval.
+    // Nobody becomes approved without a current safety verification. The
+    // verdict is checked again after approval: search, profiles and the
+    // counterpart gate on reach-out and bookings all need it still verified,
+    // so a verdict that goes back to review or lapses hides the applicant.
     //
     // With no verdict at all, an approved REQUIRED criminal record check is
     // enough: the admin attests it and the verdict is recorded from it. A
@@ -178,7 +171,16 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     ]).pipe(Effect.catchTag('SqlError', (cause) => Effect.fail(new ApprovalRepoError({ cause }))));
     const now = new Date();
     const attested = verification === null ? attestableCriminalCheck(checklist) : null;
-    if (!isVerified(verification, toDateOnly(now)) && attested === null) {
+    const verified = isVerified(verification, toDateOnly(now));
+    const blockers = waiveCoveredSafetyGate(
+      approvalBlockers({ role, profile, checklist, vetting }),
+      checklist,
+      verified || attested !== null
+    );
+    if (blockers.length > 0) {
+      return yield* Effect.fail(new ApprovalIncompleteError({ blockers }));
+    }
+    if (!verified && attested === null) {
       return yield* Effect.fail(
         new ApprovalEligibilityError({
           message: 'Applicant must complete Poppynz safety verification before approval.'
@@ -189,63 +191,68 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
       return yield* Effect.fail(new ApprovalReasonRequiredError());
     }
 
-    const audit = yield* SafetyAuditRepo;
     const reason = input.reason ?? '';
-    if (attested) {
-      const months = yield* documentValidityMonths;
-      const recordedExpiry = attested.document?.expiryDate;
-      yield* safetyRepo
-        .create({
+    const attestation = attested
+      ? {
           userId: input.userId,
           role,
-          status: 'verified',
-          route: 'admin_attested',
+          status: 'verified' as const,
+          route: 'admin_attested' as const,
           checkOrderId: openOrder?.id ?? null,
           // An upload's expiry already follows the policy window; a document
           // without one counts from when it was submitted.
-          expiresOn: recordedExpiry
-            ? toDateOnly(new Date(recordedExpiry))
-            : toDateOnly(addMonths(new Date(attested.document?.submittedAt ?? now), months)),
+          expiresOn: attested.document?.expiryDate
+            ? toDateOnly(new Date(attested.document.expiryDate))
+            : toDateOnly(
+                addMonths(
+                  new Date(attested.document?.submittedAt ?? now),
+                  yield* documentValidityMonths
+                )
+              ),
           reviewedBy: userAndSession.user.id,
           reviewedAt: now,
           decisionReason: reason
-        })
-        .pipe(Effect.mapError((cause) => new ApprovalRepoError({ cause })));
-    }
-    for (const action of [
-      ...(attested ? (['verdict_attested'] as const) : []),
-      ...(openOrder ? (['approved_with_open_order'] as const) : [])
-    ]) {
-      yield* audit
-        .record({
-          userId: input.userId,
-          actorUserId: userAndSession.user.id,
-          action,
-          checkOrderId: openOrder?.id ?? null,
-          reason
-        })
-        .pipe(Effect.mapError((cause) => new ApprovalRepoError({ cause })));
-    }
+        }
+      : null;
+    const auditEntry = (action: 'verdict_attested' | 'approved_with_open_order') => ({
+      userId: input.userId,
+      actorUserId: userAndSession.user.id,
+      action,
+      checkOrderId: openOrder?.id ?? null,
+      reason
+    });
 
-    const [approval] = yield* Effect.all([
-      approvalRepo
-        .create({
+    // One transaction: the attested verdict, its audit entries, the approval
+    // and the request's status land together or not at all.
+    const approval = yield* approvalRepo
+      .grant({
+        approval: {
           userId: input.userId,
           approvalRequestId: input.approvalRequestId,
           status: 'approved',
           approvedBy: userAndSession.user.id,
           expiresAt: input.expiresAt
-        })
-        .pipe(Effect.mapError((cause) => new ApprovalRepoError({ cause }))),
-
-      approvalRequestRepo.markApproved(input.approvalRequestId, userAndSession.user.id).pipe(
+        },
+        attestation,
+        audit: [
+          ...(attested ? [auditEntry('verdict_attested')] : []),
+          ...(openOrder ? [auditEntry('approved_with_open_order')] : [])
+        ]
+      })
+      .pipe(
         Effect.catchTags({
-          SqlError: (cause) => Effect.fail(new ApprovalRepoError({ cause })),
+          // Two approvals racing to attest: the live-verdict index lets one
+          // through and the other rolls back whole.
+          SqlError: (cause) =>
+            Effect.fail(
+              isUniqueViolation(cause)
+                ? new ApprovalConflictError()
+                : new ApprovalRepoError({ cause })
+            ),
           DBNotFoundError: () =>
             Effect.fail(new ApprovalRequestNotFoundError({ id: input.approvalRequestId }))
         })
-      )
-    ]);
+      );
     const response = {
       id: approval.id,
       userId: approval.userId,
@@ -257,7 +264,7 @@ export const createApprovalProgram = (userAndSession: UserAndSession, input: App
     // Indexing on grant is still required; expiry needs no delayed job — the
     // search read path filters on the approval's expiry and re-verifies in
     // the DB, on both sides of the marketplace.
-    yield* scheduleSearchReconcile(role, response.userId);
+    yield* scheduleSearchReconcileFor(role, response.userId);
 
     const mailer = yield* Mailer;
     yield* sendMailBestEffort(
@@ -378,6 +385,16 @@ const approvalErrorToResponse = (c: HonoContext<HonoEnv>, error: ApprovalError) 
         },
         422
       );
+    case 'ApprovalConflictError':
+      return c.json(
+        {
+          error: {
+            code: 'APPROVAL_CONFLICT' as const,
+            message: 'This applicant changed a moment ago (approved, or their check came back). Reload to see the latest state.'
+          }
+        },
+        409
+      );
     case 'ApprovalReasonRequiredError':
       return c.json(
         {
@@ -405,7 +422,8 @@ const isApprovalError = (error: unknown): error is ApprovalError =>
   error instanceof ApprovalRequestNotFoundError ||
   error instanceof ApprovalEligibilityError ||
   error instanceof ApprovalIncompleteError ||
-  error instanceof ApprovalReasonRequiredError;
+  error instanceof ApprovalReasonRequiredError ||
+  error instanceof ApprovalConflictError;
 
 export async function revokeApprovalHandler(c: HonoContext<HonoEnv>) {
   const runtime = c.get('runtime');

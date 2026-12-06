@@ -120,6 +120,8 @@ const candidate = (
     createdAt: new Date('2026-06-12T00:00:00.000Z'),
     updatedAt: new Date('2026-06-12T00:00:00.000Z')
   },
+  // A current verified safety verdict: approval alone no longer lists a helper.
+  verification: { expiresOn: '2099-01-01' },
   services: [
     {
       id: '00000000-0000-7000-8000-000000000003',

@@ -1,4 +1,5 @@
 import { recoverFromMissingCollection } from './recover';
+import { verifiedUntilOf } from './verified-until';
 import { familySearchConfig, typesenseConfig } from '@repo/env';
 import {
   DBNotFoundError,
@@ -105,16 +106,6 @@ const unique = (values: Array<string>) => Array.from(new Set(values));
 /** Matching-side normalization: facet filters compare lowercase against
  * lowercase, while the original-cased fields stay for display. */
 const normalizeForMatch = (value: string) => value.trim().toLowerCase();
-
-/**
- * When a verification stops counting, as epoch ms. A `date` column compared
- * in UTC: valid through the whole of its expiry day, mirroring
- * `presentedStatus` in the API (which keeps a record valid ON the date).
- * A verified row with no expiry is treated as already lapsed — an unbounded
- * verification is exactly the failure a safety gate must not have.
- */
-const verifiedUntilOf = (expiresOn: string | null): number =>
-  expiresOn ? Date.parse(`${expiresOn}T23:59:59.999Z`) : 0;
 
 export const buildFamilySearchDocument = (
   candidate: FamilySearchCandidate

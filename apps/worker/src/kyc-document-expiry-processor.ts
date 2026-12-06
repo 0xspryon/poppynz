@@ -1,6 +1,6 @@
-import { KycDocumentRepo, ProviderSearchOutboxRepo } from '@repo/db';
-import { ProviderSearchQueue } from '@repo/queue';
+import { KycDocumentRepo } from '@repo/db';
 import { Effect } from 'effect';
+import { scheduleProviderSearchReconcile } from './provider-search-jobs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How far back the sweep looks. Re-indexing is idempotent, so a window of a
@@ -9,19 +9,6 @@ const LOOKBACK_DAYS = 7;
 
 const startOfUtcDay = (at: Date) =>
   new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
-
-/** Same shape as the API's helper: outbox row, then the job; failures are
- * swallowed (the read path already applies expiry, see below). */
-const scheduleProviderSearchReconcile = (userId: string) =>
-  Effect.all({ queue: ProviderSearchQueue, outboxRepo: ProviderSearchOutboxRepo }).pipe(
-    Effect.flatMap(({ queue, outboxRepo }) =>
-      outboxRepo
-        .createPending(userId)
-        .pipe(Effect.flatMap((outbox) => queue.enqueueReconcile({ outboxId: outbox.id, userId })))
-    ),
-    Effect.catchAllCause(() => Effect.void),
-    Effect.asVoid
-  );
 
 /**
  * Daily: re-index helpers whose approved credential has just lapsed (R9).

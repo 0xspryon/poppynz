@@ -1,4 +1,5 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
+import * as SqlClient from '@effect/sql/SqlClient';
 import type { SqlError } from '@effect/sql/SqlError';
 import {
   and,
@@ -14,7 +15,9 @@ import {
 } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DrizzleLive, DBNotFoundError } from '../effect-db';
-import { approval, user } from '../schema';
+import { approval, approvalRequest, safetyAuditEvent, safetyVerification, user } from '../schema';
+import type { SafetyAuditEventInput } from './safety-audit-repo';
+import type { SafetyVerificationCreateInput } from './safety-verification-repo';
 
 export type Approval = InferSelectModel<typeof approval>;
 export type NewApproval = InferInsertModel<typeof approval>;
@@ -39,9 +42,23 @@ export type ApprovalExpiryCandidate = Approval & {
   applicant: { email: string; name: string | null; role: string | null };
 };
 
+/** Everything an approval writes, applied together or not at all. */
+export type ApprovalGrantInput = {
+  approval: ApprovalCreateInput;
+  /** The verdict recorded from an attested criminal record check, if any. */
+  attestation: SafetyVerificationCreateInput | null;
+  /** Safety audit entries for admin overrides this approval makes. */
+  audit: ReadonlyArray<SafetyAuditEventInput>;
+};
+
 export class ApprovalRepo extends Context.Tag('@repo/db/ApprovalRepo')<
   ApprovalRepo,
   {
+    /** Grants an approval in one transaction: the attested verdict (if any),
+     * its audit entries, the approval and the request marked approved. A
+     * failure anywhere writes nothing, so a retry starts from scratch.
+     * DBNotFoundError when the request doesn't exist. */
+    grant: (input: ApprovalGrantInput) => Effect.Effect<Approval, SqlError | DBNotFoundError>;
     create: (input: ApprovalCreateInput) => Effect.Effect<Approval, SqlError>;
     findCurrentByUserId: (userId: string) => Effect.Effect<Approval, SqlError | DBNotFoundError>;
     listByUserId: (userId: string) => Effect.Effect<Array<Approval>, SqlError>;
@@ -65,8 +82,38 @@ export const ApprovalRepoLive = Layer.effect(
   ApprovalRepo,
   Effect.gen(function* () {
     const db = yield* PgDrizzle.PgDrizzle;
+    const sqlClient = yield* SqlClient.SqlClient;
 
     return {
+      grant: ({ approval: input, attestation, audit }) =>
+        sqlClient.withTransaction(
+          Effect.gen(function* () {
+            if (attestation) {
+              yield* db.insert(safetyVerification).values(attestation);
+            }
+            if (audit.length > 0) {
+              yield* db.insert(safetyAuditEvent).values([...audit]);
+            }
+            const marked = yield* db
+              .update(approvalRequest)
+              .set({
+                status: 'approved',
+                reviewedBy: input.approvedBy,
+                reviewedAt: new Date(),
+                reason: null,
+                updatedAt: new Date()
+              })
+              .where(eq(approvalRequest.id, input.approvalRequestId))
+              .returning({ id: approvalRequest.id });
+            if (marked.length === 0) {
+              return yield* Effect.fail(
+                new DBNotFoundError({ entity: 'approvalRequest', value: input.approvalRequestId })
+              );
+            }
+            const [created] = yield* db.insert(approval).values(input).returning();
+            return created!;
+          })
+        ),
       create: (input) =>
         db
           .insert(approval)
@@ -172,6 +219,7 @@ export const ApprovalRepoDefault = ApprovalRepoLive.pipe(Layer.provide(DrizzleLi
 
 export const makeApprovalRepoTest = (implementation: Partial<Context.Tag.Service<ApprovalRepo>>) =>
   Layer.succeed(ApprovalRepo, {
+    grant: () => Effect.fail(new DBNotFoundError({ entity: 'approvalRequest', value: '' })),
     create: () => Effect.fail(new DBNotFoundError({ entity: 'approval', value: '' }) as never),
     findCurrentByUserId: () => Effect.fail(new DBNotFoundError({ entity: 'approval', value: '' })),
     listByUserId: () => Effect.succeed([]),

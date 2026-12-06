@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { approvalBlockers, describeBlocker, submissionBlockers } from './approval-readiness';
+import {
+  approvalBlockers,
+  describeBlocker,
+  submissionBlockers,
+  waiveCoveredSafetyGate
+} from './approval-readiness';
 
 const entry = (
   name: string,
@@ -137,5 +142,25 @@ describe('describeBlocker', () => {
     expect(
       describeBlocker({ kind: 'document_expired', documentTypeId: 'x', name: 'First Aid' })
     ).toBe('First Aid has expired and needs a new upload');
+  });
+});
+
+describe('waiveCoveredSafetyGate', () => {
+  const checklist = [
+    { documentTypeId: 'gate', isSafetyGate: true },
+    { documentTypeId: 'id', isSafetyGate: false }
+  ];
+  const blockers = [
+    { kind: 'document_missing' as const, documentTypeId: 'gate', name: 'Vulnerable Sector Check' },
+    { kind: 'document_missing' as const, documentTypeId: 'id', name: 'Government ID' },
+    { kind: 'photo_missing' as const }
+  ];
+
+  it("drops only the gate's missing entry when the admin is attesting", () => {
+    expect(waiveCoveredSafetyGate(blockers, checklist, true)).toEqual(blockers.slice(1));
+  });
+
+  it('keeps every blocker when there is nothing to attest', () => {
+    expect(waiveCoveredSafetyGate(blockers, checklist, false)).toEqual(blockers);
   });
 });

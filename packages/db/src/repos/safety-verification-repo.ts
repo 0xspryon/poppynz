@@ -220,3 +220,24 @@ export const EmptySafetyVerificationRepoTest = makeSafetyVerificationRepoTest({
   markExpiryNotified: notFound,
   listLapsed: () => Effect.succeed([])
 });
+
+/** A live, verified verdict for everyone — for suites that exercise other
+ * behaviour behind the safety and counterpart gates. */
+export const VerifiedSafetyVerificationRepoTest = makeSafetyVerificationRepoTest({
+  findLive: (userId, role) =>
+    Effect.succeed({
+      id: `sv-${userId}`,
+      userId,
+      role,
+      status: 'verified',
+      expiresOn: '2099-01-01'
+    } as SafetyVerification),
+  findById: notFound,
+  listByUser: () => Effect.succeed([]),
+  listForReview: () => Effect.succeed([]),
+  create: () => notFound() as never,
+  update: notFound,
+  listExpiringForNotification: () => Effect.succeed([]),
+  markExpiryNotified: notFound,
+  listLapsed: () => Effect.succeed([])
+});

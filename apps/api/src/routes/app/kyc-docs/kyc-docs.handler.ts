@@ -217,6 +217,23 @@ const ensureFetchablePricing = (merged: {
 };
 
 /**
+ * A province narrows a country's check (SOQUIJ: Canada, Quebec). Without a
+ * real country it would be stored and silently ignored, so it is refused —
+ * checked against the merged state, like pricing.
+ */
+export const ensureProvinceHasCountry = (merged: {
+  countryCode: string | null;
+  provinceCode: string | null;
+}) =>
+  !!merged.provinceCode && (!merged.countryCode || merged.countryCode === '*')
+    ? Effect.fail(
+        new KycValidationError({
+          message: 'A province only applies with a country: set the country too.'
+        })
+      )
+    : Effect.void;
+
+/**
  * One safety gate per role.
  *
  * Two gate types for the same role would put two checklist entries in front
@@ -280,6 +297,10 @@ export const createKycDocumentTypeRouteProgram = (c: HonoContext<HonoEnv>, heade
       credibledCheckTypeValue: input.credibledCheckTypeValue ?? null,
       credibledCostCents: input.credibledCostCents ?? null
     });
+    yield* ensureProvinceHasCountry({
+      countryCode: input.countryCode ?? null,
+      provinceCode: input.provinceCode ?? null
+    });
     const repo = yield* KycDocumentTypeRepo;
     const appliesToRole = input.appliesToRole ?? 'service-provider';
     if (input.isSafetyGate) {
@@ -311,6 +332,10 @@ export const updateKycDocumentTypeRouteProgram = (
         input.credibledCostCents !== undefined
           ? input.credibledCostCents
           : current.credibledCostCents
+    });
+    yield* ensureProvinceHasCountry({
+      countryCode: input.countryCode !== undefined ? input.countryCode : current.countryCode,
+      provinceCode: input.provinceCode !== undefined ? input.provinceCode : current.provinceCode
     });
     // Checked against the MERGED state, like pricing: a PATCH that only moves
     // the role, or only sets the flag, must not slip a second gate in.

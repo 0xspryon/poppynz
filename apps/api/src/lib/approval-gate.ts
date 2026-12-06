@@ -1,6 +1,7 @@
-import { ApprovalRepo, type User } from '@repo/db';
+import { ApprovalRepo, SafetyVerificationRepo, type User } from '@repo/db';
 import { Data, Effect } from 'effect';
 import type { UserAndSession } from './effect-auth';
+import { isVerified, toDateOnly } from './safety-verification';
 
 /**
  * The approval gate: a live admin approval is what lets an applicant use the
@@ -73,15 +74,15 @@ export const approvalGateUnavailableResponseBody = {
   message: 'We could not confirm your approval. Please try again shortly.'
 };
 
-/** The other side of a reach-out or contract has no live approval (or is
- * banned). Routes decide how much to reveal: reach-out maps this to "not
+/** The other side of a reach-out or contract has no live approval, no
+ * current verified safety verdict, or is banned. Routes decide how much to reveal: reach-out maps this to "not
  * found", a contract inside an existing conversation says so plainly. */
 export class CounterpartNotApprovedError extends Data.TaggedError(
   'CounterpartNotApprovedError'
 )<{}> {}
 
 export const requireCounterpartApproval = (
-  counterpart: Pick<User, 'id' | 'banned' | 'banExpires'>
+  counterpart: Pick<User, 'id' | 'role' | 'banned' | 'banExpires'>
 ) =>
   Effect.gen(function* () {
     const now = new Date();
@@ -98,4 +99,17 @@ export const requireCounterpartApproval = (
         SqlError: () => Effect.fail(new ApprovalGateUnavailableError())
       })
     );
+    // An approval doesn't prove the verdict is still good: it can go back to
+    // review or be rejected after approval (a Credibled result that isn't
+    // clean), or lapse before the approval does. The applicant's own actions
+    // check their verdict; this holds the other side to the same rule.
+    const role = applicantRoleOf(counterpart.role);
+    if (role === null) return;
+    const verdict = yield* SafetyVerificationRepo.pipe(
+      Effect.flatMap((verdicts) => verdicts.findLive(counterpart.id, role)),
+      Effect.catchTag('SqlError', () => Effect.fail(new ApprovalGateUnavailableError()))
+    );
+    if (!isVerified(verdict, toDateOnly(now))) {
+      return yield* Effect.fail(new CounterpartNotApprovedError());
+    }
   });

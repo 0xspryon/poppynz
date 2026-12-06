@@ -1098,9 +1098,11 @@ export const decideSafetyVerificationRouteProgram = (
     const currentDate = today();
     const now = new Date();
 
-    // A family's discoverability rides directly on this verdict (providers'
-    // rides on their approval, which already requires it), so a decision
-    // either way re-indexes them. Best-effort: the read path re-verifies.
+    // A family's discoverability rides directly on this verdict, so a decision
+    // either way re-indexes them. Best-effort: the read path re-verifies — and
+    // for helpers it is the read path alone that drops a stale index entry
+    // once their verdict stops being verified (search reconciles what it
+    // skips).
     const reindex =
       record.role === 'family' ? scheduleFamilySearchReconcile(record.userId) : Effect.void;
 

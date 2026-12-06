@@ -15,7 +15,11 @@ import {
 import { Context, Effect, Layer } from 'effect';
 import { DBNotFoundError, DrizzleLive } from '../effect-db';
 import { checkOrder, checkOrderItem, kycDocument, safetyVerification } from '../schema';
-import type { SafetyVerification, SafetyVerificationInsert } from './safety-verification-repo';
+import {
+  terminalSafetyVerificationStatuses,
+  type SafetyVerification,
+  type SafetyVerificationInsert
+} from './safety-verification-repo';
 
 export type CheckOrder = InferSelectModel<typeof checkOrder>;
 export type CheckOrderInsert = InferInsertModel<typeof checkOrder>;
@@ -78,6 +82,83 @@ export type CheckOrderCompletionInput = {
     SafetyVerificationInsert,
     'consentAt' | 'consentPolicyVersion' | 'issuedOn' | 'expiresOn'
   >;
+};
+
+const outcomeSeverity: Record<CheckOrderOutcome, number> = {
+  cleared: 0,
+  inconclusive: 1,
+  not_cleared: 2
+};
+
+/**
+ * The result that counts for an order, leaving out checks an admin marked
+ * not applicable: their findings are no longer evidence, so they can neither
+ * clear nor hold up the applicant. With no per-check breakdown the overall
+ * outcome stands; with every reported check marked not applicable, nothing
+ * counts against the applicant.
+ */
+export const countingOutcome = (
+  result: Pick<CheckOrderResultInput, 'outcome' | 'checks'>,
+  items: ReadonlyArray<Pick<CheckOrderItem, 'credibledCheckTypeValue' | 'notApplicableAt'>>
+): CheckOrderOutcome => {
+  if (result.checks.length === 0) return result.outcome;
+  const waived = new Set(
+    items.filter((item) => item.notApplicableAt !== null).map((item) => item.credibledCheckTypeValue)
+  );
+  return result.checks
+    .filter((check) => check.value === null || !waived.has(check.value))
+    .reduce<CheckOrderOutcome>(
+      (worst, check) =>
+        outcomeSeverity[check.outcome] > outcomeSeverity[worst] ? check.outcome : worst,
+      'cleared'
+    );
+};
+
+/** A criminal record check, Canadian or international (by Credibled value). */
+const isCriminalRecordCheckValue = (value: string) => value.includes('criminal_record');
+
+/**
+ * What a completed order changes on a verdict that already holds the live
+ * slot (an admin attested the criminal record check while it was open).
+ *
+ * - Anything short of a clean result on the checks that still count sends it
+ *   back to review.
+ * - Credibled's consent is recorded where the verdict has none.
+ * - A clean criminal record check that still counts is fresher evidence than
+ *   the attested upload, so its dates replace the verdict's when they run
+ *   later. A clean result on optional checks alone says nothing about the
+ *   criminal record, so it leaves the dates alone.
+ */
+export const attachToLiveVerdict = (
+  live: SafetyVerification,
+  orderId: string,
+  input: CheckOrderCompletionInput,
+  items: ReadonlyArray<Pick<CheckOrderItem, 'credibledCheckTypeValue' | 'notApplicableAt'>>
+): Partial<SafetyVerificationInsert> => {
+  const clean = countingOutcome(input.result, items) === 'cleared';
+  const coversCriminalRecord = items.some(
+    (item) =>
+      item.notApplicableAt === null && isCriminalRecordCheckValue(item.credibledCheckTypeValue)
+  );
+  const { issuedOn, expiresOn } = input.verification;
+  const fresher =
+    clean &&
+    coversCriminalRecord &&
+    !!issuedOn &&
+    !!expiresOn &&
+    (live.expiresOn === null || expiresOn > live.expiresOn);
+  return {
+    checkOrderId: live.checkOrderId ?? orderId,
+    ...(clean ? {} : { status: 'review_required' as const }),
+    ...(live.consentAt === null
+      ? {
+          consentAt: input.verification.consentAt,
+          consentPolicyVersion: input.verification.consentPolicyVersion
+        }
+      : {}),
+    ...(fresher ? { issuedOn, expiresOn } : {}),
+    updatedAt: new Date()
+  };
 };
 
 /** A finished order and its items, for the reviewing administrator. */
@@ -298,12 +379,18 @@ export const CheckOrderRepoLive = Layer.effect(
               return null;
             }
 
+            const items = yield* db
+              .select()
+              .from(checkOrderItem)
+              .where(eq(checkOrderItem.orderId, order.id));
+
             // A verdict may already hold the live slot: an admin approved on an
             // attested criminal record check while this order was still open.
             // Attach the order to it rather than inserting a second live row
             // (the unique index would refuse it), and send anything short of a
-            // clean result back to review — the gate closes until a person
-            // decides again.
+            // clean result on the checks that still count back to review —
+            // the helper drops out of search and can't be contacted or booked
+            // until a person decides again.
             const [live] = yield* db
               .select()
               .from(safetyVerification)
@@ -312,18 +399,14 @@ export const CheckOrderRepoLive = Layer.effect(
                   eq(safetyVerification.userId, order.userId),
                   eq(safetyVerification.role, order.role),
                   isNull(safetyVerification.deletedAt),
-                  notInArray(safetyVerification.status, ['rejected', 'expired'])
+                  notInArray(safetyVerification.status, terminalSafetyVerificationStatuses)
                 )
               )
               .limit(1);
             const created = live
               ? yield* db
                   .update(safetyVerification)
-                  .set({
-                    checkOrderId: live.checkOrderId ?? order.id,
-                    ...(input.result.outcome === 'cleared' ? {} : { status: 'review_required' }),
-                    updatedAt: new Date()
-                  })
+                  .set(attachToLiveVerdict(live, order.id, input, items))
                   .where(eq(safetyVerification.id, live.id))
                   .returning()
               : yield* db
@@ -346,10 +429,6 @@ export const CheckOrderRepoLive = Layer.effect(
             // completed. An existing upload for the same type is left alone
             // unless it was rejected (or deleted), in which case the fetched
             // result supersedes it.
-            const items = yield* db
-              .select()
-              .from(checkOrderItem)
-              .where(eq(checkOrderItem.orderId, order.id));
             for (const item of items) {
               const check = input.result.checks.find(
                 (entry) => entry.value === item.credibledCheckTypeValue
@@ -364,6 +443,10 @@ export const CheckOrderRepoLive = Layer.effect(
                   })
                   .where(eq(checkOrderItem.id, item.id));
               }
+
+              // A check marked not applicable is no longer evidence on its way,
+              // so it doesn't land on the checklist either.
+              if (item.notApplicableAt !== null) continue;
 
               yield* db
                 .insert(kycDocument)

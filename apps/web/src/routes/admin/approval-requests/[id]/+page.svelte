@@ -241,6 +241,8 @@
 				return m.admin_requests_error_incomplete();
 			case 'APPROVAL_REASON_REQUIRED':
 				return m.admin_requests_error_reason_required();
+			case 'APPROVAL_CONFLICT':
+				return m.admin_requests_error_approve_conflict();
 			case 'INVALID_APPROVAL_INPUT':
 				return m.admin_requests_error_approve_invalid();
 			case 'APPROVAL_REQUEST_MISMATCH':

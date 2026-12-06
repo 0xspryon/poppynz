@@ -124,6 +124,27 @@ export const attestableCriminalCheck = <
       (isCriminalRecordCheck(entry) || /criminal record/i.test(entry.name))
   ) ?? null;
 
+/**
+ * The safety-gate entry on the checklist only mirrors the verdict, and with
+ * no verdict it reads "missing". When the admin is about to attest an
+ * approved criminal record check, that attestation IS the verdict, so the
+ * mirror must not block it — otherwise attesting would work only while the
+ * gate type happens to be optional.
+ */
+export const waiveSafetyGateWhenAttesting = (
+  blockers: ReadonlyArray<ApprovalBlocker>,
+  checklist: ReadonlyArray<Pick<DocumentChecklistEntry, 'documentTypeId' | 'isSafetyGate'>>,
+  attesting: boolean
+): Array<ApprovalBlocker> => {
+  if (!attesting) return [...blockers];
+  const gateIds = new Set(
+    checklist.filter((entry) => entry.isSafetyGate).map((entry) => entry.documentTypeId)
+  );
+  return blockers.filter(
+    (blocker) => !(blocker.kind === 'document_missing' && gateIds.has(blocker.documentTypeId))
+  );
+};
+
 /** One line per blocker, for error messages and the admin UI. */
 export const describeBlocker = (blocker: ApprovalBlocker): string => {
   switch (blocker.kind) {

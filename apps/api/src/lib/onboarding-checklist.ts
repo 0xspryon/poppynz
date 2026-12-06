@@ -117,6 +117,33 @@ export const checkAppliesTo = (
   return scope.livedAbroad.includes(type.countryCode);
 };
 
+/**
+ * Countries the "lived abroad" question can offer: those with an OPTIONAL
+ * check of their own (a required check is shown anyway, so naming its
+ * country would change nothing), plus OTHER when a generic international one
+ * exists. Never the country the applicant lives in.
+ */
+export const abroadCountryOptionsFor = (
+  types: ReadonlyArray<
+    Pick<KycDocumentType, 'appliesToRole' | 'isOptional' | 'countryCode'>
+  >,
+  role: SafetyVerificationRole,
+  scope: Pick<CheckScope, 'country'>
+): Array<string> =>
+  [
+    ...new Set(
+      types
+        .filter(
+          (type) =>
+            type.appliesToRole === role &&
+            type.isOptional &&
+            !!type.countryCode &&
+            type.countryCode !== scope.country
+        )
+        .map((type) => (type.countryCode === '*' ? 'OTHER' : (type.countryCode as string)))
+    )
+  ].sort();
+
 export const buildDocumentChecklist = (
   types: Array<KycDocumentType>,
   docs: Array<KycDocument>,
@@ -242,21 +269,14 @@ export const loadChecklistWithTypes =
         scope
       );
 
-      // Countries the "lived outside Canada" question can offer: those with a
-      // check of their own, plus OTHER when a generic international one exists.
-      const foreign = types.filter(
-        (type) =>
-          type.appliesToRole === role && !!type.countryCode && type.countryCode !== scope.country
-      );
-      const abroadCountryOptions = [
-        ...new Set(
-          foreign.map((type) => (type.countryCode === '*' ? 'OTHER' : (type.countryCode as string)))
-        )
-      ].sort();
+      const abroadCountryOptions = abroadCountryOptionsFor(types, role, scope);
 
       return {
         checklist,
         screening: {
+          // Where the applicant lives (ISO code), so the question can ask
+          // about time spent outside it rather than outside Canada.
+          country: scope.country,
           livedAbroadCountries: profile?.livedAbroadCountries ?? null,
           abroadCountryOptions
         },

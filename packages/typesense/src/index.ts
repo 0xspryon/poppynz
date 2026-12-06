@@ -1,4 +1,5 @@
 import { recoverFromMissingCollection } from './recover';
+import { verifiedUntilOf } from './verified-until';
 import { providerSearchConfig, typesenseConfig } from '@repo/env';
 import {
   DBNotFoundError,
@@ -31,6 +32,9 @@ export type ProviderSearchDocument = {
   minHourlyRateCents: number;
   maxHourlyRateCents: number;
   currencies: Array<string>;
+  /** When the helper stops being findable: the earlier of their approval's
+   * expiry and their safety verification's. Named for the approval it first
+   * carried; the read path filters on it, so either lapsing hides them. */
   approvalExpiresAt: number;
   updatedAt: number;
 };
@@ -114,14 +118,22 @@ const normalizeForMatch = (value: string) => value.trim().toLowerCase();
 export const buildProviderSearchDocument = (
   candidate: ProviderSearchCandidate
 ): ProviderSearchDocument | null => {
-  const { profile, approval, services } = candidate;
+  const { profile, approval, verification, services } = candidate;
   const activeServices = services.filter((service) => service.deletedAt === null);
 
   if (profile.role !== 'service-provider') return null;
   // A ban with no expiry is permanent; an expiry in the past means the ban has lapsed.
   if (profile.banned === true && (profile.banExpires === null || profile.banExpires > new Date()))
     return null;
-  if (!approval || approval.expiresAt <= new Date()) return null;
+  // Nobody is findable without a live approval AND a current verified safety
+  // verdict. Approval alone isn't enough: the verdict can go back to review or
+  // be rejected after approval (a Credibled result that isn't clean), or lapse
+  // before it. Whichever ends first is the cutoff the read path filters on.
+  const visibleUntil = Math.min(
+    approval ? approval.expiresAt.getTime() : 0,
+    verification ? verifiedUntilOf(verification.expiresOn) : 0
+  );
+  if (visibleUntil <= Date.now()) return null;
   if (typeof profile.latitude !== 'number' || typeof profile.longitude !== 'number') return null;
   if (!profile.city || !profile.stateProvince) return null;
   if (activeServices.length === 0) return null;
@@ -152,7 +164,7 @@ export const buildProviderSearchDocument = (
     minHourlyRateCents: Math.min(...rates),
     maxHourlyRateCents: Math.max(...rates),
     currencies: unique(activeServices.map((service) => service.currency)),
-    approvalExpiresAt: approval.expiresAt.getTime(),
+    approvalExpiresAt: visibleUntil,
     updatedAt: Date.now()
   };
 };

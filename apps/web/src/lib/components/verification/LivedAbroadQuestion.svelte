@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** "Have you lived outside Canada in the last 5 years?" Other countries'
+	/** "Have you lived outside <country> in the last 5 years?" Other countries'
 	 * checks stay hidden unless the applicant says yes and picks the countries;
 	 * the API scopes the checklist from the saved answer. */
 	import { updateProfile } from '$lib/api/provider-profile';
@@ -8,7 +8,11 @@
 	import { toast } from '$lib/toast.svelte';
 
 	interface Props {
-		screening: { livedAbroadCountries: Array<string> | null; abroadCountryOptions: Array<string> };
+		screening: {
+			country: string;
+			livedAbroadCountries: Array<string> | null;
+			abroadCountryOptions: Array<string>;
+		};
 		onchanged: () => Promise<void>;
 	}
 
@@ -50,7 +54,7 @@
 {#if screening.abroadCountryOptions.length > 0}
 	<fieldset class="mb-4 rounded-[10px] border border-card-border bg-base-100 p-4">
 		<legend class="px-1 text-sm font-semibold text-base-content">
-			{m.verify_abroad_question()}
+			{m.verify_abroad_question({ country: label(screening.country) })}
 		</legend>
 		<p class="text-xs text-base-content-muted">{m.verify_abroad_hint()}</p>
 		<div class="mt-2 flex gap-2">

@@ -44,13 +44,16 @@ const validateReason = validateInput(
 );
 const isUuid = Schema.is(Schema.UUID);
 
-const adminWithReason = (c: HonoContext<HonoEnv>, headers: Headers) =>
+/** Who is asking, then why: the admin and their reason for the audit log. */
+export const adminWithReason = (c: HonoContext<HonoEnv>, headers: Headers) =>
   Effect.gen(function* () {
-    const { reason } = yield* validateReason(yield* parseJsonBody(c, inputError));
+    // Who is asking comes first: a signed-out or unauthorised caller learns
+    // nothing about what a valid body looks like.
     const authenticated = yield* authenticate(headers);
     const admin = yield* requirePermissions(headers, { safetyVerification: ['review'] })(
       authenticated
     );
+    const { reason } = yield* validateReason(yield* parseJsonBody(c, inputError));
     return { reason, actorUserId: admin.user.id };
   });
 

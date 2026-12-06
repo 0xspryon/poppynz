@@ -41,7 +41,7 @@ const makeUser = (overrides: Partial<User> = {}): User => ({
 const makeApp = (
   options: {
     existingUser?: User | null;
-    sendSigninLink?: (input: {
+    sendSigninCode?: (input: {
       email: string;
       headers: Headers;
     }) => Effect.Effect<void, SigninAuthError>;
@@ -51,7 +51,7 @@ const makeApp = (
     Layer.mergeAll(
       EmptySignupIntentRepoTest,
       EmptySignupServiceTest,
-      makeSigninServiceTest({ sendSigninLink: options.sendSigninLink ?? (() => Effect.void) }),
+      makeSigninServiceTest({ sendSigninCode: options.sendSigninCode ?? (() => Effect.void) }),
       EmptyUserProfileRepoTest,
       EmptyApprovalRepoTest,
       EmptyApprovalRequestRepoTest,
@@ -93,11 +93,11 @@ const makeApp = (
 };
 
 describe('POST /auth/sign-in', () => {
-  it('returns success and sends a signin link', async () => {
-    const sentLinks: Array<{ email: string; headers: Headers }> = [];
+  it('returns success and sends a sign-in code', async () => {
+    const sentCodes: Array<{ email: string; headers: Headers }> = [];
     const app = makeApp({
-      sendSigninLink: (input) => {
-        sentLinks.push(input);
+      sendSigninCode: (input) => {
+        sentCodes.push(input);
         return Effect.void;
       }
     });
@@ -110,8 +110,8 @@ describe('POST /auth/sign-in', () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(sentLinks).toHaveLength(1);
-    expect(sentLinks[0]?.email).toBe('user@example.com');
+    expect(sentCodes).toHaveLength(1);
+    expect(sentCodes[0]?.email).toBe('user@example.com');
   });
 
   it('returns a safe invalid input response', async () => {
@@ -133,12 +133,12 @@ describe('POST /auth/sign-in', () => {
     });
   });
 
-  it('returns 404 and does not send a link for a missing user', async () => {
-    const sentLinks: Array<unknown> = [];
+  it('returns 404 and does not send a code for a missing user', async () => {
+    const sentCodes: Array<unknown> = [];
     const app = makeApp({
       existingUser: null,
-      sendSigninLink: (input) => {
-        sentLinks.push(input);
+      sendSigninCode: (input) => {
+        sentCodes.push(input);
         return Effect.void;
       }
     });
@@ -156,12 +156,12 @@ describe('POST /auth/sign-in', () => {
         message: 'No account exists for this email.'
       }
     });
-    expect(sentLinks).toEqual([]);
+    expect(sentCodes).toEqual([]);
   });
 
-  it('returns a safe magic-link failure response', async () => {
+  it('returns a safe code-sending failure response', async () => {
     const app = makeApp({
-      sendSigninLink: () => Effect.fail(new SigninAuthError({ cause: new Error('auth down') }))
+      sendSigninCode: () => Effect.fail(new SigninAuthError({ cause: new Error('auth down') }))
     });
 
     const res = await app.request('/api/v1/auth/sign-in', {
@@ -173,8 +173,8 @@ describe('POST /auth/sign-in', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({
       error: {
-        code: 'SIGNIN_LINK_FAILED',
-        message: 'Unable to send sign-in link.'
+        code: 'SIGNIN_CODE_FAILED',
+        message: 'Unable to send sign-in code.'
       }
     });
   });

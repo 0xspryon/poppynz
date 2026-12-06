@@ -32,7 +32,7 @@
  * Addresses: the historical @example.test ones, or — with `emailBase`
  * (UAT_EMAIL_BASE, e.g. kay@poppynz.com) — plus-addresses of it
  * (kay+fiona@…, kay+hana@…, kay+robin@…, kay+theo@…, kay+paula@…,
- * kay+accountant@…), so magic links reach a real mailbox on staging.
+ * kay+accountant@…), so sign-in codes reach a real mailbox on staging.
  *
  * `payoutAccountReference` (acct_…) upserts Hana's Stripe payout account in
  * `onboarding` with `refreshed_at = NULL`, so the API re-fetches its real

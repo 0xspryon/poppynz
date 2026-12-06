@@ -1,4 +1,4 @@
-import { landingPathFor } from '$lib/role-landing';
+import type { SessionRole } from './profile';
 import { browser } from '$app/environment';
 import { apiClient, call, type ApiResult, type ErrorsOf } from './client';
 
@@ -12,26 +12,14 @@ export interface PendingAuth {
 	sentAt: number;
 }
 
-export type AuthDestination =
-	| '/'
-	| '/admin'
-	| '/accountant'
-	| '/auth/expired'
-	| '/service-provider/dashboard'
-	| '/family/profile';
-
-export interface VerifyResult {
-	status: 'ok' | 'expired';
-	/** Where the app should land after a successful verification. */
-	destination: AuthDestination;
-}
-
 const signUpEndpoint = apiClient.auth['sign-up'].$post;
 const signInEndpoint = apiClient.auth['sign-in'].$post;
+const verifyCodeEndpoint = apiClient.auth['verify-code'].$post;
 
-export type SignUpLinkError = ErrorsOf<typeof signUpEndpoint>;
-export type SignInLinkError = ErrorsOf<typeof signInEndpoint>;
-export type ResendLinkError = SignUpLinkError | SignInLinkError;
+export type SignUpCodeError = ErrorsOf<typeof signUpEndpoint>;
+export type SignInCodeError = ErrorsOf<typeof signInEndpoint>;
+export type ResendCodeError = SignUpCodeError | SignInCodeError;
+export type VerifyCodeError = ErrorsOf<typeof verifyCodeEndpoint>;
 
 const STORAGE_KEY = 'poppynz:pending-auth';
 
@@ -57,10 +45,10 @@ export function clearPendingAuth(): void {
 	sessionStorage.removeItem(STORAGE_KEY);
 }
 
-export async function requestSignUpLink(input: {
+export async function requestSignUpCode(input: {
 	email: string;
 	role: Role;
-}): Promise<ApiResult<PendingAuth, SignUpLinkError>> {
+}): Promise<ApiResult<PendingAuth, SignUpCodeError>> {
 	const result = await call(signUpEndpoint({ json: input }));
 	if (!result.ok) return result;
 	return {
@@ -69,9 +57,9 @@ export async function requestSignUpLink(input: {
 	};
 }
 
-export async function requestSignInLink(input: {
+export async function requestSignInCode(input: {
 	email: string;
-}): Promise<ApiResult<PendingAuth, SignInLinkError>> {
+}): Promise<ApiResult<PendingAuth, SignInCodeError>> {
 	const result = await call(signInEndpoint({ json: input }));
 	if (!result.ok) return result;
 	return {
@@ -80,41 +68,38 @@ export async function requestSignInLink(input: {
 	};
 }
 
-/** Re-sends the pending magic link; resolves null when there is nothing pending. */
-export async function resendMagicLink(): Promise<ApiResult<PendingAuth, ResendLinkError> | null> {
+/**
+ * Sends a fresh code, which cancels the previous one. Resends the pending
+ * sign-up or sign-in when there is one; with only an email (the page was
+ * opened from the mail's link in another tab) it sends a sign-in code.
+ * Resolves null when there is no email to send to.
+ */
+export async function resendSignInCode(
+	email?: string
+): Promise<ApiResult<PendingAuth, ResendCodeError> | null> {
 	const pending = getPendingAuth();
-	if (!pending) return null;
-	return pending.intent === 'sign-up' && pending.role
-		? requestSignUpLink({ email: pending.email, role: pending.role })
-		: requestSignInLink({ email: pending.email });
+	if (pending && (!email || pending.email === email)) {
+		return pending.intent === 'sign-up' && pending.role
+			? requestSignUpCode({ email: pending.email, role: pending.role })
+			: requestSignInCode({ email: pending.email });
+	}
+	return email ? requestSignInCode({ email }) : null;
 }
 
 /**
- * Verify a magic-link token against better-auth. Without a callbackURL the
- * endpoint responds with JSON (and sets the session cookie); invalid or
- * expired tokens redirect, which we treat as "expired". Admins land on the
- * console; everyone else on the app entry until post-auth homes exist here.
+ * Checks an emailed code. On success the API has set the session cookie;
+ * the fresh session (and its role, for the landing) comes back with it.
  */
-export async function verifyMagicLink(token: string): Promise<VerifyResult> {
-	if (!token) {
-		return { status: 'expired', destination: '/auth/expired' };
-	}
-	let res: Response;
-	try {
-		res = await fetch(`/api/auth/magic-link/verify?token=${encodeURIComponent(token)}`, {
-			credentials: 'same-origin',
-			redirect: 'manual'
-		});
-	} catch {
-		return { status: 'expired', destination: '/auth/expired' };
-	}
-	if (!res.ok) {
-		return { status: 'expired', destination: '/auth/expired' };
-	}
+export async function verifyCode(input: {
+	email: string;
+	code: string;
+}): Promise<ApiResult<{ role: SessionRole | null }, VerifyCodeError>> {
+	const result = await call(verifyCodeEndpoint({ json: input }));
+	if (!result.ok) return result;
 	const { fetchSession } = await import('./profile');
 	const session = await fetchSession();
 	clearPendingAuth();
-	return { status: 'ok', destination: landingPathFor(session?.role) ?? '/' };
+	return { ok: true, data: { role: session?.role ?? null } };
 }
 
 export async function signOut(): Promise<void> {
@@ -134,10 +119,10 @@ export async function signOut(): Promise<void> {
 	endSession();
 }
 
-const devMagicLinkEndpoint = apiClient.auth.dev['magic-link'].$get;
+const devSignInCodeEndpoint = apiClient.auth.dev['sign-in-code'].$get;
 
-/** Dev only (UAT #32, B10): the latest real magic link sent to `email`, for
- * the check-email page's mock inbox. The API answers 404 outside dev. */
-export async function getDevMagicLink(email: string) {
-	return call(devMagicLinkEndpoint({ query: { email } } as never));
+/** Dev only (UAT #32, B10): the latest real code sent to `email`, for the
+ * check-email page's mock inbox. The API answers 404 outside dev. */
+export async function getDevSignInCode(email: string) {
+	return call(devSignInCodeEndpoint({ query: { email } } as never));
 }

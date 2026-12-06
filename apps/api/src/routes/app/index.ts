@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { signupRoute } from './auth/signup/signup';
 import { signinRoute } from './auth/signin/signin';
+import { verifyCodeRoute } from './auth/verify-code/verify-code';
 import { mountedDevInboxRoute } from './auth/dev-inbox/dev-inbox';
 import type { HonoEnv } from '../../app-env';
 import { profileRoute } from './me/profile';
@@ -49,6 +50,7 @@ import { adminCapabilitiesRoute, mountedBillingClockRoute } from './admin/billin
 export const appRoutes = new Hono<HonoEnv>()
   .route('/auth', signupRoute)
   .route('/auth', signinRoute)
+  .route('/auth', verifyCodeRoute)
   .route('/auth', mountedDevInboxRoute())
   .route('/me/profile', profileRoute)
   .route('/me/onboarding', onboardingRoute)

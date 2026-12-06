@@ -3,7 +3,6 @@ import { languageDetector } from 'hono/language';
 import type { BaseAppEnv, AppRuntime } from './app-env';
 import type { ManagedRuntime } from 'effect';
 import { auth } from './lib/auth';
-import { hasMalformedCallbackParam } from './lib/magic-link-guard';
 import { resolveUiOrigin } from './lib/ui-origin';
 import { appRoutes } from './routes/app/index';
 import { credibledWebhookRoute } from './routes/webhooks/credibled';
@@ -43,18 +42,12 @@ export const createApp = (
       return c.text('Up!');
     })
 
-    .all('/api/auth/*', (c) => {
-      // Mangled magic links would otherwise 500 inside better-auth.
-      if (
-        c.req.path.endsWith('/magic-link/verify') &&
-        hasMalformedCallbackParam((key) => c.req.query(key))
-      ) {
-        return c.redirect(
-          `${resolveUiOrigin(c.req.raw.headers)}/auth/sign-in/error?error=INVALID_TOKEN`
-        );
-      }
-      return auth.handler(c.req.raw);
-    })
+    // Sign-in links mailed before the switch to codes: send them to the
+    // sign-in page, which says links are retired, instead of a bare 404.
+    .get('/api/auth/magic-link/verify', (c) =>
+      c.redirect(`${resolveUiOrigin(c.req.raw.headers)}/auth/sign-in?link=retired`)
+    )
+    .all('/api/auth/*', (c) => auth.handler(c.req.raw))
     // Public ingress — deliberately OUTSIDE the app router and its session
     // middleware. Authenticity comes from the HMAC signature alone, and the
     // audience comes from the path because Credibled's payload identifies

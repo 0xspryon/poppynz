@@ -51,7 +51,8 @@ export const impersonationConfig = Config.all({
   )
 });
 
-// Semicolon-separated UI origins allowed as magic-link callback targets.
+// Semicolon-separated UI origins allowed to call the auth API; emailed links
+// point at whichever of them asked.
 // Defaults cover the dev web (5173) and admin (5174) apps.
 export const trustedOriginsConfig = Config.all({
   trustedOrigins: Config.string('TRUSTED_ORIGINS').pipe(
@@ -172,7 +173,7 @@ export const servicesNeededConfig = Config.all({
 });
 
 // Without RESEND_API_KEY the mailer stays in dev log-mode: deliveries are
-// written to stdout (the magic-link sign-in recipe depends on that).
+// written to stdout (the local sign-in recipe reads the code from there).
 // With a key, ENVIRONMENT gates who actually receives mail: production sends
 // to everyone; staging only to @poppynz.com addresses and the admin accounts;
 // dev applies the staging rule and additionally logs every mail to stdout.

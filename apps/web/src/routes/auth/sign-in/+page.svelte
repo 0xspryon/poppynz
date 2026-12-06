@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { requestSignInLink } from '$lib/api/auth';
+	import { page } from '$app/state';
+	import { replaceUrlWhenReady } from '$lib/replace-url';
+	import { toast } from '$lib/toast.svelte';
+	import { requestSignInCode } from '$lib/api/auth';
 	import { matchError } from '$lib/api/client';
 	import { m } from '$lib/paraglide/messages';
 
@@ -13,12 +17,19 @@
 
 	const canSubmit = $derived(email.includes('@'));
 
+	// An old sign-in link (from before codes) lands here: say why.
+	onMount(() => {
+		if (page.url.searchParams.get('link') !== 'retired') return;
+		toast.info(m.auth_signin_link_retired(), { title: m.auth_signin_link_retired_title() });
+		replaceUrlWhenReady(resolve('/auth/sign-in'));
+	});
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!canSubmit || submitting) return;
 		submitting = true;
 		errorMessage = null;
-		const result = await requestSignInLink({ email });
+		const result = await requestSignInCode({ email });
 		if (result.ok) {
 			await goto(resolve('/auth/check-email'));
 			return;
@@ -26,7 +37,7 @@
 		errorMessage = matchError(result.error, {
 			USER_NOT_FOUND: () => m.auth_error_user_not_found_create(),
 			INVALID_SIGNIN_INPUT: () => m.auth_error_invalid_email(),
-			SIGNIN_LINK_FAILED: () => m.auth_error_signin_link_failed(),
+			SIGNIN_CODE_FAILED: () => m.auth_error_signin_code_failed(),
 			SIGNIN_USER_LOOKUP_FAILED: () => RETRY_MESSAGE,
 			INTERNAL_SERVER_ERROR: () => RETRY_MESSAGE,
 			UNEXPECTED: () => RETRY_MESSAGE
@@ -81,7 +92,7 @@
 		{#if submitting}
 			<span class="loading loading-spinner"></span>
 		{/if}
-		{m.auth_magic_link_button()} <i class="las la-arrow-right" aria-hidden="true"></i>
+		{m.auth_send_code_button()} <i class="las la-arrow-right" aria-hidden="true"></i>
 	</button>
 
 	<p class="mt-4 flex items-center justify-center gap-2 text-sm text-base-content-muted">

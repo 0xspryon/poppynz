@@ -3,7 +3,6 @@ import { SignupIntentRepo, UserRepo } from '@repo/db';
 import { Cause, Context, Data, Effect, Exit, Layer, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '../../../../app-env';
 import { auth } from '../../../../lib/auth';
-import { resolveUiOrigin } from '../../../../lib/ui-origin';
 import { validLanguages, signupIntentTtlMs, validRoles } from '../../../../lib/constants';
 import { signupValidationError, validateSignupInput, type SignupInput } from './signup.validator';
 import {
@@ -34,7 +33,7 @@ export class SignupAuthError extends Data.TaggedError('SignupAuthError')<{
 export class SignupService extends Context.Tag('@api/routes/auth/signup/SignupService')<
   SignupService,
   {
-    sendSignupLink: (input: {
+    sendSignupCode: (input: {
       email: string;
       role: SignupRole;
       headers: Headers;
@@ -43,23 +42,12 @@ export class SignupService extends Context.Tag('@api/routes/auth/signup/SignupSe
 >() {}
 
 export const SignupServiceLive = Layer.succeed(SignupService, {
-  sendSignupLink: ({ email, role, headers }) =>
+  sendSignupCode: ({ email, headers }) =>
     Effect.tryPromise({
       try: async () => {
-        const uiOrigin = resolveUiOrigin(headers);
-        await auth.api.signInMagicLink({
-          body: {
-            email,
-            callbackURL: `${uiOrigin}/onboarding`,
-            newUserCallbackURL:
-              role === 'service-provider'
-                ? `${uiOrigin}/service-provider/onboarding`
-                : `${uiOrigin}/family/onboarding`,
-            errorCallbackURL: `${uiOrigin}/auth/sign-up/error`,
-            metadata: { signupRole: role }
-          },
-          headers
-        });
+        // A sign-in code: the account is created when the code is first
+        // used, and the sign-up intent recorded above gives it its role.
+        await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' }, headers });
       },
       catch: (cause) => new SignupAuthError({ cause })
     })
@@ -69,7 +57,7 @@ export const makeSignupServiceTest = (implementation: Context.Tag.Service<Signup
   Layer.succeed(SignupService, implementation);
 
 export const EmptySignupServiceTest = makeSignupServiceTest({
-  sendSignupLink: (_: { email: string; role: SignupRole; headers: Headers }) => Effect.void
+  sendSignupCode: (_: { email: string; role: SignupRole; headers: Headers }) => Effect.void
 });
 
 const ensureSignupUserDoesNotExist = (email: string) =>
@@ -107,7 +95,7 @@ export const requestSignupProgram = (
       })
       .pipe(Effect.mapError((cause) => new SignupIntentError({ cause })));
 
-    yield* signupService.sendSignupLink({ email, role: body.role, headers });
+    yield* signupService.sendSignupCode({ email, role: body.role, headers });
 
     return { ok: true };
   });
@@ -153,8 +141,8 @@ const signupErrorToResponse = (c: HonoContext<HonoEnv>, error: SignupError) => {
       return c.json(
         {
           error: {
-            code: 'SIGNUP_LINK_FAILED' as const,
-            message: 'Unable to send signup link.'
+            code: 'SIGNUP_CODE_FAILED' as const,
+            message: 'Unable to send signup code.'
           }
         },
         500

@@ -68,8 +68,8 @@ export const userMailLocale = (userId: string, fallback: MailLocale = defaultMai
     Effect.orElseSucceed(() => fallback)
   );
 
-/** As `userMailLocale`, for a recipient known only by email (the magic
- * link): an existing user's profile language, else `fallback`. */
+/** As `userMailLocale`, for a recipient known only by email (the sign-in
+ * code): an existing user's profile language, else `fallback`. */
 export const emailMailLocale = (email: string, fallback: MailLocale = defaultMailLocale) =>
   UserRepo.pipe(
     Effect.flatMap((repo) => repo.findByEmail(email)),

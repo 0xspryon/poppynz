@@ -19,7 +19,7 @@ const safeOrigin = (url: string): string | null => {
 };
 
 /**
- * The UI origin magic-link callbacks should return to: the calling app's
+ * The UI origin that emailed links should point at: the calling app's
  * Origin (or Referer) when it is trusted, else the first trusted origin.
  */
 export const resolveUiOrigin = (headers: Headers): string => {

@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { browser } from '$app/environment';
-	import { requestSignUpLink, type Role } from '$lib/api/auth';
+	import { requestSignUpCode, type Role } from '$lib/api/auth';
 	import { matchError } from '$lib/api/client';
 	import { m } from '$lib/paraglide/messages';
 	import { listPublishedTcs, tcCheckboxLabel, type PublishedTc } from '$lib/api/tcs';
@@ -46,7 +46,7 @@
 		if (!canSubmit || submitting) return;
 		submitting = true;
 		errorMessage = null;
-		const result = await requestSignUpLink({ email, role });
+		const result = await requestSignUpCode({ email, role });
 		if (result.ok) {
 			await goto(resolve('/auth/check-email'));
 			return;
@@ -54,7 +54,7 @@
 		errorMessage = matchError(result.error, {
 			USER_ALREADY_EXISTS: () => m.auth_error_signup_user_exists(),
 			INVALID_SIGNUP_INPUT: () => m.auth_error_invalid_email(),
-			SIGNUP_LINK_FAILED: () => m.auth_error_signup_link_failed(),
+			SIGNUP_CODE_FAILED: () => m.auth_error_signup_code_failed(),
 			SIGNUP_INTENT_FAILED: () => RETRY_MESSAGE,
 			SIGNUP_USER_LOOKUP_FAILED: () => RETRY_MESSAGE,
 			INTERNAL_SERVER_ERROR: () => RETRY_MESSAGE,
@@ -133,7 +133,7 @@
 		{#if submitting}
 			<span class="loading loading-spinner"></span>
 		{/if}
-		{m.auth_magic_link_button()} <i class="las la-arrow-right" aria-hidden="true"></i>
+		{m.auth_send_code_button()} <i class="las la-arrow-right" aria-hidden="true"></i>
 	</button>
 
 	<p class="mt-4 flex items-center justify-center gap-2 text-sm text-base-content-muted">

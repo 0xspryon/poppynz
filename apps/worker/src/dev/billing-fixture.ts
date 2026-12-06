@@ -25,8 +25,8 @@
  * `--payout-account acct_…` also upserts Hana's Stripe payout account in
  * `onboarding`, re-fetched from Stripe on first use.
  *
- * Sign-in is by magic link only: request one on the sign-in page; the link is
- * printed in the api logs (`docker logs api 2>&1 | grep 'Magic link for'`).
+ * Sign-in is by emailed code only: request one on the sign-in page; the code
+ * is printed in the api logs (`docker logs api 2>&1 | grep 'Sign-in code for'`).
  */
 import { requireDevClock, requireLocalDatabase } from './guard';
 
@@ -63,7 +63,7 @@ try {
   console.log('[dev-billing] fixture ready');
   for (const line of lines) console.log(line);
   console.log(
-    "  sign in: request a magic link on the sign-in page; the link is printed in the api logs: docker logs api 2>&1 | grep 'Magic link for'"
+    "  sign in: request a code on the sign-in page; the code is printed in the api logs: docker logs api 2>&1 | grep 'Sign-in code for'"
   );
 } catch (error) {
   console.error('[dev-billing] fixture failed:', error instanceof Error ? error.message : error);

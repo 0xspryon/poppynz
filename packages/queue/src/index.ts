@@ -32,12 +32,19 @@ export const contractBillingQueueDefinition = {
   type: 'bullmq' as const
 };
 
+export const onboardingMailQueueDefinition = {
+  name: 'onboarding-mail' as const,
+  displayName: 'Onboarding Mail' as const,
+  type: 'bullmq' as const
+};
+
 export const queues = [
   providerSearchQueueDefinition,
   familySearchQueueDefinition,
   approvalExpiryQueueDefinition,
   safetyVerificationQueueDefinition,
-  contractBillingQueueDefinition
+  contractBillingQueueDefinition,
+  onboardingMailQueueDefinition
 ] as const;
 
 export const providerSearchJobNames = {
@@ -78,6 +85,16 @@ export const contractBillingJobNames = {
  * instants it is due at. */
 export const contractBillingSchedulerId = 'contract-billing-tick';
 export const contractBillingCronPattern = '*/15 * * * *';
+
+export const onboardingMailJobNames = {
+  /** Onboarding reminders and the "document accepted" mails. */
+  tick: 'onboarding-mail-tick'
+} as const;
+
+/** Every 15 minutes, so a failed 10:00 reminder is tried again within the
+ * hour, and 10:00 also exists in half-hour zones (Newfoundland). */
+export const onboardingMailSchedulerId = 'onboarding-mail-tick';
+export const onboardingMailCronPattern = '*/15 * * * *';
 
 /** One repeatable scheduler drives the daily run; upserted on worker boot. */
 export const approvalExpirySchedulerId = 'approval-expiry-daily';

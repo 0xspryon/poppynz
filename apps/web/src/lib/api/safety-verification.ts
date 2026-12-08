@@ -1,6 +1,7 @@
 /** Poppynz safety verification — both routes to being verified, plus the
  * admin review queue. Backed by /safety-verification and
  * /admin/safety-verifications. */
+import type { DocumentRejectionCode } from '$lib/document-rejection';
 import { m } from '$lib/paraglide/messages';
 import { apiClient, call, type ApiResult, type ErrorsOf, type UnexpectedError } from './client';
 
@@ -142,7 +143,12 @@ export async function listSafetyVerificationsForReview() {
 
 export async function decideSafetyVerification(
 	id: string,
-	decision: { decision: 'approve' | 'reject'; reason?: string; expiresOn?: string }
+	decision: {
+		decision: 'approve' | 'reject';
+		reasonCode?: DocumentRejectionCode;
+		reason?: string;
+		expiresOn?: string;
+	}
 ) {
 	// The API reads this body via parseJsonBody (no hono validator), so the RPC
 	// input type omits `json` — the client still serializes it at runtime. Same

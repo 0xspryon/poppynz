@@ -46,6 +46,7 @@ export * from './repos/tc-document-repo';
 export * from './repos/user-dismissal-repo';
 export * from './repos/platform-settings-repo';
 export * from './repos/applicant-interview-repo';
+export * from './repos/onboarding-mail-repo';
 
 // TEMPORARY — remove with migration 0018 after the staging webhook run.
 export * from './service-publishability';

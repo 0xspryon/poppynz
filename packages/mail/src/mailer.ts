@@ -3,6 +3,11 @@ import { Context, Data, Effect, Layer, Option } from 'effect';
 import type { MailLocale } from './locale';
 import type { MailRole } from './templates';
 import {
+  documentRejectedMail,
+  documentsAcceptedMail,
+  onboardingReminderMail
+} from './onboarding-templates';
+import {
   accountBannedMail,
   accountUnbannedMail,
   adminApprovalRequestSubmittedMail,
@@ -193,6 +198,15 @@ export type AdminBillingAlertMail = {
   locale?: MailLocale;
 };
 
+export type OnboardingReminderMail = { email: string } & Parameters<
+  typeof onboardingReminderMail
+>[0] & {
+    /** Same key, same mail: Resend delivers it once however often it is sent. */
+    idempotencyKey: string;
+  };
+export type DocumentRejectedMail = { email: string } & Parameters<typeof documentRejectedMail>[0];
+export type DocumentsAcceptedMail = { email: string } & Parameters<typeof documentsAcceptedMail>[0];
+
 export class Mailer extends Context.Tag('@api/lib/Mailer')<
   Mailer,
   {
@@ -225,24 +239,34 @@ export class Mailer extends Context.Tag('@api/lib/Mailer')<
       mail: ContractBillingNoticeMail
     ) => Effect.Effect<void, MailerError>;
     sendAdminBillingAlert: (mail: AdminBillingAlertMail) => Effect.Effect<void, MailerError>;
+    sendOnboardingReminder: (mail: OnboardingReminderMail) => Effect.Effect<void, MailerError>;
+    sendDocumentRejected: (mail: DocumentRejectedMail) => Effect.Effect<void, MailerError>;
+    sendDocumentsAccepted: (mail: DocumentsAcceptedMail) => Effect.Effect<void, MailerError>;
   }
 >() {}
 
 const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
 
 const makeResendDeliver =
-  (options: { apiKey: string; from: string }) =>
-  (to: ReadonlyArray<string>, content: MailContent): Effect.Effect<void, MailerError> =>
+  (options: { apiKey: string; from: string; replyTo?: string }) =>
+  (
+    to: ReadonlyArray<string>,
+    content: MailContent,
+    idempotencyKey?: string
+  ): Effect.Effect<void, MailerError> =>
     Effect.tryPromise({
       try: async () => {
         const response = await fetch(RESEND_EMAILS_URL, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${options.apiKey}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
           },
           body: JSON.stringify({
             from: options.from,
+            ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+            ...(content.headers ? { headers: content.headers } : {}),
             to,
             subject: content.subject,
             html: content.html,
@@ -269,6 +293,8 @@ const makeLogDeliver =
 export const makeMailer = (config: {
   resendApiKey: Option.Option<string>;
   from: string;
+  /** A monitored inbox: several mails invite a reply. */
+  replyTo?: string;
   adminNotificationEmails: ReadonlyArray<string>;
   environment: AppEnvironment;
   adminAccounts: ReadonlyArray<string>;
@@ -277,7 +303,7 @@ export const makeMailer = (config: {
   const logDeliver = makeLogDeliver();
   const send = Option.match(config.resendApiKey, {
     onNone: () => logDeliver,
-    onSome: (apiKey) => makeResendDeliver({ apiKey, from: config.from })
+    onSome: (apiKey) => makeResendDeliver({ apiKey, from: config.from, replyTo: config.replyTo })
   });
   const adminAccounts = new Set(config.adminAccounts.map((email) => email.trim().toLowerCase()));
 
@@ -295,7 +321,8 @@ export const makeMailer = (config: {
 
   const deliver = (
     to: ReadonlyArray<string>,
-    content: MailContent
+    content: MailContent,
+    idempotencyKey?: string
   ): Effect.Effect<void, MailerError> => {
     if (logMode) {
       return logDeliver(to, content);
@@ -313,7 +340,7 @@ export const makeMailer = (config: {
                 `[mail] suppressed (${config.environment}) to ${suppressed.join(', ')}: ${content.subject}`
               );
             }),
-        allowed.length === 0 ? Effect.void : send(allowed, content)
+        allowed.length === 0 ? Effect.void : send(allowed, content, idempotencyKey)
       ],
       { discard: true }
     );
@@ -360,7 +387,11 @@ export const makeMailer = (config: {
         ? Effect.sync(() =>
             console.warn(`[mail] admin billing alert with no recipients: ${mail.subject}`)
           )
-        : deliver(config.adminNotificationEmails, adminBillingAlertMail(mail))
+        : deliver(config.adminNotificationEmails, adminBillingAlertMail(mail)),
+    sendOnboardingReminder: (mail) =>
+      deliver([mail.email], onboardingReminderMail(mail), mail.idempotencyKey),
+    sendDocumentRejected: (mail) => deliver([mail.email], documentRejectedMail(mail)),
+    sendDocumentsAccepted: (mail) => deliver([mail.email], documentsAcceptedMail(mail))
   };
 };
 
@@ -393,5 +424,8 @@ export const makeMailerTest = (implementation: Partial<Context.Tag.Service<Maile
     sendAccountUnbanned: () => Effect.void,
     sendContractBillingNotice: () => Effect.void,
     sendAdminBillingAlert: () => Effect.void,
+    sendOnboardingReminder: () => Effect.void,
+    sendDocumentRejected: () => Effect.void,
+    sendDocumentsAccepted: () => Effect.void,
     ...implementation
   });

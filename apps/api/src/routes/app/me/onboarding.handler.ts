@@ -21,8 +21,9 @@ import {
 } from '@/api/lib/effect-auth';
 import { applicantRoleOf } from '@/api/lib/approval-gate';
 import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
-import { documentTypesBeingChecked, loadChecklist } from '@/api/lib/onboarding-checklist';
+import { loadChecklist } from '@/api/lib/onboarding-checklist';
 import { documentsStepStatus, familyJourney, helperJourney } from '@/api/lib/onboarding-steps';
+import { documentTypesBeingChecked, profileMissingFields } from '@repo/onboarding';
 import { isVerified, presentedStatus, toDateOnly } from '@/api/lib/safety-verification';
 import { hasReadyPayoutAccount } from '@/api/lib/payouts';
 
@@ -44,22 +45,6 @@ const nullOnNotFound = <A, R>(effect: Effect.Effect<A, SqlError | DBNotFoundErro
       SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
     })
   );
-
-const profileMissingFields = (profile: SafeUserProfile) => {
-  const missing: Array<
-    'photo' | 'firstName' | 'lastName' | 'phoneNumber' | 'location' | 'shortBio'
-  > = [];
-  // Families decide from the photo first, so a helper's profile isn't
-  // complete without one.
-  if (!profile.image) missing.push('photo');
-  if (!profile.firstName?.trim()) missing.push('firstName');
-  if (!profile.lastName?.trim()) missing.push('lastName');
-  if (!profile.phoneNumber?.trim()) missing.push('phoneNumber');
-  if (typeof profile.latitude !== 'number' || typeof profile.longitude !== 'number')
-    missing.push('location');
-  if (!profile.shortBio?.trim()) missing.push('shortBio');
-  return missing;
-};
 
 const toApprovalSummary = (approval: Approval | null) =>
   approval

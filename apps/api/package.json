@@ -28,6 +28,7 @@
     "@repo/mail": "*",
     "@repo/notify": "*",
     "@repo/objs": "*",
+    "@repo/onboarding": "*",
     "@repo/payments": "*",
     "@repo/queue": "*",
     "@repo/typesense": "*",

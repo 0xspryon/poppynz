@@ -1,9 +1,17 @@
 import type { SqlError } from '@effect/sql/SqlError';
-import { type Session, SessionRepo, type User, UserRepo } from '@repo/db';
+import {
+  OnboardingMailRepo,
+  OnboardingMailRepoDefault,
+  type Session,
+  SessionRepo,
+  type User,
+  UserRepo
+} from '@repo/db';
 import { Context, Data, Effect, Layer } from 'effect';
 import { auth } from './auth';
 import type { HonoContext, HonoEnv } from '../app-env';
 import { isSupportedRole, type Role } from './auth-roles';
+import { makeRecordApplicantActivity } from './onboarding-activity';
 
 export type AuthSession = {
   user: {
@@ -44,34 +52,43 @@ export class AuthService extends Context.Tag('@api/lib/AuthService')<
   }
 >() {}
 
-export const AuthServiceLive = Layer.succeed(AuthService, {
-  getSession: (headers) =>
-    Effect.tryPromise({
-      try: async () => auth.api.getSession({ headers }),
-      catch: (cause) => new AuthProviderError({ cause })
-    }).pipe(
-      Effect.map((session) =>
-        session
-          ? {
-              user: { id: session.user.id },
-              session: { id: session.session.id }
-            }
-          : null
-      )
-    ),
-  userHasPermission: (headers, permissions) =>
-    Effect.tryPromise({
-      try: async () => {
-        const result = await auth.api.userHasPermission({
-          headers,
-          body: { permissions }
-        });
+const AuthServiceLayer = Layer.effect(
+  AuthService,
+  Effect.map(OnboardingMailRepo, (repo) => {
+    const recordActivity = makeRecordApplicantActivity(repo);
+    return {
+      getSession: (headers) =>
+        Effect.tryPromise({
+          try: async () => auth.api.getSession({ headers }),
+          catch: (cause) => new AuthProviderError({ cause })
+        }).pipe(
+          Effect.tap((session) => (session ? recordActivity(session) : Effect.void)),
+          Effect.map((session) =>
+            session
+              ? {
+                  user: { id: session.user.id },
+                  session: { id: session.session.id }
+                }
+              : null
+          )
+        ),
+      userHasPermission: (headers, permissions) =>
+        Effect.tryPromise({
+          try: async () => {
+            const result = await auth.api.userHasPermission({
+              headers,
+              body: { permissions }
+            });
 
-        return result.success;
-      },
-      catch: (cause) => new AuthProviderError({ cause })
-    })
-});
+            return result.success;
+          },
+          catch: (cause) => new AuthProviderError({ cause })
+        })
+    };
+  })
+);
+
+export const AuthServiceLive = AuthServiceLayer.pipe(Layer.provide(OnboardingMailRepoDefault));
 
 export const makeAuthServiceTest = (implementation: Context.Tag.Service<AuthService>) =>
   Layer.succeed(AuthService, implementation);

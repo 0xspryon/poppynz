@@ -93,3 +93,46 @@ describe('DocumentChecklist and a Credibled check list (UAT)', () => {
 		unmount(app);
 	});
 });
+
+describe('why a document was refused', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	const show = (overrides: Record<string, unknown>) => {
+		const app = mount(DocumentChecklist, {
+			target: document.body,
+			props: {
+				documents: [{ ...(document_ as object), ...overrides } as never],
+				queuedTypeIds: [],
+				onchanged: vi.fn(async () => {})
+			}
+		});
+		flushSync();
+		const shown = text();
+		unmount(app);
+		return shown;
+	};
+
+	it('shows the ready-made reason, or the admin’s own words', () => {
+		const rejected = (reasonCode: string | null) =>
+			show({
+				status: 'rejected',
+				document: { filename: 'a.pdf', source: 'upload', reason: 'Page 2 is missing.', reasonCode }
+			});
+		expect(rejected('too_old')).toContain('issued within the last 12 months');
+		expect(rejected('other')).toContain('Page 2 is missing.');
+		// Refused before there were codes.
+		expect(rejected(null)).toContain('Page 2 is missing.');
+	});
+
+	it('shows why the last safety check was refused, and asks for another', () => {
+		const shown = show({
+			isSafetyGate: true,
+			previousRejection: { reasonCode: 'unreadable', reason: 'x', validForMonths: 12 }
+		});
+		expect(shown).toContain('blurry or cut off');
+		expect(shown).toContain('Rejected');
+		expect(shown).toContain('Upload yourself');
+	});
+});

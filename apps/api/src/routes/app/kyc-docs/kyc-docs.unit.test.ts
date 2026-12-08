@@ -6,6 +6,7 @@ import {
   makeCheckOrderRepoTest,
   makeSafetyVerificationRepoTest,
   makeSessionRepoTest,
+  makeUserProfileRepoTest,
   makeUserRepoTest,
   type KycDocument,
   type KycDocumentSubmitInput,
@@ -22,6 +23,7 @@ import { describe, expect, it } from 'vitest';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { adminRole, familyRole, spRole } from '@/api/lib/auth-roles';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
+import { makeMailerTest, MailerError, type DocumentRejectedMail } from '@/api/lib/mailer';
 import {
   createKycDocumentTypeRouteProgram,
   deleteKycDocumentTypeRouteProgram,
@@ -95,6 +97,8 @@ const kycDocument = (overrides: Partial<KycDocument> = {}): KycDocument => ({
   status: 'submitted',
   source: 'upload',
   reason: null,
+  reasonCode: null,
+  decisionNotifiedAt: null,
   deletedAt: null,
   createdAt: new Date('2026-06-12T00:00:00.000Z'),
   updatedAt: new Date('2026-06-12T00:00:00.000Z'),
@@ -131,9 +135,18 @@ const makeLayer = (
     onRemoveItem?: (itemId: string) => void;
     onReview?: (
       id: string,
-      input: { status: string; reason: string | null; reviewedBy: string }
+      input: {
+        status: string;
+        reason: string | null;
+        reasonCode?: string | null;
+        reviewedBy: string;
+      }
     ) => void;
     reconciled?: Array<string>;
+    /** The applicant, when somebody else (an admin) is calling. */
+    applicant?: User;
+    rejectionMails?: Array<DocumentRejectedMail>;
+    mailFails?: boolean;
     /** The admin impersonating the caller, if any. */
     impersonatedBy?: string;
   } = {}
@@ -147,6 +160,18 @@ const makeLayer = (
   const currentDocument = options.document === undefined ? kycDocument() : options.document;
 
   return Layer.mergeAll(
+    makeMailerTest({
+      sendDocumentRejected: (mail) =>
+        options.mailFails
+          ? Effect.fail(new MailerError({ cause: 'down' }))
+          : Effect.sync(() => void options.rejectionMails?.push(mail))
+    }),
+    makeUserProfileRepoTest({
+      create: () => Effect.die('not used'),
+      findByUserId: (userId) => Effect.succeed({ userId, language: 'fr' } as never),
+      updateByUserId: () => Effect.die('not used'),
+      updateLocationByUserId: () => Effect.die('not used')
+    }),
     makeProviderSearchQueueTest({
       enqueueReconcile: (job) => {
         options.reconciled?.push(job.userId);
@@ -220,7 +245,9 @@ const makeLayer = (
       findById: (id) =>
         id === currentUser.id
           ? Effect.succeed(currentUser)
-          : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
+          : id === options.applicant?.id
+            ? Effect.succeed(options.applicant)
+            : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: () => Effect.succeed(currentUser)
     }),
     makeSessionRepoTest({
@@ -961,6 +988,66 @@ describe('admin per-document review (UAT #27)', () => {
       ).pipe(Effect.provide(makeLayer({ user: admin, grantedBy: adminRole })))
     );
     expect(allowed.status).toBe('approved');
+  });
+});
+
+describe('asking for a rejected document again', () => {
+  const admin = user({ id: 'admin-1', role: 'admin' });
+  const reject = (
+    body: Record<string, unknown>,
+    options: NonNullable<Parameters<typeof makeLayer>[0]> = {}
+  ) =>
+    Effect.runPromise(
+      reviewAdminKycDocumentRouteProgram(
+        contextWithJson({ decision: 'reject', ...body }),
+        new Headers(),
+        'kyc-document-1'
+      ).pipe(Effect.provide(makeLayer({ user: admin, applicant: user(), ...options })))
+    );
+
+  it('mails the applicant in their language, with the reason picked', async () => {
+    const rejectionMails: Array<DocumentRejectedMail> = [];
+    const reviews: Array<unknown> = [];
+    await reject(
+      { reasonCode: 'unreadable' },
+      { rejectionMails, onReview: (_id, input) => reviews.push(input) }
+    );
+    expect(rejectionMails).toHaveLength(1);
+    expect(rejectionMails[0]).toMatchObject({
+      email: 'provider@example.com',
+      role: 'service-provider',
+      documentName: 'Government ID',
+      code: 'unreadable',
+      locale: 'fr'
+    });
+    // Stored in English too, for everything that reads `reason`.
+    expect(reviews[0]).toMatchObject({
+      reasonCode: 'unreadable',
+      reason: expect.stringContaining('blurry or cut off')
+    });
+  });
+
+  it('needs the admin’s own words for "other", and knows its codes', async () => {
+    await expect(reject({ reasonCode: 'other' })).rejects.toThrow();
+    await expect(reject({ reasonCode: 'because', reason: 'x' })).rejects.toThrow();
+    const rejectionMails: Array<DocumentRejectedMail> = [];
+    await reject({ reasonCode: 'other', reason: ' Page 2 is missing. ' }, { rejectionMails });
+    expect(rejectionMails[0]).toMatchObject({ code: 'other', reason: 'Page 2 is missing.' });
+  });
+
+  it('does not mail twice, about a fetched document, or a banned applicant', async () => {
+    const rejectionMails: Array<DocumentRejectedMail> = [];
+    const body = { reasonCode: 'expired' };
+    await reject(body, { rejectionMails, document: kycDocument({ status: 'rejected' }) });
+    await reject(body, { rejectionMails, document: kycDocument({ source: 'credibled' }) });
+    await reject(body, { rejectionMails, applicant: user({ banned: true }) });
+    expect(rejectionMails).toEqual([]);
+  });
+
+  it('keeps the decision when the mail fails', async () => {
+    await expect(reject({ reasonCode: 'expired' }, { mailFails: true })).resolves.toMatchObject({
+      status: 'rejected'
+    });
   });
 });
 

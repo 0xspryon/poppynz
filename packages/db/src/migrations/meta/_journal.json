@@ -358,6 +358,13 @@
       "when": 1796500000000,
       "tag": "0053_approval_gate_and_country_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0054_onboarding_mails",
+      "breakpoints": true
     }
   ]
 }

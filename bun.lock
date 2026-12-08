@@ -30,6 +30,7 @@
         "@repo/notify": "*",
         "@repo/objs": "*",
         "@repo/observability": "*",
+        "@repo/onboarding": "*",
         "@repo/payments": "*",
         "@repo/queue": "*",
         "@repo/typesense": "*",
@@ -133,6 +134,7 @@
         "@hono/node-server": "^1.19.7",
         "@queuedash/api": "^3.19.0",
         "@repo/billing": "*",
+        "@repo/calendar": "*",
         "@repo/credibled": "*",
         "@repo/db": "*",
         "@repo/env": "*",
@@ -141,6 +143,7 @@
         "@repo/notify": "*",
         "@repo/objs": "*",
         "@repo/observability": "*",
+        "@repo/onboarding": "*",
         "@repo/payments": "*",
         "@repo/queue": "*",
         "@repo/seeder": "*",
@@ -269,6 +272,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@sentry/bun": "11.24.0",
+        "effect": "^3.21.2",
+      },
+    },
+    "packages/onboarding": {
+      "name": "@repo/onboarding",
+      "version": "0.0.0",
+      "dependencies": {
+        "@repo/billing": "*",
+        "@repo/credibled": "*",
+        "@repo/db": "*",
+        "@repo/env": "*",
+        "@repo/mail": "*",
         "effect": "^3.21.2",
       },
     },
@@ -804,6 +819,8 @@
     "@repo/objs": ["@repo/objs@workspace:packages/objs"],
 
     "@repo/observability": ["@repo/observability@workspace:packages/observability"],
+
+    "@repo/onboarding": ["@repo/onboarding@workspace:packages/onboarding"],
 
     "@repo/payments": ["@repo/payments@workspace:packages/payments"],
 

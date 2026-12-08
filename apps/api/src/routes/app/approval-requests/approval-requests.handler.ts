@@ -23,11 +23,7 @@ import {
 import { applicantRoleOf, type ApplicantRole } from '@/api/lib/approval-gate';
 import { Mailer, sendMailBestEffort, toMailLocale } from '@/api/lib/mailer';
 import { userMailLocale } from '@/api/lib/mail-locale';
-import {
-  documentTypesBeingChecked,
-  loadChecklist,
-  loadChecklistWithTypes
-} from '@/api/lib/onboarding-checklist';
+import { loadChecklist, loadChecklistWithTypes } from '@/api/lib/onboarding-checklist';
 import {
   type ApprovalBlocker,
   approvalBlockers,
@@ -40,6 +36,7 @@ import {
 import { parseJsonBody, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
 import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
 import { credibledCheckTypeLabel } from '@repo/credibled/check-types';
+import { documentTypesBeingChecked } from '@repo/onboarding';
 import { helperVettingFrom, loadHelperVetting } from '@/api/lib/helper-vetting';
 import { summariseVouches } from '@/api/lib/vouches';
 import { toAdminVouch } from '../vouches/vouches.handler';

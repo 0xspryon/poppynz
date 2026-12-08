@@ -1,0 +1,21 @@
+{
+  "name": "@repo/onboarding",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "@repo/billing": "*",
+    "@repo/credibled": "*",
+    "@repo/db": "*",
+    "@repo/env": "*",
+    "@repo/mail": "*",
+    "effect": "^3.21.2"
+  }
+}

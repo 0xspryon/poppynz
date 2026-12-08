@@ -5,7 +5,7 @@ import { createQueueDashExpressMiddleware } from '@queuedash/api';
 import { Queue, Worker } from 'bullmq';
 import { Effect, Layer, ManagedRuntime } from 'effect';
 import { flushErrorTracking, LeveledConsoleLogger, reportError } from '@repo/observability';
-import { trustedOriginsConfig } from '@repo/env';
+import { onboardingReminderConfig, trustedOriginsConfig } from '@repo/env';
 import { CredibledDefault } from '@repo/credibled';
 import { MailerLive } from '@repo/mail';
 import { NotificationHubLive } from '@repo/notify';
@@ -16,15 +16,20 @@ import { processReconciliationTick } from './reconciliation-processor';
 import { FamilySearchIndexDefault, ProviderSearchIndexDefault } from '@repo/typesense';
 import {
   ApprovalRepoDefault,
+  ApprovalRequestRepoDefault,
   BillingCustomerRepoDefault,
   CheckOrderRepoDefault,
   FamilySearchOutboxRepo,
   FamilySearchOutboxRepoDefault,
   KycDocumentRepoDefault,
+  KycDocumentTypeRepoDefault,
+  OnboardingMailRepoDefault,
   PaymentRepoDefault,
   ProviderSearchOutboxRepo,
   ProviderSearchOutboxRepoDefault,
   SafetyVerificationRepoDefault,
+  ServiceNeededRepoDefault,
+  ServiceOfferedRepoDefault,
   UserRepoDefault
 } from '@repo/db';
 import {
@@ -43,6 +48,10 @@ import {
   familySearchQueueDefinition,
   familySearchReindexDeduplicationId,
   getRedisConnection,
+  onboardingMailCronPattern,
+  onboardingMailJobNames,
+  onboardingMailQueueDefinition,
+  onboardingMailSchedulerId,
   paymentRecoverySchedulerId,
   providerSearchJobNames,
   providerSearchQueueDefinition,
@@ -58,6 +67,10 @@ import {
 } from '@repo/queue';
 import { processApprovalExpiryNotifications } from './approval-expiry-processor';
 import { processFamilySearchJob } from './family-search-processor';
+import {
+  processDocumentAcceptances,
+  processOnboardingReminders
+} from './onboarding-mail-processor';
 import { recoverPendingPayments } from './payment-recovery-processor';
 import { processProviderSearchJob } from './provider-search-processor';
 import { processSafetyVerificationExpiries } from './safety-verification-expiry-processor';
@@ -91,6 +104,12 @@ const WorkerBaseLive = Layer.mergeAll(
   FamilySearchQueueLive,
   ProviderSearchQueueLive,
   KycDocumentRepoDefault,
+  // Onboarding mails: what each applicant still has to do.
+  OnboardingMailRepoDefault,
+  ApprovalRequestRepoDefault,
+  KycDocumentTypeRepoDefault,
+  ServiceOfferedRepoDefault,
+  ServiceNeededRepoDefault,
   // Check-order transitions publish to the same Redis channels the API's SSE
   // stream subscribes to, so the applicant's page learns without a refresh.
   NotificationHubLive
@@ -217,6 +236,20 @@ const contractBillingWorker = new Worker(
   { connection, concurrency: 1 }
 );
 
+const onboardingMailWorker = new Worker(
+  onboardingMailQueueDefinition.name,
+  async () => {
+    const accepted = await runtime.runPromise(processDocumentAcceptances(new Date(), uiOrigin));
+    console.log(`documents accepted: ${accepted.sent} mailed, ${accepted.failed} failed`);
+    if (Effect.runSync(onboardingReminderConfig) === 'disabled') return;
+    const reminders = await runtime.runPromise(processOnboardingReminders(new Date(), uiOrigin));
+    console.log(
+      `onboarding reminders: ${reminders.sent} sent, ${reminders.failed} failed of ${reminders.candidates} candidates`
+    );
+  },
+  { connection, concurrency: 1 }
+);
+
 // A job that threw (BullMQ marks it failed, and retries it if it has
 // attempts left): report it with its queue and job name.
 for (const worker of [
@@ -224,7 +257,8 @@ for (const worker of [
   familySearchWorker,
   safetyVerificationWorker,
   approvalExpiryWorker,
-  contractBillingWorker
+  contractBillingWorker,
+  onboardingMailWorker
 ]) {
   worker.on('failed', (job, error) => {
     reportError(error, {
@@ -243,6 +277,16 @@ void contractBillingQueue
     { name: contractBillingJobNames.tick, data: {} }
   )
   .catch(bootStepFailed('schedule-contract-billing'));
+
+const onboardingMailQueue = new Queue(onboardingMailQueueDefinition.name, { connection });
+
+void onboardingMailQueue
+  .upsertJobScheduler(
+    onboardingMailSchedulerId,
+    { pattern: onboardingMailCronPattern },
+    { name: onboardingMailJobNames.tick, data: {} }
+  )
+  .catch(bootStepFailed('schedule-onboarding-mail'));
 
 const approvalExpiryQueue = new Queue(approvalExpiryQueueDefinition.name, { connection });
 
@@ -408,6 +452,8 @@ const shutdown = async () => {
   await safetyVerificationQueue.close();
   await contractBillingWorker.close();
   await contractBillingQueue.close();
+  await onboardingMailWorker.close();
+  await onboardingMailQueue.close();
   await Promise.all(queueDashQueues.map(({ queue }) => queue.close()));
   await runtime.dispose();
   await flushErrorTracking();

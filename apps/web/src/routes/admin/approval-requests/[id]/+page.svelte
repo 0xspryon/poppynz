@@ -21,6 +21,7 @@
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import DocumentViewerDialog from '$lib/components/admin/DocumentViewerDialog.svelte';
 	import DocumentViewerFrame from '$lib/components/admin/DocumentViewerFrame.svelte';
+	import RejectDocumentDialog from '$lib/components/admin/RejectDocumentDialog.svelte';
 	import RejectRequestDialog from '$lib/components/admin/RejectRequestDialog.svelte';
 	import RevokeApprovalDialog from '$lib/components/admin/RevokeApprovalDialog.svelte';
 	import VettingCard from '$lib/components/admin/VettingCard.svelte';
@@ -29,6 +30,7 @@
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
 	import { toast } from '$lib/toast.svelte';
 	import { formatCalendarDate, formatDate as formatInstant } from '$lib/date';
+	import type { DocumentRejectionCode } from '$lib/document-rejection';
 	import { m } from '$lib/paraglide/messages';
 	import { SvelteSet } from 'svelte/reactivity';
 
@@ -58,8 +60,9 @@
 
 	// Per-document review (UAT #27)
 	const reviewingIds = new SvelteSet<string>();
-	let rejectingDoc = $state<{ id: string; name: string } | null>(null);
-	let rejectDocReason = $state('');
+	let rejectingDoc = $state<{ id: string; name: string; validForMonths: number | null } | null>(
+		null
+	);
 
 	// Fullscreen document viewer
 	let viewer = $state<KycFileView | null>(null);
@@ -325,11 +328,11 @@
 	async function reviewDocument(
 		doc: { id: string; name: string },
 		decision: 'approve' | 'reject',
-		reason?: string
+		rejection?: { reasonCode: DocumentRejectionCode; reason: string }
 	) {
 		if (reviewingIds.has(doc.id)) return;
 		reviewingIds.add(doc.id);
-		const result = await reviewKycDocument(doc.id, { decision, reason: reason ?? null });
+		const result = await reviewKycDocument(doc.id, { decision, ...rejection });
 		if (result.ok) {
 			toast.success(
 				decision === 'approve'
@@ -337,7 +340,6 @@
 					: m.admin_requests_toast_doc_rejected({ name: doc.name })
 			);
 			rejectingDoc = null;
-			rejectDocReason = '';
 			await load();
 		} else {
 			toast.error(
@@ -825,7 +827,8 @@
 												type="button"
 												class="btn btn-outline btn-error btn-xs"
 												disabled={reviewingIds.has(ref.id)}
-												onclick={() => (rejectingDoc = ref)}
+												onclick={() =>
+													(rejectingDoc = { ...ref, validForMonths: doc.validForMonths })}
 											>
 												{m.admin_requests_doc_reject()}
 											</button>
@@ -838,7 +841,8 @@
 											type="button"
 											class="btn btn-outline btn-error btn-xs"
 											disabled={reviewingIds.has(ref.id)}
-											onclick={() => (rejectingDoc = ref)}
+											onclick={() =>
+												(rejectingDoc = { ...ref, validForMonths: doc.validForMonths })}
 										>
 											{m.admin_requests_doc_revoke()}
 										</button>
@@ -944,46 +948,13 @@
 />
 
 {#if rejectingDoc}
-	<div
-		class="modal modal-open"
-		role="dialog"
-		aria-modal="true"
-		aria-label={m.admin_requests_reject_doc_aria()}
-	>
-		<div class="modal-box max-w-lg border border-card-border">
-			<h3 class="font-display text-xl font-bold text-base-content">
-				{m.admin_requests_reject_doc_title({ name: rejectingDoc.name })}
-			</h3>
-			<p class="mt-1 mb-4 text-sm text-base-content-muted">
-				{m.admin_requests_reject_doc_body()}
-			</p>
-			<textarea
-				class="textarea w-full"
-				rows="3"
-				maxlength="500"
-				bind:value={rejectDocReason}
-				placeholder={m.admin_requests_reject_doc_placeholder()}
-			></textarea>
-			<div class="modal-action">
-				<button type="button" class="btn btn-ghost" onclick={() => (rejectingDoc = null)}>
-					{m.common_cancel()}
-				</button>
-				<button
-					type="button"
-					class="btn btn-error"
-					disabled={rejectDocReason.trim().length === 0 || reviewingIds.has(rejectingDoc.id)}
-					onclick={() =>
-						rejectingDoc && void reviewDocument(rejectingDoc, 'reject', rejectDocReason.trim())}
-				>
-					{m.admin_requests_doc_reject()}
-				</button>
-			</div>
-		</div>
-		<button
-			type="button"
-			class="modal-backdrop"
-			aria-label={m.common_close()}
-			onclick={() => (rejectingDoc = null)}
-		></button>
-	</div>
+	{@const doc = rejectingDoc}
+	<RejectDocumentDialog
+		title={m.admin_requests_reject_doc_title({ name: doc.name })}
+		documentName={doc.name}
+		validForMonths={doc.validForMonths}
+		busy={reviewingIds.has(doc.id)}
+		onconfirm={(rejection) => void reviewDocument(doc, 'reject', rejection)}
+		oncancel={() => (rejectingDoc = null)}
+	/>
 {/if}

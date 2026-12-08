@@ -23,6 +23,25 @@ export type ReportContext = {
 const logLevels = ['log', 'info', 'warn', 'error'] as const;
 
 /**
+ * Default integrations left out: framework hooks that need the SDK's
+ * diagnostics-channel injection (`bun --preload @sentry/bun/import`, Bun
+ * 1.4.6+; the images run 1.3), and that print a warning at every start
+ * without it. They add tracing spans, which Rustrak doesn't use, and
+ * automatic framework error capture, which the api (lib/error-reporting.ts)
+ * and worker (failed jobs, boot steps) do explicitly. Express is the worker's
+ * health and queue UI server; the rest are not used.
+ */
+const channelIntegrations = new Set([
+  'Express',
+  'Fastify',
+  'Hapi',
+  'Hono',
+  'Koa',
+  'Nitro',
+  'McpServer'
+]);
+
+/**
  * Starts the SDK for `service` (tagged on every event). Call it once, before
  * the app does anything else. Returns whether tracking is on.
  *
@@ -50,7 +69,10 @@ export const initErrorTracking = (
       httpBodies: [],
       urlQueryParams: false
     },
-    integrations: [Sentry.consoleLoggingIntegration({ levels: [...logLevels] })]
+    integrations: (defaults) => [
+      ...defaults.filter((integration) => !channelIntegrations.has(integration.name)),
+      Sentry.consoleLoggingIntegration({ levels: [...logLevels] })
+    ]
   });
 
   return true;

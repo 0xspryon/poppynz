@@ -1,4 +1,5 @@
 import {
+  EmptyCheckOrderRepoTest,
   DBNotFoundError,
   EmptyApprovalRepoTest,
   EmptyApprovalRequestRepoTest,
@@ -8,7 +9,6 @@ import {
   makeSafetyVerificationRepoTest,
   makeServiceNeededRepoTest,
   makeUserProfileRepoTest,
-  makeInMemoryUserDismissalRepo,
   type KycDocumentType,
   type SafeUserProfile,
   type SafetyVerification,
@@ -17,12 +17,7 @@ import {
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { UserAndSession } from '@/api/lib/effect-auth';
-import { SqlError } from '@effect/sql/SqlError';
-import { makeUserDismissalRepoTest } from '@repo/db';
-import {
-  dismissFamilyWelcomeProgram,
-  getFamilyOnboardingProgram
-} from './onboarding.handler';
+import { getFamilyOnboardingProgram } from './onboarding.handler';
 
 const userAndSession = (role: UserAndSession['user']['role'] = 'family'): UserAndSession => ({
   user: {
@@ -132,13 +127,12 @@ const makeLayer = (
     /** Document types owed by SOME role — the program filters to family. */
     types?: Array<KycDocumentType>;
     verification?: SafetyVerification | null;
-    dismissals?: ReturnType<typeof makeInMemoryUserDismissalRepo>;
   } = {}
 ) =>
   Layer.mergeAll(
-    (options.dismissals ?? makeInMemoryUserDismissalRepo()).layer,
     // The checklist reads the gate's status from the verdict, never from
     // kyc_documents.
+    EmptyCheckOrderRepoTest,
     EmptyKycDocumentRepoTest,
     EmptyServiceOfferedRepoTest,
     // No approval and no request yet unless a test says otherwise.
@@ -186,6 +180,51 @@ const makeLayer = (
   );
 
 describe('family onboarding program', () => {
+  it('points the journey at the safety check, with submitting locked until it is in', async () => {
+    const result = await Effect.runPromise(
+      getFamilyOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(makeLayer({ types: [gateType()] }))
+      )
+    );
+
+    expect(result.journey.steps).toEqual([
+      { key: 'profile', status: 'done' },
+      { key: 'needs', status: 'done' },
+      { key: 'safety_verification', status: 'todo' },
+      { key: 'submit', status: 'locked' },
+      { key: 'approval', status: 'locked' }
+    ]);
+    expect(result.journey).toMatchObject({
+      nextStep: 'safety_verification',
+      completed: 2,
+      total: 5,
+      complete: false
+    });
+  });
+
+  it('asks the family to submit for review once the check is in review', async () => {
+    const result = await Effect.runPromise(
+      getFamilyOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(makeLayer({ types: [gateType()], verification: verdict() }))
+      )
+    );
+
+    expect(result.journey.steps[2]).toEqual({ key: 'safety_verification', status: 'in_review' });
+    expect(result.journey.nextStep).toBe('submit');
+  });
+
+  it('starts a new family at the profile step', async () => {
+    const result = await Effect.runPromise(
+      getFamilyOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(
+          makeLayer({ profile: profile({ latitude: null, longitude: null }), needs: [] })
+        )
+      )
+    );
+
+    expect(result.journey.nextStep).toBe('profile');
+  });
+
   it('reports both steps complete for a family with a location and needs', async () => {
     const result = await Effect.runPromise(
       getFamilyOnboardingProgram(userAndSession()).pipe(Effect.provide(makeLayer()))
@@ -297,66 +336,5 @@ describe('family onboarding program', () => {
     );
 
     expect(getFailure(exit)._tag).toBe('OnboardingRoleError');
-  });
-});
-
-describe('family getting-started pop-up (UAT #16)', () => {
-  it('shows while setup is incomplete and nothing has been dismissed or submitted', async () => {
-    const result = await Effect.runPromise(
-      getFamilyOnboardingProgram(userAndSession()).pipe(
-        Effect.provide(makeLayer({ needs: [] }))
-      )
-    );
-    expect(result.welcome).toEqual({ dismissed: false, show: true });
-  });
-
-  it('stays closed once dismissed — recorded server-side', async () => {
-    const dismissals = makeInMemoryUserDismissalRepo();
-    await Effect.runPromise(
-      dismissFamilyWelcomeProgram(userAndSession()).pipe(
-        Effect.provide(makeLayer({ dismissals }))
-      )
-    );
-    const result = await Effect.runPromise(
-      getFamilyOnboardingProgram(userAndSession()).pipe(
-        Effect.provide(makeLayer({ needs: [], dismissals }))
-      )
-    );
-    expect(result.welcome).toEqual({ dismissed: true, show: false });
-  });
-
-  it('does not show once every step is complete', async () => {
-    const result = await Effect.runPromise(
-      getFamilyOnboardingProgram(userAndSession()).pipe(Effect.provide(makeLayer()))
-    );
-    expect(result.welcome.show).toBe(false);
-  });
-
-  it('only a family can dismiss it', async () => {
-    const exit = await Effect.runPromise(
-      dismissFamilyWelcomeProgram(userAndSession('service-provider')).pipe(
-        Effect.provide(makeLayer()),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('OnboardingRoleError');
-  });
-
-  it('translates a dismissal write failure', async () => {
-    const exit = await Effect.runPromise(
-      dismissFamilyWelcomeProgram(userAndSession()).pipe(
-        Effect.provide(
-          Layer.merge(
-            makeLayer(),
-            makeUserDismissalRepoTest({
-              listKeys: () => Effect.succeed([]),
-              dismiss: () => Effect.fail(new SqlError({ cause: new Error('x'), message: 'x' }))
-            })
-          )
-        ),
-        Effect.exit
-      )
-    );
-    expect(getFailure(exit)._tag).toBe('OnboardingRepoError');
   });
 });

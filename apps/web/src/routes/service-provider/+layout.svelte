@@ -5,7 +5,6 @@
 	import { syncLocaleWithProfile } from '$lib/locale-sync';
 	import { fetchSession, getSession, type MockSession } from '$lib/api/profile';
 	import { landingPathFor } from '$lib/role-landing';
-	import { getOnboardingState } from '$lib/api/onboarding';
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import ImpersonationBanner from '$lib/components/ImpersonationBanner.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
@@ -14,6 +13,9 @@
 	import TcGate from '$lib/components/TcGate.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { contractsBadge } from '$lib/contracts-badge.svelte';
+	import { notifications } from '$lib/notifications.svelte';
+	import { onboarding } from '$lib/onboarding.svelte';
+	import { withGettingStarted } from '$lib/onboarding-steps';
 	import { payoutsBadge } from '$lib/payouts-badge.svelte';
 	import { unread } from '$lib/unread.svelte';
 	import { m } from '$lib/paraglide/messages';
@@ -29,7 +31,10 @@
 	/** Measured height of the impersonation bar, so the sticky sidebar can sit
 	 * just beneath it (the bar is sticky on desktop too). */
 	let bannerHeight = $state(0);
-	let missingDocuments = $state(0);
+	// The pink Verification badge mirrors the current onboarding warnings.
+	const missingDocuments = $derived(
+		onboarding.helper?.warnings.missingRequiredDocuments.length ?? 0
+	);
 	let session = $state<MockSession | null>(browser ? getSession() : null);
 
 	onMount(() => {
@@ -38,30 +43,34 @@
 			if (fresh?.role === 'service-provider') {
 				authorized = true;
 				void syncLocaleWithProfile();
+				void onboarding.start('service-provider', fresh.email);
 			} else {
 				void goto(resolve(landingPathFor(fresh?.role) ?? '/auth/sign-in'));
 			}
 		});
 	});
 
-	// The pink Verification badge mirrors the current onboarding warnings; refresh
-	// it whenever the provider moves between pages (e.g. right after an upload).
-	async function refreshBadge() {
-		const result = await getOnboardingState();
-		if (result.ok) {
-			missingDocuments = result.data.warnings.missingRequiredDocuments.length;
-		}
-	}
-
 	$effect(() => {
 		if (authorized) {
-			void refreshBadge();
 			void payoutsBadge.refresh();
 		}
 	});
+
+	// An admin's approval decision changes the journey; the page shows the toast.
+	onMount(() => {
+		const unsubscribers = [
+			notifications.on('approval.decided', () => void onboarding.refresh()),
+			notifications.on('approval.revoked', () => void onboarding.refresh())
+		];
+		return () => {
+			for (const unsubscribe of unsubscribers) unsubscribe();
+		};
+	});
+
+	// Refresh on every move between pages (e.g. right after an upload).
 	afterNavigate(() => {
 		if (authorized) {
-			void refreshBadge();
+			void onboarding.refresh();
 			void unread.refresh();
 			void contractsBadge.refresh();
 			void payoutsBadge.refresh();
@@ -77,7 +86,7 @@
 	const groupGetStarted = m.nav_group_get_started();
 	const groupYourPoppynz = m.nav_group_your_poppynz();
 	const groupMore = m.nav_group_more();
-	const items: Array<SidebarItem> = $derived([
+	const baseItems: Array<SidebarItem> = $derived([
 		{
 			href: resolve('/service-provider/dashboard'),
 			label: m.nav_home(),
@@ -143,6 +152,8 @@
 			group: groupMore
 		}
 	]);
+	// Getting started entry and "To do" badge until onboarding is finished.
+	const items = $derived(withGettingStarted('service-provider', baseItems, onboarding.journey));
 </script>
 
 {#if authorized}

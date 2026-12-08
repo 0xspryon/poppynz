@@ -5,7 +5,6 @@ import {
   type DBNotFoundError,
   SafetyVerificationRepo,
   ServiceNeededRepo,
-  UserDismissalRepo,
   UserProfileRepo,
   type Approval,
   type ApprovalRequest,
@@ -21,9 +20,12 @@ import {
   type UserAndSession
 } from '@/api/lib/effect-auth';
 import { applicantRoleOf } from '@/api/lib/approval-gate';
+import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
 import { loadChecklist } from '@/api/lib/onboarding-checklist';
-import { profileMissingFields } from '@repo/onboarding';
+import { documentsStepStatus, familyJourney, helperJourney } from '@/api/lib/onboarding-steps';
+import { documentTypesBeingChecked, profileMissingFields } from '@repo/onboarding';
 import { isVerified, presentedStatus, toDateOnly } from '@/api/lib/safety-verification';
+import { hasReadyPayoutAccount } from '@/api/lib/payouts';
 
 export class OnboardingRepoError extends Data.TaggedError('OnboardingRepoError')<{
   cause: SqlError;
@@ -96,15 +98,27 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
         SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
       })
     );
-    const [{ checklist, screening, services, warnings }, approval, latestRequest] =
-      yield* Effect.all(
-        [
-          mapRepoError(loadChecklist(userId, 'service-provider')),
-          nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-          nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
-        ],
-        { concurrency: 'unbounded' }
-      );
+
+    const [
+      { checklist, screening, services, warnings },
+      approval,
+      latestRequest,
+      vetting,
+      payoutsReady,
+      beingChecked
+    ] = yield* Effect.all(
+      [
+        loadChecklist(userId, 'service-provider').pipe((errors) => mapRepoError(errors)),
+        nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
+        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId)),
+        loadOneHelperVetting(userId).pipe((errors) => mapRepoError(errors)),
+        // Same rule as the Payouts page and its sidebar badge: only an account
+        // with the configured provider counts.
+        hasReadyPayoutAccount(userId),
+        documentTypesBeingChecked(userId, 'service-provider').pipe((errors) => mapRepoError(errors))
+      ],
+      { concurrency: 'unbounded' }
+    );
 
     const missingFields = profileMissingFields(profile);
     const requiredEntries = checklist.filter((entry) => !entry.isOptional);
@@ -113,6 +127,17 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
     ).length;
     const profileComplete = missingFields.length === 0;
     const servicesComplete = services.length > 0;
+    const journey = helperJourney({
+      profileComplete,
+      servicesComplete,
+      documents: documentsStepStatus(checklist, beingChecked),
+      vetted: vetting.satisfied,
+      payoutsReady,
+      approval: {
+        approved: approval !== null,
+        latestRequestStatus: latestRequest?.status ?? null
+      }
+    });
 
     return {
       userId,
@@ -136,6 +161,7 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
         },
         services: { complete: servicesComplete, count: services.length }
       },
+      journey,
       documents: checklist,
       screening,
       approval: toApprovalSummary(approval),
@@ -168,17 +194,14 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
     const approvalRepo = yield* ApprovalRepo;
     const approvalRequestRepo = yield* ApprovalRequestRepo;
 
-    const dismissals = yield* UserDismissalRepo.pipe(
-      Effect.flatMap((repo) => repo.listKeys(userId)),
-      (errors) => mapRepoError(errors)
-    );
     const [
       profile,
       needs,
       { checklist, screening, warnings },
       verification,
       approval,
-      latestRequest
+      latestRequest,
+      beingChecked
     ] = yield* Effect.all(
       [
         profileRepo.findByUserId(userId).pipe(
@@ -191,7 +214,8 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
         mapRepoError(loadChecklist(userId, 'family')),
         mapRepoError(safetyRepo.findLive(userId, 'family')),
         nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId))
+        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId)),
+        documentTypesBeingChecked(userId, 'family').pipe((errors) => mapRepoError(errors))
       ],
       { concurrency: 'unbounded' }
     );
@@ -204,6 +228,15 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
       (entry) => entry.status !== 'missing' && entry.status !== 'expired'
     ).length;
     const today = toDateOnly(new Date());
+    const journey = familyJourney({
+      locationComplete,
+      needsComplete,
+      documents: documentsStepStatus(checklist, beingChecked),
+      approval: {
+        approved: approval !== null,
+        latestRequestStatus: latestRequest?.status ?? null
+      }
+    });
     const completed = (locationComplete ? 1 : 0) + (needsComplete ? 1 : 0) + requiredSubmitted;
     const total = 2 + requiredEntries.length;
 
@@ -211,18 +244,6 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
       userId,
       firstName: profile.firstName,
       progress: { completed, total },
-      // UAT #16: the getting-started pop-up shows only until the family
-      // closes it (recorded server-side, so it holds across devices) or has
-      // nothing left to do — finished every step, or already sent their
-      // profile for review.
-      welcome: {
-        dismissed: dismissals.includes(FAMILY_WELCOME_KEY),
-        show:
-          !dismissals.includes(FAMILY_WELCOME_KEY) &&
-          completed < total &&
-          latestRequest === null &&
-          approval === null
-      },
       steps: {
         location: { complete: locationComplete },
         needs: { complete: needsComplete, count: needs.length },
@@ -232,6 +253,7 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
           requiredTotal: requiredEntries.length
         }
       },
+      journey,
       documents: checklist,
       screening,
       // The gate itself, as the applicant is allowed to see it: submitted is
@@ -249,28 +271,6 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
       canSubmit: latestRequest?.status !== 'submitted',
       warnings
     };
-  });
-
-export const FAMILY_WELCOME_KEY = 'family-getting-started';
-
-/** The family closed the getting-started pop-up. */
-export const dismissFamilyWelcomeProgram = (userAndSession: UserAndSession) =>
-  Effect.gen(function* () {
-    const family = yield* ensureFamily(userAndSession);
-    yield* UserDismissalRepo.pipe(
-      Effect.flatMap((repo) => repo.dismiss(family.user.id, FAMILY_WELCOME_KEY)),
-      (errors) => mapRepoError(errors)
-    );
-    return { dismissed: true as const };
-  });
-
-export const dismissFamilyWelcomeRouteProgram = (headers: Headers) =>
-  Effect.gen(function* () {
-    const authenticated = yield* authenticate(headers);
-    const userAndSession = yield* requirePermissions(headers, { profile: ['update'] })(
-      authenticated
-    );
-    return yield* dismissFamilyWelcomeProgram(userAndSession);
   });
 
 export const getFamilyOnboardingRouteProgram = (headers: Headers) =>
@@ -327,8 +327,7 @@ export const getOnboardingHistoryRouteProgram = (headers: Headers) =>
 export type OnboardingRouteError =
   | Effect.Effect.Error<ReturnType<typeof getOnboardingRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof getFamilyOnboardingRouteProgram>>
-  | Effect.Effect.Error<ReturnType<typeof getOnboardingHistoryRouteProgram>>
-  | Effect.Effect.Error<ReturnType<typeof dismissFamilyWelcomeRouteProgram>>;
+  | Effect.Effect.Error<ReturnType<typeof getOnboardingHistoryRouteProgram>>;
 
 const onboardingErrorToResponse = (c: HonoContext<HonoEnv>, error: OnboardingRouteError) => {
   switch (error._tag) {
@@ -401,11 +400,5 @@ export async function getOnboardingHistoryHandler(c: HonoContext<HonoEnv>) {
   const runtime = c.get('runtime');
   const headers = c.req.raw.headers;
   const exit = await runtime.runPromiseExit(getOnboardingHistoryRouteProgram(headers));
-  return exitToResponse(c, exit);
-}
-
-export async function dismissFamilyWelcomeHandler(c: HonoContext<HonoEnv>) {
-  const runtime = c.get('runtime');
-  const exit = await runtime.runPromiseExit(dismissFamilyWelcomeRouteProgram(c.req.raw.headers));
   return exitToResponse(c, exit);
 }

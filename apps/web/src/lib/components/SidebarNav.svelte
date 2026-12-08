@@ -101,7 +101,8 @@
 			{item.label}
 			{#if item.badge}
 				<span
-					class="ml-auto rounded-pill bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-content"
+					class="ml-auto shrink-0 rounded-pill bg-accent px-2 py-0.5 text-[10px] font-bold
+						whitespace-nowrap text-accent-content"
 				>
 					{item.badge}
 				</span>

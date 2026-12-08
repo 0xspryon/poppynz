@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatPlace, withProvince } from '$lib/location';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import {
 		getPlaceSuggestions,
 		getProfile,
@@ -11,6 +12,8 @@
 		type ProviderProfile
 	} from '$lib/api/provider-profile';
 	import { toast } from '$lib/toast.svelte';
+	import { onboarding } from '$lib/onboarding.svelte';
+	import { missingProfileText, stepHref } from '$lib/onboarding-steps';
 	import { toDateInputValue } from '$lib/date';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { m } from '$lib/paraglide/messages';
@@ -142,6 +145,7 @@
 			profile = result.data;
 			dirty.clear();
 			toast.success(m.profile_saved());
+			if (continuing) await continueOnboarding();
 		} else if (result.error.code === 'INVALID_PROFILE_INPUT') {
 			// Server-side form validation stays next to the fields.
 			saveError = m.profile_invalid_input();
@@ -149,6 +153,30 @@
 			toast.error(RETRY_MESSAGE, { title: m.profile_not_saved_title() });
 		}
 		saving = false;
+	}
+
+	/** While getting started, saving moves on: "Save & continue" goes to the
+	 * next step. If the profile step itself still isn't done (the family's
+	 * home location, a helper's photo), say what's missing and stay. */
+	const continuing = $derived(onboarding.active);
+
+	async function continueOnboarding() {
+		await onboarding.refresh();
+		const role = onboarding.role;
+		const next = onboarding.journey?.nextStep ?? null;
+		if (role === null || !onboarding.active) return;
+		if (next === 'profile') {
+			if (role === 'family') {
+				toast.info(m.profile_continue_location());
+				await tick();
+				document.getElementById('profile-location')?.scrollIntoView({ block: 'center' });
+			} else if (onboarding.helper) {
+				toast.info(missingProfileText(onboarding.helper.steps.profile.missingFields));
+			}
+			return;
+		}
+		// Nothing left on the applicant (waiting on review): stay put.
+		if (next !== null) await goto(stepHref(role, next));
 	}
 
 	async function onPhotoPicked(event: Event) {
@@ -170,6 +198,7 @@
 		if (result.ok) {
 			profile = result.data;
 			toast.success(m.profile_photo_saved());
+			void onboarding.refresh();
 		} else if (result.error.code === 'INVALID_UPLOAD') {
 			photoError = m.profile_photo_invalid_upload();
 		} else {
@@ -218,6 +247,7 @@
 			suggestions = [];
 			locationQuery = '';
 			toast.success(m.profile_location_saved());
+			void onboarding.refresh();
 		} else {
 			toast.error(
 				result.error.code === 'GOOGLE_PLACE_INVALID' ? m.profile_location_invalid() : RETRY_MESSAGE,
@@ -380,12 +410,15 @@
 					{#if saving}
 						<span class="loading loading-spinner loading-sm"></span>
 					{/if}
-					{m.profile_save()}
+					{continuing ? m.profile_save_continue() : m.profile_save()}
 				</button>
 			</div>
 		</form>
 
-		<div class="mt-5 rounded-lg border border-card-border bg-base-100 p-6 lg:p-7">
+		<div
+			id="profile-location"
+			class="mt-5 rounded-lg border border-card-border bg-base-100 p-6 lg:p-7"
+		>
 			<h2 class="text-base font-bold text-base-content">{m.profile_location_heading()}</h2>
 			<p class="mt-0.5 mb-4 text-xs text-base-content-muted">
 				{locationHint}

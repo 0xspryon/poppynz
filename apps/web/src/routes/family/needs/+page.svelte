@@ -15,6 +15,7 @@
 	import BrowseServicesDialog from '$lib/components/BrowseServicesDialog.svelte';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 	import { toast } from '$lib/toast.svelte';
 
 	const RETRY_MESSAGE = m.family_needs_retry();
@@ -36,6 +37,8 @@
 	let deleteBusy = $state(false);
 
 	async function load() {
+		// Whatever changed here may finish a getting-started step.
+		void journey.refresh();
 		errorMessage = '';
 		const [catalogueResult, servicesResult] = await Promise.all([
 			listLiveCatalogue(),

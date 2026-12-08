@@ -24,6 +24,7 @@
 	import SafetyCheckPanel from '$lib/components/verification/SafetyCheckPanel.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 	import { checkListStateOf } from '$lib/components/verification/check-list-state';
 
 	type StepId = 'identity' | 'background-check' | 'review';
@@ -42,6 +43,8 @@
 	/** Re-reads everything without blanking the page, so a section's own
 	 * spinner or dialog survives the refresh it triggered. */
 	async function load() {
+		// Whatever changed here may finish a getting-started step.
+		void journey.refresh();
 		const [stateResult, safetyResult, historyResult, vouchesResult, vettingResult] =
 			await Promise.all([
 				getOnboardingState(),
@@ -64,7 +67,9 @@
 		loading = false;
 	}
 
-	function scrollToStep(id: StepId) {
+	/** A section of this page: one of the steps, or the vouches section the
+	 * getting-started card links to. */
+	function scrollToStep(id: StepId | 'vouches') {
 		document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
@@ -74,7 +79,12 @@
 			// Old /documents and /approval links land here with a fragment; the
 			// sections only exist once the data is in, so scroll by hand.
 			const target = window.location.hash.slice(1);
-			if (target === 'identity' || target === 'background-check' || target === 'review') {
+			if (
+				target === 'identity' ||
+				target === 'background-check' ||
+				target === 'vouches' ||
+				target === 'review'
+			) {
 				await tick();
 				scrollToStep(target);
 			}

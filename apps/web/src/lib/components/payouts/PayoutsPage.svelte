@@ -14,6 +14,7 @@
 		type PayoutsStatusError
 	} from '$lib/api/payouts';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 	import { payoutsBadge } from '$lib/payouts-badge.svelte';
 	import { toast } from '$lib/toast.svelte';
 	import { onMount } from 'svelte';
@@ -63,6 +64,8 @@
 		loading = true;
 		const result = await request();
 		loading = false;
+		// A payout account that just became ready finishes a getting-started step.
+		void journey.refresh();
 		if (result.ok) {
 			payouts = result.data;
 			payoutsBadge.needsSetup = !result.data.paymentReady;

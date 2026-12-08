@@ -13,6 +13,9 @@
 	import TcGate from '$lib/components/TcGate.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { contractsBadge } from '$lib/contracts-badge.svelte';
+	import { notifications } from '$lib/notifications.svelte';
+	import { onboarding } from '$lib/onboarding.svelte';
+	import { withGettingStarted } from '$lib/onboarding-steps';
 	import { unread } from '$lib/unread.svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { onMount, type Snippet } from 'svelte';
@@ -35,14 +38,27 @@
 			if (fresh?.role === 'family') {
 				authorized = true;
 				void syncLocaleWithProfile();
+				void onboarding.start('family', fresh.email);
 			} else {
 				void goto(resolve(landingPathFor(fresh?.role) ?? '/auth/sign-in'));
 			}
 		});
 	});
 
+	// An admin's approval decision changes the journey; the page shows the toast.
+	onMount(() => {
+		const unsubscribers = [
+			notifications.on('approval.decided', () => void onboarding.refresh()),
+			notifications.on('approval.revoked', () => void onboarding.refresh())
+		];
+		return () => {
+			for (const unsubscribe of unsubscribers) unsubscribe();
+		};
+	});
+
 	afterNavigate(() => {
 		if (authorized) {
+			void onboarding.refresh();
 			void unread.refresh();
 			void contractsBadge.refresh();
 		}
@@ -52,7 +68,7 @@
 	const impersonated = $derived(session?.impersonatedBy != null);
 	const initial = $derived(email.charAt(0).toUpperCase());
 
-	const items: Array<SidebarItem> = $derived([
+	const baseItems: Array<SidebarItem> = $derived([
 		{ href: resolve('/family/find'), label: m.nav_find_help(), icon: 'la-search' },
 		{
 			href: resolve('/family/messages'),
@@ -79,6 +95,8 @@
 		{ href: resolve('/family/referrals'), label: m.nav_referrals(), icon: 'la-user-plus' },
 		{ href: resolve('/family/vouches'), label: m.nav_vouch_requests(), icon: 'la-handshake' }
 	]);
+	// Getting started entry and "To do" badge until onboarding is finished.
+	const items = $derived(withGettingStarted('family', baseItems, onboarding.journey));
 </script>
 
 {#if authorized}

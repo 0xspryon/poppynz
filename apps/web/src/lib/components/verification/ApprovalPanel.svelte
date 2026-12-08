@@ -10,7 +10,7 @@
 	} from '$lib/api/onboarding';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
-	import { formatDate } from '$lib/date';
+	import { formatDate, reviewDueDate } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
 	import { toast } from '$lib/toast.svelte';
 	import { approvalIncompleteText } from './error-messages';
@@ -199,7 +199,15 @@
 				<StatusChip status="submitted" />
 			</div>
 			<p class="mt-0.5 text-[13px] text-base-content-muted">
-				{m.approval_under_review_detail({ date: formatDate(latestRequest.submittedAt) })}
+				{m.approval_under_review_detail({
+					date: formatDate(latestRequest.submittedAt),
+					due: formatDate(reviewDueDate(latestRequest.submittedAt))
+				})}
+			</p>
+			<p class="mt-1.5 text-[13px] text-base-content-muted">
+				{role === 'family'
+					? m.approval_under_review_next_family()
+					: m.approval_under_review_next_provider()}
 			</p>
 		</div>
 	</div>

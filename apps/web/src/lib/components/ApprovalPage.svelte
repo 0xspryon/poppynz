@@ -14,6 +14,7 @@
 	import ApprovalPanel from '$lib/components/verification/ApprovalPanel.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 
 	interface Props {
 		role: 'family' | 'service-provider';
@@ -41,6 +42,8 @@
 	}
 
 	async function load() {
+		// Whatever changed here may finish a getting-started step.
+		void journey.refresh();
 		errorMessage = '';
 		const [hub, historyResult] = await Promise.all([loadHub(), getOnboardingHistory()]);
 		if (hub && historyResult.ok) {

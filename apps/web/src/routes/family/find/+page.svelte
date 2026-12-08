@@ -5,8 +5,8 @@
 	 * state lives in the URL so returning from a profile restores it. Radius
 	 * searches are centered server-side on the family's saved home location —
 	 * "Change" points at the profile page rather than an inline picker. */
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
@@ -14,16 +14,11 @@
 		type ProviderSearchData,
 		type ProviderSearchSort
 	} from '$lib/api/providers';
-	import {
-		dismissFamilyWelcome,
-		getFamilyOnboardingState,
-		type FamilyOnboardingState
-	} from '$lib/api/onboarding';
 	import { getReplacementContext, type ReplacementContext } from '$lib/api/contracts';
 	import { getProfile } from '$lib/api/provider-profile';
 	import { listLiveCatalogue } from '$lib/api/service-catalogue';
 	import { reportUserSearch } from '$lib/api/user-searches';
-	import FamilyGettingStartedModal from '$lib/components/FamilyGettingStartedModal.svelte';
+	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
 	import ProviderCard from '$lib/components/ProviderCard.svelte';
 	import RequestSearchHelpModal from '$lib/components/RequestSearchHelpModal.svelte';
@@ -32,6 +27,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import { toast } from '$lib/toast.svelte';
 	import { withQuery } from '$lib/nav';
+	import { onboarding } from '$lib/onboarding.svelte';
+	import { OPEN_PARAM } from '$lib/onboarding-steps';
 	import {
 		readReplacementParams,
 		replacementErrorMessage,
@@ -164,33 +161,52 @@
 	let retryTick = $state(0);
 	let requestId = 0;
 
-	// --- getting-started modal (landing checklist) + one-time tour ---
-	let onboarding = $state<FamilyOnboardingState | null>(null);
-	let modalOpen = $state(false);
-	let modalDecided = $state(false);
+	// --- getting-started card (landing checklist) + one-time tour ---
 	let tourStarted = false;
 
-	// UAT #16: the server decides (dismissed, finished or already submitted)
-	// and remembers the dismissal across devices — no localStorage.
-	function dismissModal() {
-		modalOpen = false;
-		void dismissFamilyWelcome();
-	}
+	// The layout loads the journey; the card shows on this page until
+	// onboarding is finished, unless the family closed it here. The sidebar's
+	// Getting started entry lands with ?getting-started to bring it back.
+	const showCard = $derived(
+		onboarding.role === 'family' &&
+			onboarding.family !== null &&
+			onboarding.active &&
+			!onboarding.hidden
+	);
 
+	// Scroll once the card is actually there (the journey may still be loading).
+	let scrollToCard = $state(false);
+	function reveal() {
+		onboarding.show();
+		scrollToCard = true;
+	}
+	// Read on arrival, before anything (this page syncs its search to the
+	// URL) can rewrite the address; later visits come through afterNavigate.
+	const openOnArrival = page.url.searchParams.has(OPEN_PARAM);
 	onMount(() => {
-		void getFamilyOnboardingState().then((result) => {
-			if (result.ok) {
-				onboarding = result.data;
-				modalOpen = result.data.welcome.show;
-			}
-			modalDecided = true;
-		});
+		if (openOnArrival) reveal();
+	});
+	afterNavigate(({ to }) => {
+		if (to?.url.searchParams.has(OPEN_PARAM)) reveal();
+	});
+	$effect(() => {
+		if (!scrollToCard || !showCard) return;
+		scrollToCard = false;
+		void tick().then(() =>
+			document.getElementById('getting-started')?.scrollIntoView({ block: 'start' })
+		);
 	});
 
-	// The tour waits for a settled page (results rendered, modal out of the
-	// way) so its anchors exist; it self-limits to one run via TOUR_KEY.
+	// The tour waits for a settled page (results rendered, the card's place
+	// known) so its anchors stay put; it self-limits to one run via TOUR_KEY.
 	$effect(() => {
-		if (tourStarted || loading || !profileLoaded || !modalDecided || modalOpen || notApproved)
+		if (
+			tourStarted ||
+			loading ||
+			!profileLoaded ||
+			(onboarding.journey === null && !onboarding.failed) ||
+			notApproved
+		)
 			return;
 		tourStarted = true;
 		startTourOnce(TOUR_KEY, TOUR_STEPS);
@@ -553,6 +569,9 @@
 {/snippet}
 
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
+	{#if showCard && onboarding.family}
+		<GettingStartedCard role="family" state={onboarding.family} onhide={() => onboarding.hide()} />
+	{/if}
 	{#if notApproved}
 		<div
 			class="flex flex-col items-center gap-3 rounded-xl border border-card-border bg-base-100 px-6 py-14 text-center"
@@ -926,10 +945,6 @@
 		</div>
 	{/if}
 </div>
-
-{#if onboarding}
-	<FamilyGettingStartedModal open={modalOpen} state={onboarding} onclose={dismissModal} />
-{/if}
 
 <RequestSearchHelpModal
 	open={assistOpen}

@@ -1,4 +1,5 @@
 import {
+  EmptyCheckOrderRepoTest,
   DBNotFoundError,
   makeApprovalRepoTest,
   makeApprovalRequestRepoTest,
@@ -7,6 +8,10 @@ import {
   makeSafetyVerificationRepoTest,
   makeServiceOfferedRepoTest,
   makeUserProfileRepoTest,
+  dummyPayoutAccount,
+  EmptyVouchRepoTest,
+  makeApplicantInterviewRepoTest,
+  makePayoutAccountRepoTest,
   type Approval,
   type ApprovalRequest,
   type KycDocument,
@@ -14,6 +19,7 @@ import {
   type SafeUserProfile,
   type ServiceOffered
 } from '@repo/db';
+import { makePaymentsTest } from '@repo/payments';
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { UserAndSession } from '@/api/lib/effect-auth';
@@ -170,6 +176,11 @@ const makeLayer = (
     services?: Array<ServiceOffered>;
     approvals?: Array<Approval>;
     requests?: Array<ApprovalRequest>;
+    /** An admin met the helper on a video call, which vets them. */
+    metOnCall?: boolean;
+    payoutsReady?: boolean;
+    /** Provider of the stored payout account; the app is configured for Stripe. */
+    payoutProvider?: 'stripe' | 'mock';
   } = {}
 ) => {
   const currentProfile = options.profile ?? profile();
@@ -177,6 +188,31 @@ const makeLayer = (
   const requests = options.requests ?? [];
 
   return Layer.mergeAll(
+    makePaymentsTest({ provider: 'stripe' }),
+    EmptyCheckOrderRepoTest,
+    EmptyVouchRepoTest,
+    makeApplicantInterviewRepoTest({
+      listLiveForApplicants: (userIds) =>
+        Effect.succeed(
+          options.metOnCall
+            ? userIds.map(
+                (applicantUserId) =>
+                  ({
+                    applicantUserId,
+                    createdAt: new Date('2026-07-01T00:00:00.000Z')
+                  }) as never
+              )
+            : []
+        )
+    }),
+    makePayoutAccountRepoTest({
+      findByUserId: () =>
+        Effect.succeed(
+          options.payoutsReady
+            ? dummyPayoutAccount({ status: 'ready', provider: options.payoutProvider ?? 'stripe' })
+            : null
+        )
+    }),
     // The checklist now reads a backing type's status from the verification
     // record, so the loader needs this repo even where no verification exists.
     makeSafetyVerificationRepoTest({
@@ -269,6 +305,70 @@ const getFailure = <A, E>(exit: Exit.Exit<A, E>) =>
   Exit.isFailure(exit) ? Option.getOrNull(Cause.failureOption(exit.cause)) : null;
 
 describe('getOnboardingProgram', () => {
+  it('orders the journey and points at the first thing left to do', async () => {
+    const result = await Effect.runPromise(
+      getOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(makeLayer({ documents: [kycDocument()], services: [] }))
+      )
+    );
+
+    expect(result.journey.steps).toEqual([
+      { key: 'profile', status: 'done' },
+      { key: 'services', status: 'todo' },
+      { key: 'documents', status: 'in_review' },
+      { key: 'submit', status: 'locked' },
+      { key: 'vetting', status: 'todo' },
+      { key: 'approval', status: 'locked' },
+      { key: 'payouts', status: 'todo' }
+    ]);
+    expect(result.journey.nextStep).toBe('services');
+    expect(result.journey).toMatchObject({ completed: 1, total: 7, complete: false });
+  });
+
+  it('counts vetting by video call and a ready payout account as done', async () => {
+    const result = await Effect.runPromise(
+      getOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(
+          makeLayer({
+            documents: [kycDocument({ status: 'approved' })],
+            services: [serviceOffered()],
+            approvals: [approval()],
+            requests: [approvalRequest({ status: 'approved' })],
+            metOnCall: true,
+            payoutsReady: true
+          })
+        )
+      )
+    );
+
+    expect(result.journey).toMatchObject({
+      completed: 7,
+      total: 7,
+      complete: true,
+      nextStep: null
+    });
+  });
+
+  it('ignores a ready payout account from a provider the app no longer uses', async () => {
+    const result = await Effect.runPromise(
+      getOnboardingProgram(userAndSession()).pipe(
+        Effect.provide(
+          makeLayer({
+            documents: [kycDocument({ status: 'approved' })],
+            services: [serviceOffered()],
+            approvals: [approval()],
+            requests: [approvalRequest({ status: 'approved' })],
+            metOnCall: true,
+            payoutsReady: true,
+            payoutProvider: 'mock'
+          })
+        )
+      )
+    );
+
+    expect(result.journey).toMatchObject({ completed: 6, nextStep: 'payouts', complete: false });
+  });
+
   it('computes per-step state and progress for a provider mid-onboarding', async () => {
     const types = [
       documentType(),

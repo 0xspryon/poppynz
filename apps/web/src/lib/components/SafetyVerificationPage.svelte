@@ -11,6 +11,7 @@
 	import SafetyCheckPanel from '$lib/components/verification/SafetyCheckPanel.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 
 	interface Props {
 		role: 'family' | 'service-provider';
@@ -39,6 +40,8 @@
 	/** Re-reads the summary without blanking the page — the realtime event
 	 * that triggers this carries only a status, so the page fetches the rest. */
 	async function refresh() {
+		// Whatever changed here may finish a getting-started step.
+		void journey.refresh();
 		const result = await getSafetyVerification();
 		if (result.ok) {
 			page = result.data;

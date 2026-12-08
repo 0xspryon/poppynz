@@ -91,3 +91,24 @@ export function toDateInputValue(date: Date): string {
 
 /** Today as "YYYY-MM-DD" in the viewer's zone. */
 export const todayInputValue = (now: Date = new Date()) => toDateInputValue(now);
+
+/** Reviews take up to this many business days — the promise the approval
+ * copy makes. */
+export const REVIEW_BUSINESS_DAYS = 5;
+
+/** The local date `days` weekdays after `value` (YYYY-MM-DD). Weekends are
+ * skipped; public holidays are not known here, so this is "by about". */
+export function addBusinessDays(value: string, days: number): string {
+	const date = parseLocal(value);
+	let remaining = days;
+	while (remaining > 0) {
+		date.setDate(date.getDate() + 1);
+		const weekday = date.getDay();
+		if (weekday !== 0 && weekday !== 6) remaining -= 1;
+	}
+	return toDateInputValue(date);
+}
+
+/** When an applicant who submitted at `submittedAt` should hear back. */
+export const reviewDueDate = (submittedAt: string) =>
+	addBusinessDays(submittedAt, REVIEW_BUSINESS_DAYS);

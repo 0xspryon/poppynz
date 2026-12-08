@@ -23,13 +23,16 @@ import {
 import { applicantRoleOf, type ApplicantRole } from '@/api/lib/approval-gate';
 import { Mailer, sendMailBestEffort, toMailLocale } from '@/api/lib/mailer';
 import { userMailLocale } from '@/api/lib/mail-locale';
-import { loadChecklist, loadChecklistWithTypes } from '@/api/lib/onboarding-checklist';
+import {
+  documentTypesBeingChecked,
+  loadChecklist,
+  loadChecklistWithTypes
+} from '@/api/lib/onboarding-checklist';
 import {
   type ApprovalBlocker,
   approvalBlockers,
   attestableCriminalCheck,
   describeBlocker,
-  paidCheckStatuses,
   submissionBlockers,
   waiveBlockersForChecksInProgress,
   waiveCoveredSafetyGate
@@ -92,22 +95,6 @@ const toRequestResponse = <
   updatedAt: request.updatedAt.toISOString(),
   generalRemarksUpdatedAt: request.generalRemarksUpdatedAt?.toISOString() ?? null
 });
-
-/** Document types covered by a Credibled check the applicant has paid for
- * and that has not finished yet (R11). */
-const documentTypesBeingChecked = (userId: string, role: ApplicantRole) =>
-  Effect.gen(function* () {
-    const orders = yield* CheckOrderRepo;
-    const open = yield* orders.findOpen(userId, role);
-    if (open === null || !(paidCheckStatuses as ReadonlyArray<string>).includes(open.status)) {
-      return new Set<string>();
-    }
-    const items = yield* orders.listItems(open.id);
-    // A check marked not applicable is no longer evidence on its way.
-    return new Set(
-      items.filter((item) => !item.notApplicableAt).map((item) => item.documentTypeId)
-    );
-  });
 
 export const createApprovalRequestRouteProgram = (headers: Headers) =>
   Effect.gen(function* () {

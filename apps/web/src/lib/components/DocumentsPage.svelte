@@ -16,6 +16,7 @@
 	import LivedAbroadQuestion from '$lib/components/verification/LivedAbroadQuestion.svelte';
 	import { notifications } from '$lib/notifications.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { onboarding as journey } from '$lib/onboarding.svelte';
 	import {
 		checkListStateOf,
 		type CheckListState
@@ -78,6 +79,8 @@
 	// The server drops the matching Credibled item on upload, so the check list
 	// is refreshed alongside the checklist.
 	async function reload() {
+		// Whatever changed here may finish a getting-started step.
+		void journey.refresh();
 		await Promise.all([load(), loadBasket()]);
 	}
 

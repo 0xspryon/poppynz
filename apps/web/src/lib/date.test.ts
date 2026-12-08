@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { overwriteGetLocale } from '$lib/paraglide/runtime';
 import {
+	addBusinessDays,
 	formatCalendarDate,
 	formatDate,
 	formatDateTime,
 	formatDateTimeIn,
 	formatDateWithWeekday,
 	relativeDayLabel,
+	reviewDueDate,
 	toDateInputValue
 } from './date';
 
@@ -98,5 +100,20 @@ describe('formatDateTimeIn', () => {
 		const text = formatDateTimeIn('2026-11-01T03:59:59.999Z', 'America/Toronto');
 		expect(text).toMatch(/Oct\.? 31, 2026|31 Oct\.? 2026/);
 		expect(text).toMatch(/11:59/);
+	});
+});
+
+describe('addBusinessDays', () => {
+	it('skips weekends', () => {
+		// Thu 2026-12-03 + 5 weekdays → Thu 2026-12-10.
+		expect(addBusinessDays('2026-12-03', 5)).toBe('2026-12-10');
+		// Fri + 1 → Mon.
+		expect(addBusinessDays('2026-12-04', 1)).toBe('2026-12-07');
+		// Sat + 1 → Mon.
+		expect(addBusinessDays('2026-12-05', 1)).toBe('2026-12-07');
+	});
+
+	it('gives a review due date 5 business days after a submission timestamp', () => {
+		expect(reviewDueDate('2026-12-07T10:00:00')).toBe('2026-12-14');
 	});
 });

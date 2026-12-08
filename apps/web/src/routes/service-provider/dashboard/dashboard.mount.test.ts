@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getOnboardingState, submitApprovalRequest } = vi.hoisted(() => ({
+const { getOnboardingState, getFamilyOnboardingState, submitApprovalRequest } = vi.hoisted(() => ({
 	getOnboardingState: vi.fn(),
+	getFamilyOnboardingState: vi.fn(),
 	submitApprovalRequest: vi.fn()
 }));
 
-vi.mock('$lib/api/onboarding', () => ({ getOnboardingState, submitApprovalRequest }));
+vi.mock('$lib/api/onboarding', () => ({
+	getOnboardingState,
+	getFamilyOnboardingState,
+	submitApprovalRequest
+}));
+vi.mock('$app/navigation', () => ({ afterNavigate: () => {}, goto: vi.fn() }));
 
+import { onboarding } from '$lib/onboarding.svelte';
 import DashboardPage from './+page.svelte';
 
 /** A fresh object per call, like a real response — the historical infinite
@@ -23,6 +30,21 @@ const freshOnboardingState = () => ({
 		documents: { complete: false, requiredSubmitted: 1, requiredTotal: 3 },
 		services: { complete: false, count: 0 }
 	},
+	journey: {
+		steps: [
+			{ key: 'profile', status: 'todo' },
+			{ key: 'services', status: 'todo' },
+			{ key: 'documents', status: 'todo' },
+			{ key: 'vetting', status: 'todo' },
+			{ key: 'submit', status: 'locked' },
+			{ key: 'approval', status: 'locked' },
+			{ key: 'payouts', status: 'done' }
+		],
+		nextStep: 'profile',
+		completed: 1,
+		total: 7,
+		complete: false
+	},
 	documents: [],
 	approval: null,
 	latestApprovalRequest: null,
@@ -30,9 +52,7 @@ const freshOnboardingState = () => ({
 	warnings: { missingRequiredDocuments: [], missingServicesOffered: true }
 });
 
-/** Several macrotask turns: the buggy `$effect(() => void load())` version
- * schedules another fetch after every response, so the call count climbs
- * with each turn; the onMount version stays at one. */
+/** Several macrotask turns, so any fetch loop would show in the call count. */
 const settle = async () => {
 	for (let i = 0; i < 6; i += 1) {
 		await new Promise((resolve) => setTimeout(resolve));
@@ -40,41 +60,75 @@ const settle = async () => {
 	}
 };
 
+/** What the role layout does before the page renders. */
+const startAsHelper = async (state = freshOnboardingState()) => {
+	getOnboardingState.mockResolvedValue({ ok: true, data: state });
+	await onboarding.start('service-provider', 'pat@example.test');
+};
+
 describe('service-provider dashboard', () => {
+	beforeEach(() => {
+		localStorage.clear();
+		onboarding.role = null;
+		onboarding.hidden = false;
+	});
+
 	afterEach(() => {
 		vi.clearAllMocks();
 		document.body.innerHTML = '';
 	});
 
-	it('fetches the onboarding state exactly once on mount', async () => {
-		// Resolve on a macrotask: the buggy variant's fetch loop is
-		// microtask-only and would starve timers, hanging the runner instead
-		// of failing the assertion.
-		getOnboardingState.mockImplementation(
-			() =>
-				new Promise((resolve) =>
-					setTimeout(() => resolve({ ok: true, data: freshOnboardingState() }))
-				)
-		);
-
+	it('reads the shared journey without fetching it again', async () => {
+		await startAsHelper();
 		const app = mount(DashboardPage, { target: document.body });
 		await settle();
 
-		// Unmount before asserting: if the regression returns, a failing
-		// assertion must not leave the request loop running and hang vitest.
+		// Unmount before asserting so a regression can't leave a loop running.
 		const calls = getOnboardingState.mock.calls.length;
 		unmount(app);
 		expect(calls).toBe(1);
 	});
 
-	it('says what the profile step is missing (UAT #21)', async () => {
+	it('shows the getting-started card with the next step and what the profile is missing (UAT #21)', async () => {
 		const state = freshOnboardingState();
 		state.steps.profile.missingFields = ['photo'];
-		getOnboardingState.mockResolvedValue({ ok: true, data: state });
+		await startAsHelper(state);
 		const app = mount(DashboardPage, { target: document.body });
 		await settle();
+		const next = document.querySelector('[data-testid="getting-started-next"]')?.textContent ?? '';
 		const text = document.body.textContent ?? '';
 		unmount(app);
+		expect(next).toContain('Next step: Tell families about yourself');
 		expect(text).toContain('Still missing: profile photo');
+		expect(text).toContain('1 of 7 complete');
+	});
+
+	it('hides the card when closed and remembers it', async () => {
+		await startAsHelper();
+		const app = mount(DashboardPage, { target: document.body });
+		await settle();
+		document.querySelector<HTMLButtonElement>('button[aria-label="Hide getting started"]')!.click();
+		flushSync();
+		const shown = document.getElementById('getting-started') !== null;
+		unmount(app);
+		expect(shown).toBe(false);
+		expect(localStorage.getItem('poppynz.getting-started-hidden.pat@example.test')).toBe('1');
+	});
+
+	it('drops the card once onboarding is complete', async () => {
+		const state = freshOnboardingState();
+		state.journey = {
+			...state.journey,
+			steps: state.journey.steps.map((step) => ({ ...step, status: 'done' })),
+			nextStep: null as never,
+			completed: 7,
+			complete: true
+		};
+		await startAsHelper(state);
+		const app = mount(DashboardPage, { target: document.body });
+		await settle();
+		const shown = document.getElementById('getting-started') !== null;
+		unmount(app);
+		expect(shown).toBe(false);
 	});
 });

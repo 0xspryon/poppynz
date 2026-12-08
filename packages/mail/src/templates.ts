@@ -60,6 +60,11 @@ const layoutCopy: Record<MailLocale, { footer: string }> = {
 
 /** `preview` is the line an inbox shows after the subject; `footerHtml`
  * replaces the standard footer. */
+/** Mail apps don't show SVG, so these are PNGs (apps/web/static/email). Always
+ * the live site's: a mail must not point at somebody's localhost. */
+export const mailImage = (file: 'logo-mark.png' | 'logo.png') =>
+  `https://app.poppynz.com/email/${file}`;
+
 export const layout = (
   paragraphsHtml: string,
   locale: MailLocale,
@@ -73,7 +78,7 @@ export const layout = (
       : ''
   }
     <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
-      <p style="font-size:20px;font-weight:700;margin:0 0 24px;">Poppynz</p>
+      <p style="font-size:20px;font-weight:700;margin:0 0 24px;"><img src="${mailImage('logo-mark.png')}" alt="" width="32" height="33" style="vertical-align:middle;margin-right:10px;border:0;" />Poppynz</p>
       <div style="background:#ffffff;border-radius:12px;padding:24px;font-size:15px;line-height:1.6;">
         ${paragraphsHtml}
       </div>

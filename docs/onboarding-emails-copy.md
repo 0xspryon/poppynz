@@ -22,7 +22,10 @@ Your next step: Tell us what help you're looking for, like after-school pickup o
 
 Choose services: /family/needs
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -44,7 +47,10 @@ Votre prochaine étape : Dites-nous quelle aide vous recherchez, comme la sorti
 
 Choisir des services : /family/needs
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -72,7 +78,10 @@ Upload my safety check: /family/documents
 
 Questions? Just reply to this email.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -98,7 +107,10 @@ Téléverser ma vérification : /family/documents
 
 Des questions? Répondez simplement à ce courriel.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -124,7 +136,10 @@ Submit for review: /family/approval
 
 If now isn't the right time, no problem. We won't send more reminders, and your profile will be here when you're ready.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -148,7 +163,10 @@ Soumettre pour examen : /family/approval
 
 Si ce n’est pas le bon moment, aucun problème. Nous n’enverrons plus de rappels, et votre profil sera là quand vous voudrez le reprendre.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -172,7 +190,10 @@ Your next step: Add your home location so we can show you vetted helpers nearby.
 
 Add my location: /family/profile
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -194,7 +215,10 @@ Votre prochaine étape : Ajoutez l’emplacement de votre domicile pour que nou
 
 Ajouter mon emplacement : /family/profile
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -218,7 +242,10 @@ Your next step: Upload what we still need: Government-issued ID and Criminal Rec
 
 Upload documents: /service-provider/verification
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -240,7 +267,10 @@ Votre prochaine étape : Téléversez ce qu’il nous manque : « Government-
 
 Téléverser mes documents : /service-provider/verification
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -268,7 +298,10 @@ Set services & rates: /service-provider/services
 
 Stuck on a document? Reply to this email and we'll help.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -294,7 +327,10 @@ Définir mes services et tarifs : /service-provider/services
 
 Un document vous pose problème? Répondez à ce courriel et nous vous aiderons.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -320,7 +356,10 @@ Submit for review: /service-provider/dashboard
 
 This is our last reminder. Your profile will be here whenever you're ready.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -344,7 +383,10 @@ Soumettre pour examen : /service-provider/dashboard
 
 Ceci est notre dernier rappel. Votre profil sera là quand vous voudrez le reprendre.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -368,7 +410,10 @@ Your next step: Finish your profile so families get a feel for you. Still missin
 
 Finish my profile: /service-provider/profile
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -390,7 +435,10 @@ Votre prochaine étape : Terminez votre profil pour que les familles apprennent
 
 Terminer mon profil : /service-provider/profile
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -414,7 +462,10 @@ Submit for review: /service-provider/dashboard
 
 We'll email you as soon as the review is done.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 You're getting this reminder because you started a profile on Poppynz.
@@ -436,7 +487,10 @@ Soumettre pour examen : /service-provider/dashboard
 
 Nous vous écrirons dès que l’examen sera terminé.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 
 --
 Vous recevez ce rappel parce que vous avez commencé un profil sur Poppynz.
@@ -462,7 +516,10 @@ Upload a new Vulnerable Sector Check: /family/documents
 
 Your other documents are still on file, so you only need to replace this one. Reply to this email if you have questions.
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ### Français
@@ -481,7 +538,10 @@ Téléverser un nouveau document : /family/documents
 
 Vos autres documents sont toujours au dossier : vous n’avez que celui-ci à remplacer. Répondez à ce courriel si vous avez des questions.
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ## Document accepted, something left to do
@@ -500,7 +560,10 @@ Next: Choose the help you offer and what you charge.
 
 Set services & rates: /service-provider/services
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ### Français
@@ -517,7 +580,10 @@ Prochaine étape : Choisissez l’aide que vous offrez et vos tarifs.
 
 Définir mes services et tarifs : /service-provider/services
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ## Several documents accepted within the hour, nothing left
@@ -536,7 +602,10 @@ That was your last document, so your profile is ready for final review.
 
 Open my profile: /service-provider/dashboard
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ### Français
@@ -553,7 +622,10 @@ C’était votre dernier document : votre profil est prêt pour l’examen fina
 
 Ouvrir mon profil : /service-provider/dashboard
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ## Document accepted, others still with our team
@@ -572,7 +644,10 @@ We're still reviewing your other documents.
 
 Open my profile: /service-provider/dashboard
 
-The Poppynz team
+Powered by coffee & love,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ### Français
@@ -589,7 +664,10 @@ Nous examinons toujours vos autres documents.
 
 Ouvrir mon profil : /service-provider/dashboard
 
-L’équipe Poppynz
+Avec du café et beaucoup d’amour,
+
+Kay Ginsburg
+Founder, CEO
 ```
 
 ## Reasons an admin can pick when refusing a document

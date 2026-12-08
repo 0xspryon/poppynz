@@ -5,6 +5,7 @@ import {
   greetings,
   labelled,
   layout,
+  mailImage,
   paragraph,
   type MailContent,
   type MailRole
@@ -53,10 +54,20 @@ export const documentRejectionCodes = [
 ] as const;
 export type DocumentRejectionCode = (typeof documentRejectionCodes)[number];
 
-const signature: Record<MailLocale, string> = {
-  en: 'The Poppynz team',
-  fr: 'L’équipe Poppynz'
+/** Kay's own sign-off. */
+const signOff: Record<MailLocale, string> = {
+  en: 'Powered by coffee & love,',
+  fr: 'Avec du café et beaucoup d’amour,'
 };
+const signer = { name: 'Kay Ginsburg', title: 'Founder, CEO' };
+
+const signatureText = (locale: MailLocale) =>
+  [signOff[locale], '', signer.name, signer.title].join('\n');
+
+const signatureHtml = (locale: MailLocale) =>
+  paragraph(escapeHtml(signOff[locale])) +
+  `<p style="margin:0;"><strong>${signer.name}</strong><br />${signer.title}</p>` +
+  `<p style="margin:12px 0 0;"><img src="${mailImage('logo.png')}" alt="Poppynz Mom Helper" width="110" height="112" style="display:block;border:0;" /></p>`;
 
 const listOf = (items: ReadonlyArray<string>, locale: MailLocale) =>
   new Intl.ListFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', { type: 'conjunction' }).format(items);
@@ -433,13 +444,14 @@ export const onboardingReminderMail = (mail: {
     ...copy.before,
     ...(mail.kind === 'ready' ? [] : [nextStepLine[locale](step.line)])
   ];
-  const after = [...copy.after, signature[locale]];
+  const after = copy.after;
   return {
     subject: copy.subject,
     html: layout(
       before.map((text) => paragraph(escapeHtml(text))).join('') +
         button(link, step.button) +
-        after.map((text) => paragraph(escapeHtml(text))).join(''),
+        after.map((text) => paragraph(escapeHtml(text))).join('') +
+        signatureHtml(locale),
       locale,
       {
         preview: copy.preview,
@@ -449,7 +461,8 @@ export const onboardingReminderMail = (mail: {
     text: [
       before.join('\n\n'),
       labelled[locale](step.button, link),
-      after.join('\n\n'),
+      ...after,
+      signatureText(locale),
       `--\n${footer.why}\n${labelled[locale](footer.unsubscribe, mail.unsubscribeLink)}\n${footer.sender}`
     ].join('\n\n'),
     headers: {
@@ -542,17 +555,22 @@ export const documentRejectedMail = (mail: {
   const link = stepLink(mail.uiOrigin, mail.role, 'documents');
   const before = [greetings[locale](mail.name), copy.intro(mail.documentName), copy.why(reason)];
   const label = copy.button(mail.documentName);
-  const after = [copy.rest, signature[locale]];
   return {
     subject: copy.subject(mail.documentName),
     html: layout(
       before.map((text) => paragraph(escapeHtml(text))).join('') +
         button(link, label) +
-        after.map((text) => paragraph(escapeHtml(text))).join(''),
+        paragraph(escapeHtml(copy.rest)) +
+        signatureHtml(locale),
       locale,
       { preview: reason }
     ),
-    text: [before.join('\n\n'), labelled[locale](label, link), after.join('\n\n')].join('\n\n')
+    text: [
+      before.join('\n\n'),
+      labelled[locale](label, link),
+      copy.rest,
+      signatureText(locale)
+    ].join('\n\n')
   };
 };
 
@@ -633,10 +651,10 @@ export const documentsAcceptedMail = (mail: {
     html: layout(
       before.map((text) => paragraph(escapeHtml(text))).join('') +
         button(link, label) +
-        paragraph(signature[locale]),
+        signatureHtml(locale),
       locale,
       { preview: remaining }
     ),
-    text: [before.join('\n\n'), labelled[locale](label, link), signature[locale]].join('\n\n')
+    text: [before.join('\n\n'), labelled[locale](label, link), signatureText(locale)].join('\n\n')
   };
 };

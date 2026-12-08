@@ -46,6 +46,7 @@ describe('onboarding reminders', () => {
             expect(body).toContain(reminder.unsubscribeLink);
             expect(body).toContain('Full St3am Ahead Inc.');
             expect(body).toContain('M5J 2J2');
+            expect(body).toContain('Kay Ginsburg');
             expect(body).toContain('support@poppynz.com');
             expect(body).not.toMatch(/undefined|NaN|\{|\} /);
           }
@@ -110,6 +111,18 @@ describe('document mails', () => {
     for (const mail of [accepted, documentRejectedMail(rejected)]) {
       expect(mail.html).not.toContain('unsubscribe');
       expect(mail.headers).toBeUndefined();
+    }
+  });
+});
+
+describe('logos', () => {
+  it('are PNGs the web app serves', async () => {
+    const { html } = onboardingReminderMail(reminder);
+    const files = [...html.matchAll(/src="https:\/\/app\.poppynz\.com\/(email\/[^"]+\.png)"/g)];
+    expect(files).toHaveLength(2);
+    for (const [, path] of files) {
+      const file = new URL(`../../../apps/web/static/${path}`, import.meta.url);
+      expect(await Bun.file(file).exists()).toBe(true);
     }
   });
 });

@@ -71,6 +71,46 @@ exclusion constraints work either way.
   `ENVIRONMENT` names the environment, `SENTRY_RELEASE` the release (see the
   end of this page).
 
+### Disabled until Bun 1.4.6: framework integrations and tracing
+
+The Sentry Bun SDK's framework integrations (Express, Hono, Fastify, Hapi,
+Koa, Nitro, McpServer) hook into those libraries through diagnostics
+channels, which the SDK can only inject when the app starts with
+`bun --preload @sentry/bun/import` on **Bun 1.4.6 or later**. The images run
+Bun 1.3.14, and the newest stable release (2026-12-08) is 1.4.5, where the
+preload injects nothing (checked: it works on the 1.4.6 canary). Without the
+injection the SDK prints `[Sentry] No diagnostics-channel injection
+detected …` at every start, so `@repo/observability` leaves those
+integrations out for now (`channelIntegrations` in
+`packages/observability/src/index.ts`).
+
+What that costs, until then: no tracing spans for Hono (api) and Express
+(the worker's health and queue UI server) requests, and no automatic
+framework error capture. Errors are still reported: the api reports every
+5xx itself (`apps/api/src/lib/error-reporting.ts`) and the worker its failed
+jobs and boot steps; uncaught exceptions, unhandled rejections and console
+logs are captured as before.
+
+**Once Bun 1.4.6 is released**, turn them back on:
+
+1. Bump Bun everywhere it is pinned: `BUN_VERSION` in
+   `apps/api/Dockerfile.production`, `apps/worker/Dockerfile.production`,
+   `apps/web/Dockerfile.production`, `apps/landing/Dockerfile`,
+   `Dockerfile.migrations.production`, `Dockerfile.seeds.production`; the
+   `FROM` of `apps/api/Dockerfile.dev` and `Dockerfile.migrations.dev`;
+   `packageManager` and `@types/bun` in the root `package.json`.
+2. Add `@sentry/bun` (same version as `@repo/observability`'s) to
+   `apps/api` and `apps/worker`: the preload resolves it from the app's own
+   dependencies.
+3. Start both with the preload: `bun --preload @sentry/bun/import run
+src/index.ts` in the production Dockerfiles' `CMD`, and the same in their
+   `dev` scripts.
+4. Delete `channelIntegrations` and its filter from
+   `packages/observability/src/index.ts`, and the "not Hono/Express"
+   assertions in its test.
+5. Check: no `[Sentry] No diagnostics-channel injection` line when the api
+   or worker starts.
+
 ## Dev
 
 `compose.yml` runs `postgres` through `start.sh` (`API_DB_PASSWORD` defaults

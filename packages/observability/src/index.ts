@@ -25,11 +25,14 @@ const logLevels = ['log', 'info', 'warn', 'error'] as const;
 /**
  * Default integrations left out: framework hooks that need the SDK's
  * diagnostics-channel injection (`bun --preload @sentry/bun/import`, Bun
- * 1.4.6+; the images run 1.3), and that print a warning at every start
+ * 1.4.6+, not yet released; the images run 1.3), and that print a warning at every start
  * without it. They add tracing spans, which Rustrak doesn't use, and
  * automatic framework error capture, which the api (lib/error-reporting.ts)
  * and worker (failed jobs, boot steps) do explicitly. Express is the worker's
  * health and queue UI server; the rest are not used.
+ *
+ * TEMPORARY: put them back once Bun 1.4.6 is released (steps in
+ * docs/error-tracking.md, "Disabled until Bun 1.4.6").
  */
 const channelIntegrations = new Set([
   'Express',

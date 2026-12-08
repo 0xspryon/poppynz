@@ -268,8 +268,9 @@ export const userDismissal = appDb.table(
 );
 
 // Where an applicant stands with the onboarding reminders (day 1/3/7). The row
-// is created by the applicant's own first request after this shipped, so
-// accounts abandoned before then are never mailed.
+// is created by the applicant's own first request. Helpers from before this
+// shipped were added by migration 0055; families from before were not, so one
+// who never came back is never mailed.
 export const onboardingReminder = appDb.table('onboarding_reminders', {
   userId: text('user_id')
     .primaryKey()

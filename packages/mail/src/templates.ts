@@ -8,6 +8,8 @@ export type MailContent = {
   subject: string;
   html: string;
   text: string;
+  /** Extra message headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
 };
 
 /**
@@ -24,7 +26,7 @@ export type MailContent = {
  * providers alike: "aidant(e)" / "aidant(e)s".
  */
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -35,13 +37,13 @@ const escapeHtml = (value: string) =>
 /** Picks a role-specific value. */
 const byRole = <T>(role: MailRole, values: { family: T; 'service-provider': T }) => values[role];
 
-const greetings: Record<MailLocale, (name: string | null) => string> = {
+export const greetings: Record<MailLocale, (name: string | null) => string> = {
   en: (name) => (name ? `Hi ${name},` : 'Hi,'),
   fr: (name) => (name ? `Bonjour ${name},` : 'Bonjour,')
 };
 
 /** A labelled line in the plain-text part: "Get started: https://…". */
-const labelled: Record<MailLocale, (label: string, value: string) => string> = {
+export const labelled: Record<MailLocale, (label: string, value: string) => string> = {
   en: (label, value) => `${label}: ${value}`,
   fr: (label, value) => `${label} : ${value}`
 };
@@ -56,26 +58,37 @@ const layoutCopy: Record<MailLocale, { footer: string }> = {
   fr: { footer: 'Vous recevez ce courriel en raison d’une activité dans votre compte Poppynz.' }
 };
 
-const layout = (paragraphsHtml: string, locale: MailLocale) => `<!doctype html>
+/** `preview` is the line an inbox shows after the subject; `footerHtml`
+ * replaces the standard footer. */
+export const layout = (
+  paragraphsHtml: string,
+  locale: MailLocale,
+  options: { preview?: string; footerHtml?: string } = {}
+) => `<!doctype html>
 <html lang="${locale}">
-  <body style="margin:0;padding:0;background-color:#f5f5f4;font-family:Helvetica,Arial,sans-serif;color:#1c1917;">
+  <body style="margin:0;padding:0;background-color:#f5f5f4;font-family:Helvetica,Arial,sans-serif;color:#1c1917;">${
+    options.preview
+      ? `
+    <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(options.preview)}</div>`
+      : ''
+  }
     <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
       <p style="font-size:20px;font-weight:700;margin:0 0 24px;">Poppynz</p>
       <div style="background:#ffffff;border-radius:12px;padding:24px;font-size:15px;line-height:1.6;">
         ${paragraphsHtml}
       </div>
       <p style="font-size:12px;color:#78716c;margin:24px 0 0;">
-        ${layoutCopy[locale].footer}
+        ${options.footerHtml ?? layoutCopy[locale].footer}
       </p>
     </div>
   </body>
 </html>`;
 
-const paragraph = (html: string) => `<p style="margin:0 0 16px;">${html}</p>`;
+export const paragraph = (html: string) => `<p style="margin:0 0 16px;">${html}</p>`;
 
 // Mirrors the app's primary CTA: Sky Action blue, pill-shaped
 // (--color-primary / .btn-primary in apps/web/src/app.css).
-const button = (href: string, label: string) =>
+export const button = (href: string, label: string) =>
   `<p style="margin:24px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#37b5ff;color:#ffffff;text-decoration:none;border-radius:999px;padding:12px 24px;font-weight:600;">${escapeHtml(label)}</a></p>`;
 
 type Step = { text: string; href: string; linkLabel: string };

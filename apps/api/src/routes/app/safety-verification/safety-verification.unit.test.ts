@@ -49,6 +49,7 @@ import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
+import { makeMailerTest, type DocumentRejectedMail } from '@/api/lib/mailer';
 import {
   addSafetyVerificationItemRouteProgram,
   confirmSafetyCheckPaymentRouteProgram,
@@ -212,6 +213,7 @@ type Recorded = {
   /** Family user ids handed to the search reconcile queue. */
   reindexed: Array<string>;
   notified: Array<{ userId: string; input: NotificationInput }>;
+  rejectionMails: Array<DocumentRejectedMail>;
 };
 
 const record = (): Recorded => ({
@@ -230,13 +232,16 @@ const record = (): Recorded => ({
   paymentUpdates: [],
   enqueued: [],
   reindexed: [],
-  notified: []
+  notified: [],
+  rejectionMails: []
 });
 
 const makeLayer = (
   options: {
     user?: User;
     hasPermission?: boolean;
+    /** The applicant, when an admin is calling. */
+    applicant?: User;
     /** The live verdict, if any. */
     live?: SafetyVerification | null;
     byId?: SafetyVerification | null;
@@ -290,6 +295,9 @@ const makeLayer = (
 
   const province = options.province === undefined ? 'ON' : options.province;
   return Layer.mergeAll(
+    makeMailerTest({
+      sendDocumentRejected: (mail) => Effect.sync(() => void recorded.rejectionMails.push(mail))
+    }),
     makeSeededTaxConfigRepo().layer,
     makeInMemoryPlatformSettingsRepo(
       options.adminFeeCents === undefined
@@ -319,7 +327,9 @@ const makeLayer = (
       findById: (id) =>
         id === currentUser.id
           ? Effect.succeed(currentUser)
-          : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
+          : id === options.applicant?.id
+            ? Effect.succeed(options.applicant)
+            : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: () => Effect.succeed(currentUser)
     }),
     makeSessionRepoTest({
@@ -1569,13 +1579,52 @@ describe('admin decisions', () => {
       for (const decision of [{ decision: 'approve' }, { decision: 'reject', reason: 'No.' }]) {
         const recorded = record();
         await Effect.runPromise(
-          decideSafetyVerificationRouteProgram(contextWithJson(decision), new Headers(), 'sv-1').pipe(
+          decideSafetyVerificationRouteProgram(
+            contextWithJson(decision),
+            new Headers(),
+            'sv-1'
+          ).pipe(
             Effect.provide(makeLayer({ user: admin, byId: verification(applicant), recorded }))
           )
         );
         expect(recorded.reindexed).toEqual([applicant.userId]);
       }
     }
+  });
+
+  it('asks for a rejected upload again, but not for a Credibled result', async () => {
+    const reject = async (route: SafetyVerification['route']) => {
+      const recorded = record();
+      await Effect.runPromise(
+        decideSafetyVerificationRouteProgram(
+          contextWithJson({ decision: 'reject', reasonCode: 'too_old' }),
+          new Headers(),
+          'sv-1'
+        ).pipe(
+          Effect.provide(
+            makeLayer({
+              user: admin,
+              applicant: user(),
+              byId: verification({ route }),
+              types: [documentType({ name: 'Vulnerable sector check', isSafetyGate: true })],
+              recorded
+            })
+          )
+        )
+      );
+      return recorded;
+    };
+    const uploaded = await reject('uploaded_document');
+    expect(uploaded.verificationUpdates[0]).toMatchObject({
+      decisionReasonCode: 'too_old',
+      decisionReason: expect.stringContaining('within the last 12 months')
+    });
+    expect(uploaded.rejectionMails).toHaveLength(1);
+    expect(uploaded.rejectionMails[0]).toMatchObject({
+      documentName: 'Vulnerable sector check',
+      code: 'too_old'
+    });
+    expect((await reject('credibled')).rejectionMails).toEqual([]);
   });
 
   it('refuses a rejection with no reason — the applicant sees it', async () => {

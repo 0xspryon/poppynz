@@ -1,5 +1,6 @@
 import { ApprovalRepo, SafetyVerificationRepo, type User } from '@repo/db';
 import { Data, Effect } from 'effect';
+import type { ApplicantRole } from './approval-readiness';
 import type { UserAndSession } from './effect-auth';
 import { isVerified, toDateOnly } from './safety-verification';
 
@@ -14,7 +15,7 @@ import { isVerified, toDateOnly } from './safety-verification';
  * and are never blocked here.
  */
 
-export type ApplicantRole = 'family' | 'service-provider';
+export type { ApplicantRole };
 
 /** Narrows a stored account role to the two that go through approval. */
 export const applicantRoleOf = (role: string | null | undefined): ApplicantRole | null =>

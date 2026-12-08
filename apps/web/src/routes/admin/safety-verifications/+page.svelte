@@ -11,8 +11,10 @@
 	import { getSafetyDocumentFileUrl } from '$lib/api/admin-approvals';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import DocumentViewerFrame from '$lib/components/admin/DocumentViewerFrame.svelte';
+	import RejectDocumentDialog from '$lib/components/admin/RejectDocumentDialog.svelte';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
 	import { formatCalendarDate, formatDateTime } from '$lib/date';
+	import type { DocumentRejectionCode } from '$lib/document-rejection';
 	import { m } from '$lib/paraglide/messages';
 	import { toast } from '$lib/toast.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -37,7 +39,6 @@
 	let approving = $state<AdminSafetyVerification | null>(null);
 
 	let rejecting: AdminSafetyVerification | null = $state<AdminSafetyVerification | null>(null);
-	let rejectReason = $state('');
 	let rejectBusy = $state(false);
 
 	async function load() {
@@ -93,17 +94,16 @@
 		busyIds.delete(item.id);
 	}
 
-	async function confirmReject() {
-		if (!rejecting || rejectBusy || rejectReason.trim().length === 0) return;
+	async function confirmReject(rejection: { reasonCode: DocumentRejectionCode; reason: string }) {
+		if (!rejecting || rejectBusy) return;
 		rejectBusy = true;
 		const result = await decideSafetyVerification(rejecting.id, {
 			decision: 'reject',
-			reason: rejectReason.trim()
+			...rejection
 		});
 		if (result.ok) {
 			toast.success(m.admin_safety_toast_rejected());
 			rejecting = null;
-			rejectReason = '';
 			await load();
 		} else {
 			toast.error(RETRY_MESSAGE, { title: m.admin_safety_toast_not_rejected() });
@@ -253,48 +253,15 @@
 {/if}
 
 {#if rejecting}
-	<div class="modal modal-open" role="dialog" aria-modal="true">
-		<div class="modal-box max-w-lg border border-card-border">
-			<h3 class="font-display text-xl font-bold text-base-content">
-				{m.admin_safety_reject_title()}
-			</h3>
-			<p class="mt-1 mb-4 text-sm text-base-content-muted">
-				{m.admin_safety_reject_body()}
-			</p>
-			<textarea
-				class="textarea w-full"
-				rows="3"
-				maxlength="500"
-				bind:value={rejectReason}
-				placeholder={m.admin_safety_reject_placeholder()}
-			></textarea>
-			<div class="modal-action">
-				<button
-					type="button"
-					class="btn btn-ghost"
-					onclick={() => (rejecting = null)}
-					disabled={rejectBusy}
-				>
-					{m.common_cancel()}
-				</button>
-				<button
-					type="button"
-					class="btn btn-error"
-					disabled={rejectBusy || rejectReason.trim().length === 0}
-					onclick={confirmReject}
-				>
-					{#if rejectBusy}<span class="loading loading-spinner loading-sm"></span>{/if}
-					{m.admin_safety_reject_button()}
-				</button>
-			</div>
-		</div>
-		<button
-			type="button"
-			class="modal-backdrop"
-			onclick={() => (rejecting = null)}
-			aria-label={m.common_close()}
-		></button>
-	</div>
+	<RejectDocumentDialog
+		title={m.admin_safety_reject_title()}
+		documentName={rejecting.documentTypeName}
+		validForMonths={rejecting.validForMonths}
+		ownWordsOnly={rejecting.route !== 'uploaded_document'}
+		busy={rejectBusy}
+		onconfirm={(rejection) => void confirmReject(rejection)}
+		oncancel={() => (rejecting = null)}
+	/>
 {/if}
 
 <ConfirmDialog

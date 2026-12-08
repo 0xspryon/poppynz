@@ -8,6 +8,7 @@ import { profileRoute } from './me/profile';
 import { onboardingRoute } from './me/onboarding';
 import { approvalRoute } from './approval/approval';
 import { billingRoute } from './billing/billing';
+import { unsubscribeRoute } from './unsubscribe/unsubscribe';
 import { uploadRoute } from './uploads/upload';
 import { servicesOfferedRoute } from './me/services-offered';
 import { servicesNeededRoute } from './me/services-needed';
@@ -95,4 +96,5 @@ export const appRoutes = new Hono<HonoEnv>()
   .route('/providers', providersRoute)
   .route('/families', familiesRoute)
   .route('/geocoding', geocodingRoute)
+  .route('/unsubscribe', unsubscribeRoute)
   .route('/uploads', uploadRoute);

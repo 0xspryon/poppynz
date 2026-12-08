@@ -9,6 +9,7 @@ import { auth } from './lib/auth';
 import { resolveUiOrigin } from './lib/ui-origin';
 import { appRoutes } from './routes/app/index';
 import { credibledWebhookRoute } from './routes/webhooks/credibled';
+import { resendWebhookRoute } from './routes/webhooks/resend';
 import { stripeWebhookRoute } from './routes/webhooks/stripe';
 import { requestId } from 'hono/request-id';
 import { makeAppRuntime } from './managed-runtime';
@@ -59,6 +60,8 @@ export const createApp = (
     // Same posture for Stripe: the signature over the raw body is the only
     // authentication, and the handler re-fetches every object it acts on.
     .route('/webhooks/stripe', stripeWebhookRoute)
+    // Bounces and spam complaints; signed the same way.
+    .route('/webhooks/resend', resendWebhookRoute)
     .route(API_BASE_PATH, appRoutes)
 
     .onError((error, c) => {

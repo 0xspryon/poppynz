@@ -1,6 +1,6 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
 import type { SqlError } from '@effect/sql/SqlError';
-import { and, eq, gte, type InferSelectModel, isNull, lt } from 'drizzle-orm';
+import { and, eq, gte, type InferSelectModel, isNull, lt, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DBNotFoundError, DrizzleLive } from '../effect-db';
 import { kycDocument, kycDocumentType } from '../schema';
@@ -25,6 +25,7 @@ export type KycDocumentSubmitInput = {
 export type KycDocumentReviewInput = {
   status: 'approved' | 'rejected';
   reason: string | null;
+  reasonCode?: string | null;
   reviewedBy: string;
 };
 
@@ -131,6 +132,8 @@ export const KycDocumentRepoLive = Layer.effect(
               status: 'submitted',
               source: 'upload',
               reason: null,
+              reasonCode: null,
+              decisionNotifiedAt: null,
               // A new file is a new review.
               reviewedBy: null,
               reviewedAt: null,
@@ -181,6 +184,12 @@ export const KycDocumentRepoLive = Layer.effect(
           .set({
             status: input.status,
             reason: input.reason,
+            reasonCode: input.reasonCode ?? null,
+            // Approving what is already approved is not news to mail again.
+            decisionNotifiedAt:
+              input.status === 'approved'
+                ? sql`case when ${kycDocument.status} = 'approved' then ${kycDocument.decisionNotifiedAt} end`
+                : null,
             reviewedBy: input.reviewedBy,
             reviewedAt: new Date(),
             updatedAt: new Date()

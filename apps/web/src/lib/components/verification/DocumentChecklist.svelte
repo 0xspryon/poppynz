@@ -12,6 +12,7 @@
 	import type { CheckListState } from './check-list-state';
 	import StatusChip, { type ChipStatus } from '$lib/components/StatusChip.svelte';
 	import UploadDocumentDialog from '$lib/components/UploadDocumentDialog.svelte';
+	import { documentRejectionText } from '$lib/document-rejection';
 	import { m } from '$lib/paraglide/messages';
 	import { toast } from '$lib/toast.svelte';
 	import { documentUploadErrorText, safetyVerificationErrorText } from './error-messages';
@@ -103,7 +104,23 @@
 	}
 
 	function chipStatus(doc: OnboardingDocument): ChipStatus {
-		return withCredibled(doc) ? 'in-progress' : doc.status;
+		if (withCredibled(doc)) return 'in-progress';
+		return rejectionText(doc) ? 'rejected' : doc.status;
+	}
+
+	/** Why the document (or the last safety check) was refused; null when
+	 * nothing is waiting to be replaced. */
+	function rejectionText(doc: OnboardingDocument): string | null {
+		if (doc.status === 'missing' && doc.previousRejection) {
+			const { reasonCode, reason, validForMonths } = doc.previousRejection;
+			return documentRejectionText({ code: reasonCode, reason, name: doc.name, validForMonths });
+		}
+		if (doc.status === 'rejected' && doc.document) {
+			const { reasonCode, reason } = doc.document;
+			const { name, validForMonths } = doc;
+			return documentRejectionText({ code: reasonCode, reason, name, validForMonths });
+		}
+		return null;
 	}
 
 	function chipLabel(doc: OnboardingDocument): string | undefined {
@@ -256,13 +273,13 @@
 						{m.verify_doc_upload_only()}
 					{/if}
 				</div>
-				{#if doc.status === 'rejected' && doc.document?.reason}
+				{#if rejectionText(doc)}
 					<p
 						class="mt-2 max-w-xl rounded-md border border-error-content bg-error-content/40 px-3
 							py-2 text-xs leading-relaxed text-error"
 					>
 						<b>{m.verify_reason_label()}</b>
-						{doc.document.reason}
+						{rejectionText(doc)}
 					</p>
 				{/if}
 			</div>

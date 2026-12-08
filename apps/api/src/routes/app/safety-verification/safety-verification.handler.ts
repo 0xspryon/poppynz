@@ -39,6 +39,8 @@ import { SafetyVerificationQueue, type SafetyVerificationQueueError } from '@rep
 import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { currentCredibledAdminFee } from '@/api/lib/credibled-admin-fee';
+import { mailDocumentRejected, storedRejectionReason } from '@/api/lib/document-rejection';
+import { documentValidityMonths } from '@/api/lib/kyc-document-validity';
 import { checkAppliesTo, checkScopeOf } from '@/api/lib/onboarding-checklist';
 import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
 import {
@@ -58,6 +60,7 @@ import {
   toApplicantSummary,
   toDateOnly
 } from '@/api/lib/safety-verification';
+import { resolveUiOrigin } from '@/api/lib/ui-origin';
 import {
   isRequestValidationError,
   parseJsonBody,
@@ -1031,6 +1034,7 @@ export const listSafetyVerificationsForReviewRouteProgram = (headers: Headers) =
       Effect.flatMap((repo) => repo.listActive()),
       (errors) => mapRepoError(errors)
     );
+    const validForMonths = yield* documentValidityMonths;
 
     const verifications = records
       .map((record) => {
@@ -1050,7 +1054,9 @@ export const listSafetyVerificationsForReviewRouteProgram = (headers: Headers) =
                   .map((item) => credibledCheckTypeLabel(item.credibledCheckTypeValue))
                   .join(', ') || 'Credibled background check'
               : (gate?.name ?? 'Safety document'),
-          hasFile: record.route === 'uploaded_document' && record.fileKey !== null
+          hasFile: record.route === 'uploaded_document' && record.fileKey !== null,
+          // For the "too old" rejection reason.
+          validForMonths
         };
       })
       .sort(byReviewPriority);
@@ -1086,7 +1092,22 @@ export const decideSafetyVerificationRouteProgram = (
       );
     }
 
-    const reason = input.reason?.trim() ?? '';
+    // Only a rejection names the document, in the mail and the stored reason.
+    const gate =
+      input.decision === 'reject'
+        ? (yield* (yield* KycDocumentTypeRepo)
+            .listActive()
+            .pipe((errors) => mapRepoError(errors))).find(
+            (type) => type.isSafetyGate && type.appliesToRole === record.role
+          )
+        : undefined;
+    const rejection = {
+      code: input.decision === 'reject' ? (input.reasonCode ?? null) : null,
+      text: input.reason?.trim() ?? '',
+      documentName: gate?.name ?? 'safety check document',
+      validityMonths: policy.validityMonths
+    };
+    const reason = storedRejectionReason(rejection);
     if (input.decision === 'reject' && reason.length === 0) {
       return yield* Effect.fail(
         new SafetyVerificationValidationError({
@@ -1110,7 +1131,8 @@ export const decideSafetyVerificationRouteProgram = (
           status: 'rejected',
           reviewedBy: userAndSession.user.id,
           reviewedAt: now,
-          decisionReason: reason
+          decisionReason: reason,
+          decisionReasonCode: rejection.code
         })
       );
       yield* reindex;
@@ -1118,6 +1140,15 @@ export const decideSafetyVerificationRouteProgram = (
         type: 'safety_verification.updated',
         payload: { status: 'rejected' }
       });
+      // A Credibled result has no document to upload again.
+      if (record.route === 'uploaded_document') {
+        yield* mailDocumentRejected({
+          ...rejection,
+          userId: record.userId,
+          role: record.role === 'family' ? 'family' : 'service-provider',
+          uiOrigin: resolveUiOrigin(headers)
+        });
+      }
       return { verification: toAdminSummary(rejected, currentDate) };
     }
 

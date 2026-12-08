@@ -19,9 +19,11 @@ import {
   isAuthError,
   requirePermissions
 } from '@/api/lib/effect-auth';
+import { mailDocumentRejected, storedRejectionReason } from '@/api/lib/document-rejection';
 import { documentValidityMonths, resolveDocumentValidity } from '@/api/lib/kyc-document-validity';
 import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
 import { toDateOnly } from '@/api/lib/safety-verification';
+import { resolveUiOrigin } from '@/api/lib/ui-origin';
 import {
   isRequestValidationError,
   parseJsonBody,
@@ -459,26 +461,43 @@ export const reviewAdminKycDocumentRouteProgram = (
     const input = yield* validateKycDocumentReviewInput(rawBody);
     const authenticated = yield* authenticate(headers);
     const admin = yield* requirePermissions(headers, { kycDocument: ['review'] })(authenticated);
-    const reason = input.reason?.trim() ?? '';
-    if (input.decision === 'reject' && reason.length === 0) {
-      return yield* Effect.fail(
-        new KycValidationError({ message: 'A rejection must say why — the applicant sees this.' })
-      );
-    }
     const docRepo = yield* KycDocumentRepo;
     const existing = yield* docRepo.findByIdWithType(id).pipe((errors) => mapKycRepoError(errors));
     if (existing.deletedAt !== null) {
       return yield* Effect.fail(new KycNotFoundError({ entity: 'document' }));
     }
+    const rejecting = input.decision === 'reject';
+    const rejection = {
+      code: rejecting ? (input.reasonCode ?? null) : null,
+      text: input.reason?.trim() ?? '',
+      documentName: existing.documentType.name,
+      validityMonths: yield* documentValidityMonths
+    };
+    const reason = storedRejectionReason(rejection);
+    if (rejecting && reason.length === 0) {
+      return yield* Effect.fail(
+        new KycValidationError({ message: 'A rejection must say why — the applicant sees this.' })
+      );
+    }
     const doc = yield* docRepo
       .review(id, {
         status: input.decision === 'approve' ? 'approved' : 'rejected',
         reason: reason.length > 0 ? reason : null,
+        reasonCode: rejection.code,
         reviewedBy: admin.user.id
       })
       .pipe((errors) => mapKycRepoError(errors));
     if (existing.documentType.appliesToRole === 'service-provider') {
       yield* scheduleProviderSearchReconcile(doc.userId);
+    }
+    // Only for a file they uploaded, and once: rejecting it again is no news.
+    if (rejecting && existing.status !== 'rejected' && existing.source === 'upload') {
+      yield* mailDocumentRejected({
+        ...rejection,
+        userId: doc.userId,
+        role: existing.documentType.appliesToRole === 'family' ? 'family' : 'service-provider',
+        uiOrigin: resolveUiOrigin(headers)
+      });
     }
     return toKycDocResponse(doc);
   });

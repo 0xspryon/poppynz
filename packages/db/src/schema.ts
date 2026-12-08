@@ -267,6 +267,31 @@ export const userDismissal = appDb.table(
   (table) => [primaryKey({ columns: [table.userId, table.key] })]
 );
 
+// Where an applicant stands with the onboarding reminders (day 1/3/7). The row
+// is created by the applicant's own first request after this shipped, so
+// accounts abandoned before then are never mailed.
+export const onboardingReminder = appDb.table('onboarding_reminders', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  // Their own use of the app; an admin impersonating them never counts.
+  lastActiveAt: timestamp('last_active_at').notNull(),
+  // How many of the three were sent. Claimed before sending, so two runs can
+  // never send the same one.
+  remindersSent: integer('reminders_sent').default(0).notNull(),
+  lastReminderAt: timestamp('last_reminder_at'),
+  // The helpers' "ready to submit" mail, which takes one of the three places.
+  readySentAt: timestamp('ready_sent_at'),
+  unsubscribedAt: timestamp('unsubscribed_at'),
+  // A mail to them bounced or was marked as spam.
+  bouncedAt: timestamp('bounced_at'),
+  // Random (v4): it is the only credential in an unsubscribe link.
+  unsubscribeToken: uuid('unsubscribe_token')
+    .default(sql`gen_random_uuid()`)
+    .notNull()
+    .unique()
+});
+
 export const referral = appDb.table(
   'referral',
   {
@@ -532,6 +557,11 @@ export const kycDocument = appDb.table(
     status: kycDocumentStatus('status').notNull(),
     source: kycDocumentSource('source').notNull().default('upload'),
     reason: text('reason'),
+    // The ready-made rejection reason an admin picked, so the applicant reads
+    // it in their language; `reason` keeps the words for 'other'.
+    reasonCode: text('reason_code'),
+    // When the "has been verified" mail for this approval was claimed.
+    decisionNotifiedAt: timestamp('decision_notified_at'),
     // Who decided this document and when. Null while it awaits review; a
     // re-upload clears both so the new file is reviewed afresh.
     reviewedBy: text('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
@@ -1010,6 +1040,9 @@ export const safetyVerification = appDb.table(
     reviewedBy: text('reviewed_by').references(() => user.id, { onDelete: 'set null' }),
     reviewedAt: timestamp('reviewed_at'),
     decisionReason: text('decision_reason'),
+    // As on kyc_documents.
+    decisionReasonCode: text('decision_reason_code'),
+    decisionNotifiedAt: timestamp('decision_notified_at'),
 
     // One pre-expiry reminder per record, mirroring the approval sweep.
     expiryNotifiedAt: timestamp('expiry_notified_at'),

@@ -1,4 +1,5 @@
 import { credibledCheckTypeValues } from '@repo/credibled';
+import { documentRejectionCodes } from '@repo/mail';
 import { Schema } from 'effect';
 import { validateInput } from '@/api/lib/schema-validator';
 
@@ -55,6 +56,8 @@ export const kycDocumentSubmitSchema = Schema.Struct({
 /** An admin's decision on one submitted document (UAT #27). */
 export const kycDocumentReviewSchema = Schema.Struct({
   decision: Schema.Literal('approve', 'reject'),
+  // One of the ready-made reasons; `other` (or none) needs the admin's own words.
+  reasonCode: Schema.optional(Schema.NullOr(Schema.Literal(...documentRejectionCodes))),
   reason: Schema.optional(Schema.NullOr(Schema.Trim.pipe(Schema.maxLength(500))))
 });
 

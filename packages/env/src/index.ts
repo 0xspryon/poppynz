@@ -182,6 +182,9 @@ export const servicesNeededConfig = Config.all({
 export const mailConfig = Config.all({
   resendApiKey: Config.option(Config.string('RESEND_API_KEY')),
   from: Config.string('MAIL_FROM').pipe(Config.withDefault('Poppynz <no-reply@poppynz.com>')),
+  // Replies to any Poppynz mail land here. Must be an inbox somebody reads:
+  // the onboarding mails say "just reply to this email".
+  replyTo: Config.string('MAIL_REPLY_TO').pipe(Config.withDefault('support@poppynz.com')),
   adminNotificationEmails: Config.string('ADMIN_NOTIFICATION_EMAILS').pipe(
     Config.withDefault(''),
     Config.map((raw) =>
@@ -194,6 +197,18 @@ export const mailConfig = Config.all({
   environment: environmentConfig,
   adminAccounts: adminAccountsList
 });
+
+// Onboarding reminders (day 1/3/7). Off until switched on, so a deploy never
+// starts mailing people by itself. The document accepted / re-upload mails are
+// transactional and are not behind this switch.
+// RESEND_WEBHOOK_SECRET (whsec_…) signs Resend's bounce and complaint events;
+// without it /webhooks/resend refuses every delivery.
+export const onboardingReminderConfig = Config.literal(
+  'enabled',
+  'disabled'
+)('ONBOARDING_REMINDERS').pipe(Config.withDefault('disabled' as const));
+
+export const resendWebhookConfig = Config.option(Config.redacted('RESEND_WEBHOOK_SECRET'));
 
 // Credibled — the screening vendor behind Path A of safety verification.
 //

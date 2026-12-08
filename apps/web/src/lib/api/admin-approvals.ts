@@ -1,5 +1,6 @@
 /** Admin approval queue + review packet (screens 8a/8b/8c), backed by
  * /admin/approval-requests, /approvals and /admin/kyc-docs. */
+import type { DocumentRejectionCode } from '$lib/document-rejection';
 import { m } from '$lib/paraglide/messages';
 import { apiClient, call, type ApiResult, type ErrorsOf } from './client';
 
@@ -142,7 +143,11 @@ export async function updateKycDocumentExpiry(documentId: string, expiryDate: st
 /** Approve or reject one submitted document (UAT #27). A rejection needs a reason. */
 export async function reviewKycDocument(
 	documentId: string,
-	input: { decision: 'approve' | 'reject'; reason?: string | null }
+	input: {
+		decision: 'approve' | 'reject';
+		reasonCode?: DocumentRejectionCode;
+		reason?: string | null;
+	}
 ) {
 	const args = { param: { id: documentId }, json: input } as unknown as Parameters<
 		typeof reviewDocumentEndpoint

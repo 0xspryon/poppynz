@@ -19,6 +19,7 @@ import type {
   FamilySearchRepo,
   KycDocumentRepo,
   KycDocumentTypeRepo,
+  OnboardingMailRepo,
   PaymentRepo,
   PayoutAccountRepo,
   PlatformSettingsRepo,
@@ -68,6 +69,7 @@ export type AppServices =
   | UserProfileRepo
   | UserRepo
   | SessionRepo
+  | OnboardingMailRepo
   | ApprovalRepo
   | ApprovalRequestRepo
   | KycDocumentRepo

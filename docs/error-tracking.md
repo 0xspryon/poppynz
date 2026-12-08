@@ -104,6 +104,12 @@ API_DB_USER=api
 API_DB_PASSWORD=<openssl rand -hex 24>
 RUSTRAK_DB_USER=rustrak
 RUSTRAK_DB_PASSWORD=<openssl rand -hex 24>
+# Rustrak's host and its projects' DSN keys (declared in its rustrak.toml,
+# step 4, so the DSNs are fixed before it ever starts)
+RUSTRAK_HOST=<e.g. errors.staging.poppynz.com>
+SENTRY_KEY_API=<openssl rand -hex 16>
+SENTRY_KEY_WORKER=<openssl rand -hex 16>
+SENTRY_KEY_WEB=<openssl rand -hex 16>
 ```
 
 The App Name resolves on `dokploy-network` (dokploy attaches every service
@@ -142,45 +148,95 @@ DB_PASS=${{environment.API_DB_PASSWORD}}
 DATABASE_URL=postgres://${{environment.API_DB_USER}}:${{environment.API_DB_PASSWORD}}@${{environment.DB_HOST}}:${{environment.DB_PORT}}/${{environment.DB_NAME}}
 ```
 
-Deploy after step 2, so the role exists. Then, once Rustrak runs (step 4),
-add each app's DSN:
+and each app's DSN, of the projects step 4 declares:
 
 ```sh
-API_SENTRY_DSN=https://<key>@<rustrak host>/<api project id>
-WORKER_SENTRY_DSN=https://<key>@<rustrak host>/<worker project id>
-WEB_SENTRY_DSN=https://<key>@<rustrak host>/<web project id>
-PUBLIC_SENTRY_DSN=<the same as WEB_SENTRY_DSN>
+API_SENTRY_DSN=https://${{environment.SENTRY_KEY_API}}@${{environment.RUSTRAK_HOST}}/1
+WORKER_SENTRY_DSN=https://${{environment.SENTRY_KEY_WORKER}}@${{environment.RUSTRAK_HOST}}/2
+WEB_SENTRY_DSN=https://${{environment.SENTRY_KEY_WEB}}@${{environment.RUSTRAK_HOST}}/3
+PUBLIC_SENTRY_DSN=https://${{environment.SENTRY_KEY_WEB}}@${{environment.RUSTRAK_HOST}}/3
 ```
+
+Deploy after step 2, so the role exists. Events sent before Rustrak is up
+are lost, nothing else.
 
 ### 4. Rustrak from dokploy's template
 
-Create a compose service from the **Rustrak (Full Stack)** template, then
-edit its compose file:
+Create a compose service from the **Rustrak (Full Stack)** template and
+replace its compose file with the trimmed one below:
 
-- **Delete the `postgres` service**, its `postgres_data` volume and the
-  `depends_on` on it: Rustrak uses the environment's Postgres.
-- **Delete the `rustrak-ui` service.** Since Rustrak 0.15 the server serves
-  the dashboard itself; put the domain on `rustrak-server` port 8080 and drop
-  `RUSTRAK_API_URL`.
-- **Pin the image**: `rustrak/rustrak-server:v0.38.1-postgres` (the
-  template's `:postgres` floats).
-- **Environment** of `rustrak-server`:
+- **No `postgres` service** (and no `postgres_data` volume, no
+  `depends_on`): Rustrak uses the environment's Postgres as `rustrak`.
+- **No `rustrak-ui` service.** Since Rustrak 0.15 the server serves the
+  dashboard itself; delete the UI's domain and put `RUSTRAK_HOST` on
+  `rustrak-server`, port 8080, HTTPS (Let's Encrypt).
+- **The image pinned**: the template's `:postgres` floats.
+- **`rustrak.toml`** (Rustrak's bootstrap file, applied on every start)
+  declares the projects with the keys from step 1, so their DSNs never
+  change, and an API token for scripted checks.
 
-  ```yaml
-  - DATABASE_URL=postgres://${RUSTRAK_DB_USER}:${RUSTRAK_DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
-  - PUBLIC_URL=https://<rustrak host>
-  - RUSTRAK_TELEMETRY=off
-  - DATABASE_MAX_CONNECTIONS=10 # it shares the app's Postgres
-  ```
+```yaml
+services:
+  rustrak-server:
+    image: rustrak/rustrak-server:v0.38.1-postgres
+    restart: unless-stopped
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8080
+      - RUST_LOG=info
+      - SSL_PROXY=true
+      - DATABASE_URL=postgres://${RUSTRAK_DB_USER}:${RUSTRAK_DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}
+      - DATABASE_MAX_CONNECTIONS=10 # it shares the app's Postgres
+      - SESSION_SECRET_KEY=${SESSION_SECRET_KEY}
+      - CREATE_SUPERUSER=${CREATE_SUPERUSER}
+      - PUBLIC_URL=https://${RUSTRAK_HOST}
+      - RUSTRAK_TELEMETRY=off
+      - RUSTRAK_CONFIG=/etc/rustrak/rustrak.toml
+    configs:
+      - source: rustrak_toml
+        target: /etc/rustrak/rustrak.toml
+    volumes:
+      - rustrak_data:/data # uploaded source maps; events live in Postgres
+    expose:
+      - 8080
+    stop_grace_period: 30s
 
-  plus a volume for uploaded source maps, `rustrak_data:/data`. Keep the
-  template's `SSL_PROXY=true`, `SESSION_SECRET_KEY` and `CREATE_SUPERUSER`.
-- In the service's Environment, reference the environment's variables:
-  `DB_HOST=${{environment.DB_HOST}}`, likewise `DB_PORT`, `DB_NAME`,
-  `RUSTRAK_DB_USER` and `RUSTRAK_DB_PASSWORD`.
+configs:
+  rustrak_toml:
+    content: |
+      [[bootstrap.projects]]
+      id = 1
+      name = "api"
+      sentry_key = "${SENTRY_KEY_API}"
+      platform = "bun"
 
-Deploy, sign in, create the projects `api`, `worker` and `web`, and copy
-their DSNs into the app (step 3).
+      [[bootstrap.projects]]
+      id = 2
+      name = "worker"
+      sentry_key = "${SENTRY_KEY_WORKER}"
+      platform = "bun"
+
+      [[bootstrap.projects]]
+      id = 3
+      name = "web"
+      sentry_key = "${SENTRY_KEY_WEB}"
+      platform = "javascript-sveltekit"
+
+      [[bootstrap.tokens]]
+      name = "automation"
+      token = "${RUSTRAK_API_TOKEN}"
+
+volumes:
+  rustrak_data:
+```
+
+Its Environment keeps the template's generated `SESSION_SECRET_KEY` and
+`CREATE_SUPERUSER` (`email:password` of the first owner, applied only to an
+empty install; sign in with it), adds `RUSTRAK_API_TOKEN=<openssl rand -hex
+20>` (`Authorization: Bearer …` on Rustrak's API), and references the
+environment's `DB_HOST`, `DB_PORT`, `DB_NAME`, `RUSTRAK_DB_USER`,
+`RUSTRAK_DB_PASSWORD`, `RUSTRAK_HOST` and `SENTRY_KEY_*`
+(`DB_HOST=${{environment.DB_HOST}}` and so on).
 
 ### Things to know
 
@@ -191,6 +247,9 @@ their DSNs into the app (step 3).
   at `DATABASE_MAX_CONNECTIONS`. Its maintenance only locks its own tables.
 - **One instance.** Rustrak expects to be the only process on its tables:
   keep it at one replica.
+- **Projects.** Add one in `rustrak.toml` (a new id and key) rather than in
+  the dashboard, so its DSN is fixed too. Removing one from the file keeps
+  its data.
 - **Upgrades.** Bump the pinned tag in `compose.yml` and in each dokploy
   Rustrak service together, after reading Rustrak's changelog; its
   migrations run on start-up.

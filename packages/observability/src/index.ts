@@ -11,7 +11,7 @@
  * going to stdout.
  */
 import * as Sentry from '@sentry/bun';
-import { Cause } from 'effect';
+import { Cause, Logger } from 'effect';
 
 export type ReportContext = {
   /** Low-cardinality labels to filter by, e.g. `{ queue: 'provider-search' }`. */
@@ -74,3 +74,15 @@ export const reportCause = (cause: Cause.Cause<unknown>, context: ReportContext 
 
 /** Waits for queued events to be sent, e.g. before the process exits. */
 export const flushErrorTracking = (timeoutMs = 2_000): Promise<boolean> => Sentry.flush(timeoutMs);
+
+/**
+ * Effect's logger, writing each level through its own console method
+ * (`console.warn` for Warning, `console.error` for Error and Fatal, ...)
+ * instead of `console.log` for all of them, so forwarded logs keep their
+ * level. Same logfmt lines on stdout as the default logger. Provide it to a
+ * runtime: `ManagedRuntime.make(Layer.merge(AppLive, LeveledConsoleLogger))`.
+ */
+export const LeveledConsoleLogger = Logger.replace(
+  Logger.defaultLogger,
+  Logger.withLeveledConsole(Logger.logfmtLogger)
+);

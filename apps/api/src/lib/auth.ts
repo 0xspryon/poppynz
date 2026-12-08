@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth';
-import { reportCause } from '@repo/observability';
+import { LeveledConsoleLogger, reportCause } from '@repo/observability';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import { rememberDevSignInCode } from './dev-sign-in-codes';
@@ -53,7 +53,7 @@ const AuthHookLive = Layer.mergeAll(
   FamilySearchQueueLive,
   MailerLive
 );
-const authHookRuntime = ManagedRuntime.make(AuthHookLive);
+const authHookRuntime = ManagedRuntime.make(Layer.merge(AuthHookLive, LeveledConsoleLogger));
 
 export const applySignupIntentToUserEffect = <TUser extends { email: string }>(user: TUser) =>
   Effect.gen(function* () {

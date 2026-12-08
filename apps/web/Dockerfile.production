@@ -1,9 +1,19 @@
 # syntax=docker/dockerfile:1
 # Production image for the SvelteKit web app (adapter-node).
 # Build context is the repo root:
-#   docker build -f apps/web/Dockerfile.production .
+#   docker build -f apps/web/Dockerfile.production --build-context gitmeta=.git .
 
 ARG BUN_VERSION=1.3.14
+
+# The commit being built: the error-tracking release (SENTRY_RELEASE). dokploy
+# passes no commit hash to compose builds, but its clone keeps .git, and
+# .dockerignore keeps .git out of the build context; compose.dokploy.yml hands
+# it in as the separate `gitmeta` context instead (docs/error-tracking.md).
+# A local build passes it too: --build-context gitmeta=.git
+FROM alpine/git:v2.56.1 AS release
+RUN --mount=type=bind,from=gitmeta,target=/git \
+    git -c safe.directory='*' --git-dir=/git rev-parse HEAD > /release 2>/dev/null \
+    || echo unknown > /release
 
 FROM oven/bun:${BUN_VERSION}-alpine AS base
 WORKDIR /usr/src/app
@@ -26,6 +36,7 @@ COPY packages/google/package.json packages/google/
 COPY packages/mail/package.json packages/mail/
 COPY packages/notify/package.json packages/notify/
 COPY packages/objs/package.json packages/objs/
+COPY packages/observability/package.json packages/observability/
 COPY packages/payments/package.json packages/payments/
 COPY packages/queue/package.json packages/queue/
 COPY packages/seeder/package.json packages/seeder/
@@ -36,6 +47,8 @@ RUN bun install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
+# For uploading source maps under this release once the build does that.
+COPY --from=release /release /etc/release
 ENV TURBO_TELEMETRY_DISABLED=1
 # turbo builds `api` first (web imports api/hc from apps/api/dist).
 RUN bunx turbo run build --filter=web
@@ -47,5 +60,9 @@ FROM node:24-alpine AS web
 ENV NODE_ENV=production
 WORKDIR /usr/src/app/apps/web
 COPY --from=build /usr/src/app /usr/src/app
+COPY --from=release /release /etc/release
 EXPOSE 3000
-CMD ["node", "build"]
+# SENTRY_RELEASE from the env wins; otherwise the commit the image was built
+# from. The browser SDK gets it and ENVIRONMENT as PUBLIC_ variables
+# (src/lib/error-tracking.ts).
+CMD ["sh", "-c", "export SENTRY_RELEASE=\"${SENTRY_RELEASE:-$(cat /etc/release)}\" PUBLIC_SENTRY_RELEASE=\"${PUBLIC_SENTRY_RELEASE:-${SENTRY_RELEASE:-$(cat /etc/release)}}\" PUBLIC_SENTRY_ENVIRONMENT=\"${PUBLIC_SENTRY_ENVIRONMENT:-${ENVIRONMENT:-dev}}\"; exec node build"]

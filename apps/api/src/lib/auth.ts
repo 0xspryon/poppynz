@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { reportCause } from '@repo/observability';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins';
 import { rememberDevSignInCode } from './dev-sign-in-codes';
@@ -115,13 +116,13 @@ const runSignupHookEffect = async <A>(exitPromise: Promise<Exit.Exit<A, unknown>
           : 'UnexpectedHookDefect'
       ) {
         case 'SignupHookDbError':
-          // TODO: log this failure to Sentry once error reporting is wired.
+          reportCause(cause, { tags: { hook: 'signup', failure: 'SignupHookDbError' } });
           return fallback;
         case 'UnexpectedHookDefect':
-          // TODO: log this defect to Sentry once error reporting is wired.
+          reportCause(cause, { tags: { hook: 'signup', failure: 'UnexpectedHookDefect' } });
           return fallback;
         default:
-          // TODO: log this unexpected hook error to Sentry once error reporting is wired.
+          reportCause(cause, { tags: { hook: 'signup', failure: 'unexpected' } });
           return fallback;
       }
     }

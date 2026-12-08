@@ -1,8 +1,18 @@
 # syntax=docker/dockerfile:1
 # Production image for the worker service. Build context is the repo root:
-#   docker build -f apps/worker/Dockerfile.production .
+#   docker build -f apps/worker/Dockerfile.production --build-context gitmeta=.git .
 
 ARG BUN_VERSION=1.3.14
+
+# The commit being built: the error-tracking release (SENTRY_RELEASE). dokploy
+# passes no commit hash to compose builds, but its clone keeps .git, and
+# .dockerignore keeps .git out of the build context; compose.dokploy.yml hands
+# it in as the separate `gitmeta` context instead (docs/error-tracking.md).
+# A local build passes it too: --build-context gitmeta=.git
+FROM alpine/git:v2.56.1 AS release
+RUN --mount=type=bind,from=gitmeta,target=/git \
+    git -c safe.directory='*' --git-dir=/git rev-parse HEAD > /release 2>/dev/null \
+    || echo unknown > /release
 
 FROM oven/bun:${BUN_VERSION}-alpine AS base
 WORKDIR /usr/src/app
@@ -25,6 +35,7 @@ COPY packages/google/package.json packages/google/
 COPY packages/mail/package.json packages/mail/
 COPY packages/notify/package.json packages/notify/
 COPY packages/objs/package.json packages/objs/
+COPY packages/observability/package.json packages/observability/
 COPY packages/payments/package.json packages/payments/
 COPY packages/queue/package.json packages/queue/
 COPY packages/seeder/package.json packages/seeder/
@@ -42,4 +53,6 @@ ENV NODE_ENV=production
 ENV TZ=UTC
 WORKDIR /usr/src/app/apps/worker
 EXPOSE 3000
-CMD ["bun", "run", "src/index.ts"]
+COPY --from=release /release /etc/release
+# SENTRY_RELEASE from the env wins; otherwise the commit the image was built from.
+CMD ["sh", "-c", "export SENTRY_RELEASE=\"${SENTRY_RELEASE:-$(cat /etc/release)}\"; exec bun run src/index.ts"]

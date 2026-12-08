@@ -23,7 +23,8 @@
     "drizzle-orm": "^0.45.2",
     "effect": "^3.21.2",
     "express": "^5.2.1",
-    "hono": "^4.12.27"
+    "hono": "^4.12.27",
+    "@repo/observability": "*"
   },
   "devDependencies": {
     "@types/bun": "latest",

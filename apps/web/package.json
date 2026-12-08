@@ -22,6 +22,7 @@
 		"@repo/calendar": "*",
 		"@repo/credibled": "*",
 		"@repo/ui": "*",
+		"@sentry/sveltekit": "11.24.0",
 		"@stripe/stripe-js": "^10.0.0",
 		"@tailwindcss/vite": "^4.3.2",
 		"api": "*",

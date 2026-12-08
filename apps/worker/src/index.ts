@@ -4,7 +4,7 @@ import express from 'express';
 import { createQueueDashExpressMiddleware } from '@queuedash/api';
 import { Queue, Worker } from 'bullmq';
 import { Effect, Layer, ManagedRuntime } from 'effect';
-import { flushErrorTracking, reportError } from '@repo/observability';
+import { flushErrorTracking, LeveledConsoleLogger, reportError } from '@repo/observability';
 import { trustedOriginsConfig } from '@repo/env';
 import { CredibledDefault } from '@repo/credibled';
 import { MailerLive } from '@repo/mail';
@@ -98,7 +98,7 @@ const WorkerBaseLive = Layer.mergeAll(
 // Contract-cycle payments settle through the one settle path (the recovery
 // job included) with contract billing's own dependencies.
 const WorkerLive = withCycleSettlement(WorkerBaseLive);
-const runtime = ManagedRuntime.make(WorkerLive);
+const runtime = ManagedRuntime.make(Layer.merge(WorkerLive, LeveledConsoleLogger));
 const connection = getRedisConnection();
 
 // Expiry mails link back to the primary UI (first trusted origin).

@@ -1,3 +1,4 @@
+import { LeveledConsoleLogger } from '@repo/observability';
 import {
   AccountingRepoDefault,
   ReconciliationRepoDefault,
@@ -143,4 +144,6 @@ export const AppLive = CycleSettlementLive.pipe(
   Layer.provideMerge(CardDisputeLedgerLive.pipe(Layer.provideMerge(BaseLive)))
 );
 
-export const makeAppRuntime = (): AppRuntime => ManagedRuntime.make(AppLive) as AppRuntime;
+// Effect logs keep their level on the way to error tracking (@repo/observability).
+export const makeAppRuntime = (): AppRuntime =>
+  ManagedRuntime.make(Layer.merge(AppLive, LeveledConsoleLogger)) as AppRuntime;

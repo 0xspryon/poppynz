@@ -23,16 +23,35 @@ export type ReportContext = {
 const logLevels = ['log', 'info', 'warn', 'error'] as const;
 
 /**
- * Default integrations left out: framework hooks that need the SDK's
- * diagnostics-channel injection (`bun --preload @sentry/bun/import`, Bun
- * 1.4.6+, not yet released; the images run 1.3), and that print a warning at every start
- * without it. They add tracing spans, which Rustrak doesn't use, and
- * automatic framework error capture, which the api (lib/error-reporting.ts)
- * and worker (failed jobs, boot steps) do explicitly. Express is the worker's
- * health and queue UI server; the rest are not used.
+ * TEMPORARY, until Bun 1.4.6 is released: default integrations left out.
  *
- * TEMPORARY: put them back once Bun 1.4.6 is released (steps in
- * docs/error-tracking.md, "Disabled until Bun 1.4.6").
+ * These framework hooks (and with them tracing) hook into their libraries
+ * through diagnostics channels, which the SDK can only inject when the app
+ * starts with `bun --preload @sentry/bun/import` on Bun 1.4.6 or later. The
+ * images run Bun 1.3.14; the newest stable, 1.4.5 (2026-12-08), injects
+ * nothing even with the preload (the 1.4.6 canary does). Without injection
+ * the SDK prints "[Sentry] No diagnostics-channel injection detected" at
+ * every start.
+ *
+ * Meanwhile: no tracing spans for Hono (api) and Express (the worker's health
+ * and queue UI server) requests, and no automatic framework error capture.
+ * Errors are still reported: the api reports every 5xx itself
+ * (apps/api/src/lib/error-reporting.ts), the worker its failed jobs and boot
+ * steps; uncaught exceptions, unhandled rejections and console logs as usual.
+ *
+ * Once Bun 1.4.6 is out, turn them back on:
+ * 1. Bump Bun everywhere it is pinned: BUN_VERSION in
+ *    apps/{api,worker,web}/Dockerfile.production, apps/landing/Dockerfile,
+ *    Dockerfile.{migrations,seeds}.production; the FROM of
+ *    apps/api/Dockerfile.dev and Dockerfile.migrations.dev; `packageManager`
+ *    and `@types/bun` in the root package.json.
+ * 2. Add @sentry/bun (this package's version) to apps/api and apps/worker:
+ *    the preload resolves it from the app's own dependencies.
+ * 3. Start both with `bun --preload @sentry/bun/import run src/index.ts`: the
+ *    production Dockerfiles' CMD and their `dev` scripts.
+ * 4. Delete this set and its filter in `initErrorTracking`, and the
+ *    "not Hono/Express" assertions in index.test.ts.
+ * 5. Check that the api and worker start without the notice above.
  */
 const channelIntegrations = new Set([
   'Express',

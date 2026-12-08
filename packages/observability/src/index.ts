@@ -1,0 +1,76 @@
+/**
+ * Error tracking for the server apps (api, worker): the Sentry SDK pointed at
+ * the environment's Rustrak (docs/error-tracking.md).
+ *
+ * Nothing is sent unless SENTRY_DSN is set; every function here is a no-op
+ * before `initErrorTracking` has run, so tests and dev without a DSN are
+ * unaffected.
+ *
+ * Logs: `console.*` calls — including Effect's default logger, which writes
+ * through `console` — are forwarded to Rustrak as Sentry logs, besides still
+ * going to stdout.
+ */
+import * as Sentry from '@sentry/bun';
+import { Cause } from 'effect';
+
+export type ReportContext = {
+  /** Low-cardinality labels to filter by, e.g. `{ queue: 'provider-search' }`. */
+  readonly tags?: Record<string, string>;
+  /** Anything else worth seeing on the event. */
+  readonly extra?: Record<string, unknown>;
+};
+
+const logLevels = ['log', 'info', 'warn', 'error'] as const;
+
+/**
+ * Starts the SDK for `service` (tagged on every event). Call it once, before
+ * the app does anything else. Returns whether tracking is on.
+ *
+ * Env: SENTRY_DSN (unset: off), ENVIRONMENT (dev | staging | production) and
+ * SENTRY_RELEASE (the image exports the commit hash it was built from).
+ */
+export const initErrorTracking = (
+  service: string,
+  env: Record<string, string | undefined> = process.env
+): boolean => {
+  const dsn = env.SENTRY_DSN?.trim();
+  if (!dsn) return false;
+
+  Sentry.init({
+    dsn,
+    environment: env.ENVIRONMENT?.trim() || 'dev',
+    release: env.SENTRY_RELEASE?.trim() || undefined,
+    initialScope: { tags: { service } },
+    // Logs are on by default in SDK v11. Collect no personal or request data:
+    // bodies and headers carry KYC and payment details, cookies the session.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false
+    },
+    integrations: [Sentry.consoleLoggingIntegration({ levels: [...logLevels] })]
+  });
+
+  return true;
+};
+
+/** Reports an error (an issue in Rustrak). */
+export const reportError = (error: unknown, context: ReportContext = {}): void => {
+  Sentry.captureException(error, { tags: context.tags, extra: context.extra });
+};
+
+/**
+ * Reports an Effect failure. The squashed cause becomes the issue (its stack
+ * and message), the full pretty-printed cause rides along as `cause`.
+ */
+export const reportCause = (cause: Cause.Cause<unknown>, context: ReportContext = {}): void => {
+  reportError(Cause.squash(cause), {
+    tags: context.tags,
+    extra: { ...context.extra, cause: Cause.pretty(cause) }
+  });
+};
+
+/** Waits for queued events to be sent, e.g. before the process exits. */
+export const flushErrorTracking = (timeoutMs = 2_000): Promise<boolean> => Sentry.flush(timeoutMs);

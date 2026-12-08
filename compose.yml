@@ -165,6 +165,10 @@ services:
     container_name: postgres
     image: postgres:18.1-alpine3.23
     restart: always
+    # The official entrypoint, plus the api and Rustrak roles and schemas on
+    # every start (scripts/postgres/start.sh; dokploy's database services run
+    # it too).
+    entrypoint: ['sh', '/etc/poppynz/start.sh']
     command:
       - postgres
       - -c
@@ -175,17 +179,53 @@ services:
       - POSTGRES_DB=${DB_NAME}
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASS}
+      - API_DB_PASSWORD=${API_DB_PASSWORD:-api}
+      - RUSTRAK_DB_PASSWORD=${RUSTRAK_DB_PASSWORD:-rustrak}
     volumes:
       - postgres_data:/var/lib/postgresql
+      - ./scripts/postgres/start.sh:/etc/poppynz/start.sh:ro
     networks:
       - app-net
     ports:
       - 5432:5432
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_NAME}']
+      # Healthy once start.sh has set up the api and rustrak roles (right
+      # after the server is up), so nothing races it.
+      test:
+        [
+          'CMD-SHELL',
+          "pg_isready -U ${DB_USER} -d ${DB_NAME} && psql -U ${DB_USER} -d ${DB_NAME} -tAc \"SELECT count(*) FROM pg_roles WHERE rolname IN ('api', 'rustrak')\" | grep -q 2"
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Rustrak UI on http://localhost:8080 (RUSTRAK_PORT). Sign in with
+  # RUSTRAK_SUPERUSER (default admin@poppynz.com / poppynz-dev), create a
+  # project and point the apps' Sentry DSN at it.
+  rustrak:
+    container_name: rustrak
+    image: rustrak/rustrak-server:v0.38.1-postgres
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://rustrak:${RUSTRAK_DB_PASSWORD:-rustrak}@postgres:5432/${DB_NAME}
+      # A fixed dev key keeps sessions across restarts (64+ characters).
+      SESSION_SECRET_KEY: ${RUSTRAK_SESSION_SECRET_KEY:-dev-only-rustrak-session-secret-key-0000000000000000000000000000}
+      CREATE_SUPERUSER: ${RUSTRAK_SUPERUSER:-admin@poppynz.com:poppynz-dev}
+      PUBLIC_URL: http://localhost:${RUSTRAK_PORT:-8080}
+      RUSTRAK_TELEMETRY: 'off'
+      DATABASE_MAX_CONNECTIONS: 5
+    volumes:
+      # Uploaded source maps; events live in postgres.
+      - rustrak_data:/data
+    networks:
+      - app-net
+    ports:
+      - '127.0.0.1:${RUSTRAK_PORT:-8080}:8080'
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   rustfs-permissions:
     container_name: rustfs-permissions
@@ -297,6 +337,7 @@ volumes:
   rustfs_data_3:
   rustfs_logs:
   typesense_data:
+  rustrak_data:
 
 networks:
   app-net:

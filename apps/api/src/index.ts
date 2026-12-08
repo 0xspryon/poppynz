@@ -1,4 +1,7 @@
+// First: starts error tracking before anything else loads.
+import './instrument';
 import { Hono } from 'hono';
+import { reportError } from '@repo/observability';
 import { languageDetector } from 'hono/language';
 import type { BaseAppEnv, AppRuntime } from './app-env';
 import type { ManagedRuntime } from 'effect';
@@ -12,16 +15,16 @@ import { makeAppRuntime } from './managed-runtime';
 import { LOCALE_COOKIE_NAME, validLanguages } from './lib/constants';
 import { ensureInitialAppState } from './startup';
 import { API_BASE_PATH } from './hc';
+import { reportServerErrors, requestContext } from './lib/error-reporting';
 
 export const createApp = (
   runtime: AppRuntime | ManagedRuntime.ManagedRuntime<any, never> = makeAppRuntime()
 ) => {
   const app = new Hono<BaseAppEnv>()
-    .use('*', async (c, next) => {
-      c.set('runtime', runtime as AppRuntime);
-      await next();
-    })
     .use('*', requestId())
+    // Sets the request's runtime, and reports the request to error tracking
+    // when it ends in a 5xx (lib/error-reporting.ts).
+    .use('*', reportServerErrors(runtime as AppRuntime))
     .use(
       '*',
       // The web app's language toggle stores the choice in Paraglide's
@@ -60,6 +63,10 @@ export const createApp = (
 
     .onError((error, c) => {
       console.error(error);
+      reportError(
+        error,
+        requestContext(c.req.method, c.req.routePath, c.req.path, 500, c.get('requestId'))
+      );
 
       return c.json(
         {

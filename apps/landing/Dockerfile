@@ -30,6 +30,7 @@ COPY packages/google/package.json packages/google/
 COPY packages/mail/package.json packages/mail/
 COPY packages/notify/package.json packages/notify/
 COPY packages/objs/package.json packages/objs/
+COPY packages/observability/package.json packages/observability/
 COPY packages/payments/package.json packages/payments/
 COPY packages/queue/package.json packages/queue/
 COPY packages/seeder/package.json packages/seeder/

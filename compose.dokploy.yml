@@ -28,6 +28,14 @@
 # Postgres, redis and typesense are separate dokploy services (database
 # services and the typesense template), so dokploy can back them up; object
 # storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and S3_* point at them.
+# The app connects as the `api` role, which owns the app_db schema; the
+# Postgres service creates it (scripts/postgres/start.sh). DATABASE_URL is
+# composed from the environment-level DB_* / API_DB_* variables.
+# Error tracking (Rustrak) is dokploy's Rustrak template on that same
+# Postgres, as the `rustrak` role in its own schema; docs/error-tracking.md.
+#   API_SENTRY_DSN, WORKER_SENTRY_DSN, WEB_SENTRY_DSN
+#                         each app's Rustrak project DSN (unset: tracking off)
+#   PUBLIC_SENTRY_DSN     the web project's DSN again, for the browser SDK
 # The `:?` interpolation makes a missing host fail the deploy instead of
 # silently routing nothing.
 name: ${DEPLOY_NAME:?DEPLOY_NAME is required}
@@ -65,10 +73,15 @@ services:
     build:
       context: .
       dockerfile: ./apps/api/Dockerfile.production
+      additional_contexts:
+        # The clone's .git: the image's error-tracking release (the Dockerfile's
+        # `release` stage).
+        gitmeta: ./.git
     restart: unless-stopped
     env_file: .env
     environment:
       <<: *app-env
+      SENTRY_DSN: ${API_SENTRY_DSN:-}
     expose:
       - "3000"
     networks:
@@ -96,11 +109,16 @@ services:
     build:
       context: .
       dockerfile: ./apps/worker/Dockerfile.production
+      additional_contexts:
+        # The clone's .git: the image's error-tracking release (the Dockerfile's
+        # `release` stage).
+        gitmeta: ./.git
     restart: unless-stopped
     env_file: .env
     environment:
       <<: *app-env
       WORKER_HTTP_PORT: 3000
+      SENTRY_DSN: ${WORKER_SENTRY_DSN:-}
     expose:
       - "3000"
     networks:
@@ -115,12 +133,17 @@ services:
     build:
       context: .
       dockerfile: ./apps/web/Dockerfile.production
+      additional_contexts:
+        # The clone's .git: the image's error-tracking release (the Dockerfile's
+        # `release` stage).
+        gitmeta: ./.git
     restart: unless-stopped
     env_file: .env
     environment:
       <<: *app-env
       HOST: 0.0.0.0
       PORT: 3000
+      SENTRY_DSN: ${WEB_SENTRY_DSN:-}
     expose:
       - "3000"
     networks:

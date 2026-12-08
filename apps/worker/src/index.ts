@@ -1,7 +1,10 @@
+// First: starts error tracking before anything else loads.
+import './instrument';
 import express from 'express';
 import { createQueueDashExpressMiddleware } from '@queuedash/api';
 import { Queue, Worker } from 'bullmq';
 import { Effect, Layer, ManagedRuntime } from 'effect';
+import { flushErrorTracking, reportError } from '@repo/observability';
 import { trustedOriginsConfig } from '@repo/env';
 import { CredibledDefault } from '@repo/credibled';
 import { MailerLive } from '@repo/mail';
@@ -103,6 +106,12 @@ const uiOrigin = Effect.runSync(trustedOriginsConfig)
   .trustedOrigins.split(';')[0]!
   .trim()
   .replace(/\/$/, '');
+
+// A boot step that failed: logged, and reported to error tracking.
+const bootStepFailed = (step: string) => (cause: unknown) => {
+  console.error(cause);
+  reportError(cause, { tags: { step } });
+};
 
 const providerSearchWorker = new Worker(
   providerSearchQueueDefinition.name,
@@ -208,6 +217,23 @@ const contractBillingWorker = new Worker(
   { connection, concurrency: 1 }
 );
 
+// A job that threw (BullMQ marks it failed, and retries it if it has
+// attempts left): report it with its queue and job name.
+for (const worker of [
+  providerSearchWorker,
+  familySearchWorker,
+  safetyVerificationWorker,
+  approvalExpiryWorker,
+  contractBillingWorker
+]) {
+  worker.on('failed', (job, error) => {
+    reportError(error, {
+      tags: { queue: worker.name, job: job?.name ?? 'unknown' },
+      extra: { jobId: job?.id, attemptsMade: job?.attemptsMade }
+    });
+  });
+}
+
 const contractBillingQueue = new Queue(contractBillingQueueDefinition.name, { connection });
 
 void contractBillingQueue
@@ -216,9 +242,7 @@ void contractBillingQueue
     { pattern: contractBillingCronPattern },
     { name: contractBillingJobNames.tick, data: {} }
   )
-  .catch((cause) => {
-    console.error(cause);
-  });
+  .catch(bootStepFailed('schedule-contract-billing'));
 
 const approvalExpiryQueue = new Queue(approvalExpiryQueueDefinition.name, { connection });
 
@@ -232,10 +256,7 @@ const scheduleApprovalExpirySweep = async () => {
   );
 };
 
-void scheduleApprovalExpirySweep().catch((cause) => {
-  // TODO: log this failure to Sentry once error reporting is wired.
-  console.error(cause);
-});
+void scheduleApprovalExpirySweep().catch(bootStepFailed('schedule-approval-expiry'));
 
 const safetyVerificationQueue = new Queue(safetyVerificationQueueDefinition.name, { connection });
 
@@ -260,9 +281,7 @@ const scheduleSafetyVerificationJobs = async () => {
   );
 };
 
-void scheduleSafetyVerificationJobs().catch((cause) => {
-  console.error(cause);
-});
+void scheduleSafetyVerificationJobs().catch(bootStepFailed('schedule-safety-verification'));
 
 // Orders charged but never placed — a queue job lost between the charge and
 // the order would otherwise leave somebody paid-up with nothing happening.
@@ -273,9 +292,7 @@ void runtime
       console.log(`safety-verification: recovered ${recovered} unordered check(s) on boot`);
     }
   })
-  .catch((cause) => {
-    console.error(cause);
-  });
+  .catch(bootStepFailed('recover-unplaced-check-orders'));
 
 const queueDashQueues = queues.map((queue) => ({
   queue: new Queue(queue.name, { connection }),
@@ -302,10 +319,7 @@ const enqueueUnresolvedOutboxRows = async () => {
   );
 };
 
-void enqueueUnresolvedOutboxRows().catch((cause) => {
-  // TODO: log this failure to Sentry once error reporting is wired.
-  console.error(cause);
-});
+void enqueueUnresolvedOutboxRows().catch(bootStepFailed('enqueue-provider-outbox'));
 
 const enqueueUnresolvedFamilyOutboxRows = async () => {
   const rows = await runtime.runPromise(
@@ -323,10 +337,7 @@ const enqueueUnresolvedFamilyOutboxRows = async () => {
   );
 };
 
-void enqueueUnresolvedFamilyOutboxRows().catch((cause) => {
-  // TODO: log this failure to Sentry once error reporting is wired.
-  console.error(cause);
-});
+void enqueueUnresolvedFamilyOutboxRows().catch(bootStepFailed('enqueue-family-outbox'));
 
 // Full rebuild of both search indexes on every launch. A fresh Typesense has
 // no collections at all (until now only an admin-triggered reindex created
@@ -350,10 +361,7 @@ const enqueueFullReindexOnBoot = async () => {
   console.log('search: queued a full reindex of providers and families on boot');
 };
 
-void enqueueFullReindexOnBoot().catch((cause) => {
-  // TODO: log this failure to Sentry once error reporting is wired.
-  console.error(cause);
-});
+void enqueueFullReindexOnBoot().catch(bootStepFailed('reindex-on-boot'));
 
 const app = express();
 
@@ -402,6 +410,7 @@ const shutdown = async () => {
   await contractBillingQueue.close();
   await Promise.all(queueDashQueues.map(({ queue }) => queue.close()));
   await runtime.dispose();
+  await flushErrorTracking();
 };
 
 process.on('SIGTERM', () => {

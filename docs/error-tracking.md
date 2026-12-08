@@ -51,26 +51,6 @@ before this; a fresh database made by the `api` role gets it in `app_db`).
 Its operator classes are found by type, not by `search_path`, so the
 exclusion constraints work either way.
 
-## The SDKs in the apps
-
-- **api, worker** (`@repo/observability`, `@sentry/bun`): `src/instrument.ts`
-  starts it first thing. The api reports every request answered with a 5xx
-  (`apps/api/src/lib/error-reporting.ts`: the failure of the Effect program
-  behind the response, or the thrown error) and the signup hook's and the
-  search-reconcile scheduling's swallowed failures; the worker reports
-  failed jobs and failed boot steps.
-- **web** (`@sentry/sveltekit`): `hooks.server.ts` and `hooks.client.ts`
-  (options in `src/lib/error-tracking.ts`): unexpected errors in load
-  functions, endpoints and the browser.
-- **Logs**: `console.*` calls, which include Effect's default logger, are
-  forwarded as Sentry logs (every level on the servers, warnings and errors
-  from browsers) and still go to stdout.
-- **No personal data**: request bodies, headers, cookies, query strings and
-  user info are not collected.
-- Off without a DSN: `SENTRY_DSN` (servers), `PUBLIC_SENTRY_DSN` (browser).
-  `ENVIRONMENT` names the environment, `SENTRY_RELEASE` the release (see the
-  end of this page).
-
 ## Dev
 
 `compose.yml` runs `postgres` through `start.sh` (`API_DB_PASSWORD` defaults

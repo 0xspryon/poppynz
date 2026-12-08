@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
+import * as Sentry from '@sentry/bun';
 import { Cause, Data, Effect } from 'effect';
 import {
   flushErrorTracking,
@@ -47,6 +48,15 @@ describe('error tracking', () => {
       SENTRY_RELEASE: 'abc123'
     });
     expect(on).toBe(true);
+
+    // No framework hooks that would need diagnostics-channel injection.
+    const active = Sentry.getClient()
+      ?.getOptions()
+      .integrations.map((integration) => integration.name);
+    expect(active).toContain('OnUncaughtException');
+    expect(active).toContain('ConsoleLogs');
+    expect(active).not.toContain('Hono');
+    expect(active).not.toContain('Express');
 
     reportError(new Error('plain failure'), { tags: { queue: 'provider-search' } });
     reportCause(Cause.fail(new RepoFailure({ reason: 'db down' })), {

@@ -2,11 +2,13 @@ import { afterAll, beforeAll, describe, expect, it, spyOn } from 'bun:test';
 import * as Sentry from '@sentry/bun';
 import { Cause, Data, Effect } from 'effect';
 import {
+  cronCheckinMarginMinutes,
   flushErrorTracking,
   initErrorTracking,
   LeveledConsoleLogger,
   reportCause,
-  reportError
+  reportError,
+  withCronMonitor
 } from './index';
 
 class RepoFailure extends Data.TaggedError('RepoFailure')<{ readonly reason: string }> {}
@@ -81,6 +83,56 @@ describe('error tracking', () => {
     expect(logs).toContainEqual(
       expect.objectContaining({ level: 'error', body: 'worker: something broke' })
     );
+  });
+});
+
+describe('withCronMonitor', () => {
+  const monitor = { slug: 'nightly-sweep', schedule: '0 2 * * *', maxRuntimeMinutes: 30 };
+  const checkInsFor = (slug: string) =>
+    itemsOf('check_in')
+      .map((item) => JSON.parse(item.body))
+      .filter((checkIn) => checkIn.monitor_slug === slug);
+
+  // Started by the tests above when they ran first; start it otherwise.
+  beforeAll(() => {
+    if (Sentry.getClient()) return;
+    initErrorTracking('test-service', {
+      SENTRY_DSN: `http://publickey@127.0.0.1:${server.port}/42`,
+      ENVIRONMENT: 'staging'
+    });
+  });
+
+  it('checks in when a run starts and when it succeeds, with the schedule', async () => {
+    const result = await withCronMonitor(monitor, async () => 'done', 'UTC');
+    await flushErrorTracking(5_000);
+
+    expect(result).toBe('done');
+    const [started, finished] = checkInsFor('nightly-sweep');
+    expect(started).toMatchObject({
+      status: 'in_progress',
+      environment: 'staging',
+      monitor_config: {
+        schedule: { type: 'crontab', value: '0 2 * * *' },
+        checkin_margin: cronCheckinMarginMinutes,
+        max_runtime: 30,
+        timezone: 'UTC'
+      }
+    });
+    expect(finished).toMatchObject({ status: 'ok', check_in_id: started.check_in_id });
+    expect(typeof finished.duration).toBe('number');
+  });
+
+  it('checks in an error and rethrows when a run fails', async () => {
+    const failing = { ...monitor, slug: 'failing-sweep' };
+    await expect(
+      withCronMonitor(failing, () => Promise.reject(new Error('db down')), 'UTC')
+    ).rejects.toThrow('db down');
+    await flushErrorTracking(5_000);
+
+    expect(checkInsFor('failing-sweep').map((checkIn) => checkIn.status)).toEqual([
+      'in_progress',
+      'error'
+    ]);
   });
 });
 

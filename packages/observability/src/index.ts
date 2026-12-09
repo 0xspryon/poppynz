@@ -116,6 +116,42 @@ export const reportCause = (cause: Cause.Cause<unknown>, context: ReportContext 
   });
 };
 
+/** A job run on a cron schedule, watched by a Rustrak cron monitor. */
+export type CronMonitor = {
+  /** The monitor's slug in Rustrak. Changing it starts a new monitor. */
+  readonly slug: string;
+  /** The job's cron pattern, exactly as its scheduler runs it. */
+  readonly schedule: string;
+  /** How long a run may take before Rustrak reports it as timed out. */
+  readonly maxRuntimeMinutes: number;
+};
+
+/** How late a run may start before Rustrak reports it as missed: a busy
+ * one-at-a-time queue or a restarting worker can delay a run a little. */
+export const cronCheckinMarginMinutes = 5;
+
+/**
+ * Runs `run` as one run of `monitor`: Rustrak gets an "in progress" check-in
+ * when it starts and "ok" or "error" when it settles (a failure is rethrown).
+ * The first check-in creates the monitor from this schedule, so there is
+ * nothing to set up in Rustrak; it then alerts on missed, failed and
+ * timed-out runs. Just runs `run` when error tracking is off.
+ *
+ * `timezone` is the one the schedule is read in: the process's own, which is
+ * the one BullMQ fires its schedulers in.
+ */
+export const withCronMonitor = <A>(
+  monitor: CronMonitor,
+  run: () => Promise<A>,
+  timezone: string = Intl.DateTimeFormat().resolvedOptions().timeZone
+): Promise<A> =>
+  Sentry.withMonitor(monitor.slug, run, {
+    schedule: { type: 'crontab', value: monitor.schedule },
+    checkinMargin: cronCheckinMarginMinutes,
+    maxRuntime: monitor.maxRuntimeMinutes,
+    timezone
+  });
+
 /** Waits for queued events to be sent, e.g. before the process exits. */
 export const flushErrorTracking = (timeoutMs = 2_000): Promise<boolean> => Sentry.flush(timeoutMs);
 

@@ -21,8 +21,9 @@ const reminder = {
     total: 1,
     safetyCheckOnly: false
   },
-  done: 1,
-  total: 4,
+  done: 2,
+  total: 7,
+  remaining: 2,
   uiOrigin,
   unsubscribeLink: `${uiOrigin}/unsubscribe/token-1`,
   unsubscribePostUrl: `${uiOrigin}/api/v1/unsubscribe/token-1`
@@ -34,7 +35,63 @@ describe('onboarding reminders', () => {
     expect(mail.text).toContain('Government ID');
     expect(mail.html).toContain(`${uiOrigin}/service-provider/verification`);
     const submit = onboardingReminderMail({ ...reminder, kind: 'ready', step: { key: 'submit' } });
-    expect(submit.html).toContain(`${uiOrigin}/service-provider/dashboard`);
+    // The same pages as the getting-started card.
+    expect(submit.html).toContain(`${uiOrigin}/service-provider/verification#review`);
+    const services = onboardingReminderMail({ ...reminder, step: { key: 'services' } });
+    expect(services.html).toContain(`${uiOrigin}/service-provider/services`);
+  });
+
+  it("give the card's counts and the steps left to submit", () => {
+    const first = onboardingReminderMail(reminder);
+    expect(first.subject).toBe('Your Poppynz profile is 29% ready');
+    const second = onboardingReminderMail({ ...reminder, kind: 'second' });
+    expect(second.text).toContain("You're 2 steps away. Your next step: Upload your Government ID");
+    const family = onboardingReminderMail({
+      ...reminder,
+      role: 'family',
+      step: { key: 'needs' },
+      done: 1,
+      total: 5,
+      remaining: 3
+    });
+    expect(family.text).toContain("You've finished 1 of 5 steps.");
+    expect(family.text).toContain('It takes about 5 minutes.');
+    expect(family.html).toContain(`${uiOrigin}/family/needs`);
+  });
+
+  it('leave out what has nothing to say yet', () => {
+    const fresh = onboardingReminderMail({
+      ...reminder,
+      role: 'family',
+      step: { key: 'location' },
+      done: 0,
+      total: 5,
+      remaining: 4,
+      name: null
+    });
+    expect(fresh.text).toStartWith('Hi,\n\nThanks for starting your Poppynz profile.\n\n');
+    expect(fresh.text).not.toContain('finished');
+  });
+
+  it('name vetting and payouts as next steps', () => {
+    const after = { kind: 'next', step: { key: 'vetting' } } as const;
+    const vetting = documentsAcceptedMail({
+      name: 'Ada',
+      role: 'service-provider',
+      documentNames: ['Government ID'],
+      after,
+      uiOrigin
+    });
+    expect(vetting.text).toContain('Next: Ask two helpers');
+    expect(vetting.html).toContain(`${uiOrigin}/service-provider/verification#vouches`);
+    const payouts = documentsAcceptedMail({
+      name: 'Ada',
+      role: 'service-provider',
+      documentNames: ['Government ID'],
+      after: { kind: 'next', step: { key: 'payouts' } },
+      uiOrigin
+    });
+    expect(payouts.html).toContain(`${uiOrigin}/service-provider/payouts`);
   });
 
   it('identify the sender and can be unsubscribed from, in every version', () => {
@@ -80,7 +137,8 @@ describe('document mails', () => {
   it('say why, with the configured record-check age', () => {
     const mail = documentRejectedMail(rejected);
     expect(mail.text).toContain('within the last 6 months');
-    expect(mail.html).toContain(`${uiOrigin}/family/documents`);
+    expect(mail.html).toContain(`${uiOrigin}/family/verification`);
+    expect(mail.html).toContain('Record checks must be issued within the last 6 months.</div>');
     expect(documentRejectedMail({ ...rejected, locale: 'fr' }).text).toContain('moins de 6 mois');
   });
 

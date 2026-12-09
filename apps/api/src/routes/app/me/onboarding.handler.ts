@@ -4,11 +4,8 @@ import {
   ApprovalRequestRepo,
   type DBNotFoundError,
   SafetyVerificationRepo,
-  ServiceNeededRepo,
-  UserProfileRepo,
   type Approval,
-  type ApprovalRequest,
-  type SafeUserProfile
+  type ApprovalRequest
 } from '@repo/db';
 import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
@@ -20,12 +17,8 @@ import {
   type UserAndSession
 } from '@/api/lib/effect-auth';
 import { applicantRoleOf } from '@/api/lib/approval-gate';
-import { loadOneHelperVetting } from '@/api/lib/helper-vetting';
-import { loadChecklist } from '@/api/lib/onboarding-checklist';
-import { documentsStepStatus, familyJourney, helperJourney } from '@/api/lib/onboarding-steps';
-import { documentTypesBeingChecked, profileMissingFields } from '@repo/onboarding';
+import { loadFamilyJourney, loadHelperJourney } from '@repo/onboarding';
 import { isVerified, presentedStatus, toDateOnly } from '@/api/lib/safety-verification';
-import { hasReadyPayoutAccount } from '@/api/lib/payouts';
 
 export class OnboardingRepoError extends Data.TaggedError('OnboardingRepoError')<{
   cause: SqlError;
@@ -38,10 +31,11 @@ export class OnboardingRoleError extends Data.TaggedError('OnboardingRoleError')
 const mapRepoError = <A, R>(effect: Effect.Effect<A, SqlError, R>) =>
   effect.pipe(Effect.mapError((cause) => new OnboardingRepoError({ cause })));
 
-const nullOnNotFound = <A, R>(effect: Effect.Effect<A, SqlError | DBNotFoundError, R>) =>
+/** The journey loaders fail with DBNotFoundError only for a missing profile. */
+const mapLoadError = <A, R>(effect: Effect.Effect<A, SqlError | DBNotFoundError, R>) =>
   effect.pipe(
     Effect.catchTags({
-      DBNotFoundError: () => Effect.succeed(null),
+      DBNotFoundError: () => Effect.fail(new OnboardingProfileNotFoundError()),
       SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
     })
   );
@@ -88,56 +82,20 @@ export const getOnboardingProgram = (userAndSession: UserAndSession) =>
     const provider = yield* ensureServiceProvider(userAndSession);
     const userId = provider.user.id;
 
-    const profileRepo = yield* UserProfileRepo;
-    const approvalRepo = yield* ApprovalRepo;
-    const approvalRequestRepo = yield* ApprovalRequestRepo;
-
-    const profile = yield* profileRepo.findByUserId(userId).pipe(
-      Effect.catchTags({
-        DBNotFoundError: () => Effect.fail(new OnboardingProfileNotFoundError()),
-        SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
-      })
-    );
-
-    const [
-      { checklist, screening, services, warnings },
+    const {
+      profile,
+      checklistResult: { checklist, screening, services, warnings },
       approval,
       latestRequest,
-      vetting,
-      payoutsReady,
-      beingChecked
-    ] = yield* Effect.all(
-      [
-        loadChecklist(userId, 'service-provider').pipe((errors) => mapRepoError(errors)),
-        nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId)),
-        loadOneHelperVetting(userId).pipe((errors) => mapRepoError(errors)),
-        // Same rule as the Payouts page and its sidebar badge: only an account
-        // with the configured provider counts.
-        hasReadyPayoutAccount(userId),
-        documentTypesBeingChecked(userId, 'service-provider').pipe((errors) => mapRepoError(errors))
-      ],
-      { concurrency: 'unbounded' }
-    );
-
-    const missingFields = profileMissingFields(profile);
+      missingFields,
+      journey
+    } = yield* loadHelperJourney(userId).pipe((errors) => mapLoadError(errors));
     const requiredEntries = checklist.filter((entry) => !entry.isOptional);
     const requiredSubmitted = requiredEntries.filter(
       (entry) => entry.status !== 'missing' && entry.status !== 'expired'
     ).length;
     const profileComplete = missingFields.length === 0;
     const servicesComplete = services.length > 0;
-    const journey = helperJourney({
-      profileComplete,
-      servicesComplete,
-      documents: documentsStepStatus(checklist, beingChecked),
-      vetted: vetting.satisfied,
-      payoutsReady,
-      approval: {
-        approved: approval !== null,
-        latestRequestStatus: latestRequest?.status ?? null
-      }
-    });
 
     return {
       userId,
@@ -188,55 +146,33 @@ export const getFamilyOnboardingProgram = (userAndSession: UserAndSession) =>
     const family = yield* ensureFamily(userAndSession);
     const userId = family.user.id;
 
-    const profileRepo = yield* UserProfileRepo;
-    const needsRepo = yield* ServiceNeededRepo;
     const safetyRepo = yield* SafetyVerificationRepo;
-    const approvalRepo = yield* ApprovalRepo;
-    const approvalRequestRepo = yield* ApprovalRequestRepo;
 
     const [
-      profile,
-      needs,
-      { checklist, screening, warnings },
-      verification,
-      approval,
-      latestRequest,
-      beingChecked
+      {
+        profile,
+        needs,
+        checklistResult: { checklist, screening, warnings },
+        approval,
+        latestRequest,
+        locationComplete,
+        journey
+      },
+      verification
     ] = yield* Effect.all(
       [
-        profileRepo.findByUserId(userId).pipe(
-          Effect.catchTags({
-            DBNotFoundError: () => Effect.fail(new OnboardingProfileNotFoundError()),
-            SqlError: (cause) => Effect.fail(new OnboardingRepoError({ cause }))
-          })
-        ),
-        mapRepoError(needsRepo.listByUserId(userId)),
-        mapRepoError(loadChecklist(userId, 'family')),
-        mapRepoError(safetyRepo.findLive(userId, 'family')),
-        nullOnNotFound(approvalRepo.findCurrentByUserId(userId)),
-        nullOnNotFound(approvalRequestRepo.findLatestByUserId(userId)),
-        documentTypesBeingChecked(userId, 'family').pipe((errors) => mapRepoError(errors))
+        loadFamilyJourney(userId).pipe((errors) => mapLoadError(errors)),
+        mapRepoError(safetyRepo.findLive(userId, 'family'))
       ],
       { concurrency: 'unbounded' }
     );
 
-    const locationComplete =
-      typeof profile.latitude === 'number' && typeof profile.longitude === 'number';
     const needsComplete = needs.length > 0;
     const requiredEntries = checklist.filter((entry) => !entry.isOptional);
     const requiredSubmitted = requiredEntries.filter(
       (entry) => entry.status !== 'missing' && entry.status !== 'expired'
     ).length;
     const today = toDateOnly(new Date());
-    const journey = familyJourney({
-      locationComplete,
-      needsComplete,
-      documents: documentsStepStatus(checklist, beingChecked),
-      approval: {
-        approved: approval !== null,
-        latestRequestStatus: latestRequest?.status ?? null
-      }
-    });
     const completed = (locationComplete ? 1 : 0) + (needsComplete ? 1 : 0) + requiredSubmitted;
     const total = 2 + requiredEntries.length;
 

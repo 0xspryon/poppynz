@@ -1,7 +1,5 @@
 import { zoneForLocation } from '@repo/calendar/lookup';
 import {
-  ApprovalRepo,
-  ApprovalRequestRepo,
   OnboardingMailRepo,
   type DocumentAcceptance,
   type OnboardingReminderCandidate
@@ -99,7 +97,10 @@ const remind = (candidate: OnboardingReminderCandidate, now: Date, uiOrigin: str
   Effect.gen(function* () {
     if (!isSendHour(candidate, now)) return 'skipped' as const;
     const progress = yield* loadOnboardingProgress(candidate.userId, candidate.role);
-    const kind = dueReminder(candidate, progress.next.key === 'submit', now);
+    // Nothing on them (documents with our team, say): nothing to remind.
+    const step = progress.next;
+    if (step === null) return 'skipped' as const;
+    const kind = dueReminder(candidate, progress.readyToSubmit, now);
     if (kind === null) return 'skipped' as const;
 
     const repo = yield* OnboardingMailRepo;
@@ -118,9 +119,10 @@ const remind = (candidate: OnboardingReminderCandidate, now: Date, uiOrigin: str
         kind,
         name: candidate.firstName?.trim() || candidate.name || null,
         role: candidate.role,
-        step: progress.next,
+        step,
         done: progress.done,
         total: progress.total,
+        remaining: progress.remainingToSubmit,
         uiOrigin,
         unsubscribeLink: `${uiOrigin}/unsubscribe/${candidate.unsubscribeToken}`,
         unsubscribePostUrl: `${uiOrigin}/api/v1/unsubscribe/${candidate.unsubscribeToken}`,
@@ -160,24 +162,15 @@ export const processOnboardingReminders = (now: Date, uiOrigin: string) =>
 /** Acceptances wait this long for others, so one review is one mail. */
 export const ACCEPTANCE_GROUPING_MS = hourMs;
 
+/** The journey's next step when there is one on the applicant, vetting and
+ * payouts included; otherwise where their application stands. */
 const afterAcceptance = (userId: string, role: DocumentAcceptance['role']) =>
   Effect.gen(function* () {
-    const approvals = yield* ApprovalRepo;
-    const requests = yield* ApprovalRequestRepo;
-    const approved = yield* approvals.findCurrentByUserId(userId).pipe(
-      Effect.as(true),
-      Effect.catchTag('DBNotFoundError', () => Effect.succeed(false))
-    );
-    if (approved) return { kind: 'approved' } satisfies AfterAcceptance;
     const progress = yield* loadOnboardingProgress(userId, role);
-    const submitted = yield* requests.findSubmittedByUserId(userId).pipe(
-      Effect.as(true),
-      Effect.catchTag('DBNotFoundError', () => Effect.succeed(false))
-    );
-    // Something is owed (or submitting is): say what.
-    if (!submitted || progress.next.key !== 'submit') {
+    if (progress.next !== null) {
       return { kind: 'next', step: progress.next } satisfies AfterAcceptance;
     }
+    if (progress.approved) return { kind: 'approved' } satisfies AfterAcceptance;
     return progress.checklist.every((entry) => entry.isOptional || entry.status === 'approved')
       ? ({ kind: 'final_review' } satisfies AfterAcceptance)
       : ({ kind: 'in_review' } satisfies AfterAcceptance);

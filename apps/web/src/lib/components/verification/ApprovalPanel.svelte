@@ -13,7 +13,8 @@
 	import { formatDate, reviewDueDate } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
 	import { toast } from '$lib/toast.svelte';
-	import { approvalIncompleteText } from './error-messages';
+	import type { ApprovalBlocker } from './error-messages';
+	import SubmitBlockersDialog from './SubmitBlockersDialog.svelte';
 
 	interface Props {
 		role: 'family' | 'service-provider';
@@ -31,6 +32,8 @@
 
 	let submitting = $state(false);
 	let nudgeOpen = $state(false);
+	/** What the server says is still missing, after a refused submit. */
+	let blockers = $state<ReadonlyArray<ApprovalBlocker> | null>(null);
 
 	/** Vouches are a nudge, never a gate: fewer than recommended asks once,
 	 * then submits anyway. Families (vouchCount null) go straight through. */
@@ -55,14 +58,14 @@
 				title: m.approval_toast_submitted_title()
 			});
 			await onchanged();
+		} else if (result.error.code === 'APPROVAL_REQUEST_INCOMPLETE') {
+			// UAT #12: say what is still needed, with a way to each fix.
+			blockers = result.error.blockers ?? [];
 		} else {
 			toast.error(
 				result.error.code === 'APPROVAL_REQUEST_ALREADY_SUBMITTED'
 					? m.approval_toast_already_submitted()
-					: result.error.code === 'APPROVAL_REQUEST_INCOMPLETE'
-						? // UAT #12: say what is still needed before it can be submitted.
-							approvalIncompleteText(result.error.blockers)
-						: RETRY_MESSAGE,
+					: RETRY_MESSAGE,
 				{ title: m.approval_toast_not_submitted_title() }
 			);
 		}
@@ -364,4 +367,11 @@
 		void submit();
 	}}
 	oncancel={() => (nudgeOpen = false)}
+/>
+
+<SubmitBlockersDialog
+	open={blockers !== null}
+	{role}
+	blockers={blockers ?? []}
+	onclose={() => (blockers = null)}
 />

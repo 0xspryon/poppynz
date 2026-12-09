@@ -103,30 +103,3 @@ export function documentUploadErrorText(error: ServerError): string {
 			return m.common_error_generic();
 	}
 }
-
-const blockerText = (blocker: ApprovalBlocker): string => {
-	switch (blocker.kind) {
-		case 'photo_missing':
-			return m.approval_blocker_photo_missing();
-		case 'vetting_incomplete':
-			// Never sent at submission (the admin sees it), but the type allows it.
-			return m.provider_vetting_heading();
-		case 'document_missing':
-			return m.approval_blocker_document_missing({ name: blocker.name });
-		case 'document_rejected':
-			return m.approval_blocker_document_rejected({ name: blocker.name });
-		case 'document_expired':
-			return m.approval_blocker_document_expired({ name: blocker.name });
-		case 'document_unreviewed':
-			return m.approval_blocker_document_unreviewed({ name: blocker.name });
-	}
-};
-
-/** UAT #12: what is still needed before an approval request can be submitted,
- * built from the structured blockers the API sends with the error. */
-export function approvalIncompleteText(
-	blockers: ReadonlyArray<ApprovalBlocker> | undefined
-): string {
-	if (!blockers || blockers.length === 0) return m.approval_incomplete_generic();
-	return m.approval_incomplete({ items: blockers.map(blockerText).join('; ') });
-}

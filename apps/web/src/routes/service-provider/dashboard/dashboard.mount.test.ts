@@ -115,6 +115,43 @@ describe('service-provider dashboard', () => {
 		expect(localStorage.getItem('poppynz.getting-started-hidden.pat@example.test')).toBe('1');
 	});
 
+	it('lists what is missing in a dialog when submitting is refused', async () => {
+		await startAsHelper();
+		submitApprovalRequest.mockResolvedValue({
+			ok: false,
+			error: {
+				code: 'APPROVAL_REQUEST_INCOMPLETE',
+				message: 'Before you submit: …',
+				blockers: [
+					{ kind: 'photo_missing' },
+					{ kind: 'document_missing', documentTypeId: 'type-1', name: 'Government ID' }
+				]
+			}
+		});
+		const app = mount(DashboardPage, { target: document.body });
+		await settle();
+		const submit = [...document.querySelectorAll('button')].find(
+			(button) => button.textContent?.trim() === 'Submit for review'
+		)!;
+		submit.click();
+		await settle();
+		const dialog = document.querySelector('[data-testid="submit-blockers-dialog"]');
+		const links = [...(dialog?.querySelectorAll('a') ?? [])].map((link) => [
+			link.textContent?.trim(),
+			link.getAttribute('href')
+		]);
+		const text = dialog?.textContent ?? '';
+		const toasts = document.querySelectorAll('[role="alert"]').length;
+		unmount(app);
+		expect(text).toContain('Not ready to submit yet');
+		expect(text).toContain('Government ID hasn’t been uploaded yet');
+		expect(links).toEqual([
+			['Add photo', '/service-provider/profile'],
+			['Upload', '/service-provider/verification']
+		]);
+		expect(toasts).toBe(0);
+	});
+
 	it('drops the card once onboarding is complete', async () => {
 		const state = freshOnboardingState();
 		state.journey = {

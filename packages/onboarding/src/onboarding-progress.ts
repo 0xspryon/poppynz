@@ -1,71 +1,39 @@
-import { CheckOrderRepo, ServiceNeededRepo, UserProfileRepo, type SafeUserProfile } from '@repo/db';
-import type { MissingProfileField, OnboardingNextStep } from '@repo/mail';
+import type { OnboardingNextStep } from '@repo/mail';
 import { Effect } from 'effect';
+import type { ApplicantRole } from './approval-readiness';
+import type { DocumentChecklistEntry } from './onboarding-checklist';
 import {
-  paidCheckStatuses,
-  submissionBlockers,
-  waiveBlockersForChecksInProgress,
-  type ApplicantRole,
-  type ApprovalBlocker
-} from './approval-readiness';
-import { loadChecklist, type DocumentChecklistEntry } from './onboarding-checklist';
+  documentsOnApplicant,
+  loadFamilyJourney,
+  loadHelperJourney,
+  type FamilyStepKey,
+  type HelperStepKey,
+  type Journey
+} from './onboarding-journey';
+import type { MissingProfileField } from '@repo/mail';
 
 /**
- * The one step an applicant should do next, for the onboarding mails.
- *
- * Built from what submitting for review itself checks (`submissionBlockers`,
- * with paid Credibled checks waived), so a mail never sends somebody to a step
- * that is finished, and never says "ready" when submitting would be refused.
- * Optional and out-of-scope checks are never steps.
+ * What the onboarding mails say about where an applicant is: the getting-
+ * started journey the app's card shows (`onboarding-journey.ts`), so a mail
+ * always names the step the card names, and its counts are the card's.
  */
 
-export const profileMissingFields = (
-  profile: Pick<
-    SafeUserProfile,
-    'image' | 'firstName' | 'lastName' | 'phoneNumber' | 'latitude' | 'longitude' | 'shortBio'
-  >
-): Array<MissingProfileField> => {
-  const missing: Array<MissingProfileField> = [];
-  // Families decide from the photo first, so a helper's profile isn't
-  // complete without one.
-  if (!profile.image) missing.push('photo');
-  if (!profile.firstName?.trim()) missing.push('firstName');
-  if (!profile.lastName?.trim()) missing.push('lastName');
-  if (!profile.phoneNumber?.trim()) missing.push('phoneNumber');
-  if (!hasLocation(profile)) missing.push('location');
-  if (!profile.shortBio?.trim()) missing.push('shortBio');
-  return missing;
-};
-
-const hasLocation = (profile: Pick<SafeUserProfile, 'latitude' | 'longitude'>) =>
-  typeof profile.latitude === 'number' && typeof profile.longitude === 'number';
-
-/** Document types covered by a Credibled check the applicant has paid for
- * and that has not finished yet (R11). */
-export const documentTypesBeingChecked = (userId: string, role: ApplicantRole) =>
-  Effect.gen(function* () {
-    const orders = yield* CheckOrderRepo;
-    const open = yield* orders.findOpen(userId, role);
-    if (open === null || !(paidCheckStatuses as ReadonlyArray<string>).includes(open.status)) {
-      return new Set<string>();
-    }
-    const items = yield* orders.listItems(open.id);
-    // A check marked not applicable is no longer evidence on its way.
-    return new Set(
-      items.filter((item) => !item.notApplicableAt).map((item) => item.documentTypeId)
-    );
-  });
-
 export type OnboardingProgress = {
-  next: OnboardingNextStep;
-  /** Steps finished, out of all of them including submitting for review. */
+  /** The first step on the applicant; null when only we have work to do. */
+  next: OnboardingNextStep | null;
+  /** The card's "X of Y complete". */
   done: number;
   total: number;
+  /** Steps still on the applicant up to and including submitting. */
+  remainingToSubmit: number;
+  /** Whether "Submit for review" is the one thing left. */
+  readyToSubmit: boolean;
 };
 
-export const onboardingProgress = (input: {
+type ProgressInput = {
   role: ApplicantRole;
-  profile: Parameters<typeof profileMissingFields>[0];
+  journey: Journey<FamilyStepKey> | Journey<HelperStepKey>;
+  missingFields: ReadonlyArray<MissingProfileField>;
   checklist: ReadonlyArray<
     Pick<
       DocumentChecklistEntry,
@@ -73,76 +41,85 @@ export const onboardingProgress = (input: {
     >
   >;
   documentTypeIdsInProgress: ReadonlySet<string>;
-  /** Services offered by a helper, or needed by a family. */
-  servicesCount: number;
-}): OnboardingProgress => {
-  const { role, profile, checklist } = input;
-  const owed = waiveBlockersForChecksInProgress(
-    submissionBlockers({ role, profile, checklist, vetting: null }),
-    input.documentTypeIdsInProgress
-  ).filter(
-    (blocker): blocker is Extract<ApprovalBlocker, { documentTypeId: string }> =>
-      'documentTypeId' in blocker
-  );
-  const owedIds = new Set(owed.map((blocker) => blocker.documentTypeId));
-  const required = checklist.filter((entry) => !entry.isOptional);
-  const missingFields = profileMissingFields(profile);
+};
 
-  const documents = {
-    complete: owed.length === 0,
-    step: {
-      key: 'documents',
-      missing: owed.map((blocker) => blocker.name),
-      submitted: required.length - owed.length,
-      total: required.length,
-      safetyCheckOnly: required.every(
-        (entry) => entry.isSafetyGate || !owedIds.has(entry.documentTypeId)
-      )
-    }
-  } as const;
-  const services = input.servicesCount > 0;
-  const steps: ReadonlyArray<{ complete: boolean; step: OnboardingNextStep }> =
-    role === 'family'
-      ? [
-          { complete: hasLocation(profile), step: { key: 'location' } },
-          { complete: services, step: { key: 'needs' } },
-          documents
-        ]
-      : [
-          { complete: missingFields.length === 0, step: { key: 'profile', missingFields } },
-          documents,
-          { complete: services, step: { key: 'services' } }
-        ];
-
+const documentsStep = (input: ProgressInput): OnboardingNextStep => {
+  const required = input.checklist.filter((entry) => !entry.isOptional);
+  const owed = documentsOnApplicant(input.checklist, input.documentTypeIdsInProgress);
   return {
-    next: steps.find((entry) => !entry.complete)?.step ?? { key: 'submit' },
-    done: steps.filter((entry) => entry.complete).length,
-    total: steps.length + 1
+    key: 'documents',
+    missing: owed.map((entry) => entry.name),
+    submitted: required.length - owed.length,
+    total: required.length,
+    safetyCheckOnly: owed.every((entry) => entry.isSafetyGate)
   };
 };
 
-/** `checklist` comes along for callers that also report on the documents. */
+const mailStep = (
+  input: ProgressInput,
+  key: FamilyStepKey | HelperStepKey
+): OnboardingNextStep | null => {
+  switch (key) {
+    case 'profile':
+      return input.role === 'family'
+        ? { key: 'location' }
+        : { key: 'profile', missingFields: input.missingFields };
+    case 'needs':
+      return { key: 'needs' };
+    case 'safety_verification':
+    case 'documents':
+      return documentsStep(input);
+    case 'services':
+      return { key: 'services' };
+    case 'submit':
+      return { key: 'submit' };
+    case 'vetting':
+      return { key: 'vetting' };
+    case 'payouts':
+      return { key: 'payouts' };
+    case 'approval':
+      // Never on the applicant.
+      return null;
+  }
+};
+
+export const onboardingProgress = (input: ProgressInput): OnboardingProgress => {
+  const steps: ReadonlyArray<{ key: FamilyStepKey | HelperStepKey; status: string }> =
+    input.journey.steps;
+  const submitAt = steps.findIndex((step) => step.key === 'submit');
+  const remainingToSubmit = steps
+    .slice(0, submitAt + 1)
+    .filter((step) => step.status === 'todo' || step.status === 'locked').length;
+  const nextKey = input.journey.nextStep;
+  return {
+    next: nextKey === null ? null : mailStep(input, nextKey),
+    done: input.journey.completed,
+    total: input.journey.total,
+    remainingToSubmit,
+    readyToSubmit: nextKey === 'submit'
+  };
+};
+
+/** The journey loaded for a mail. `checklist` comes along for callers that
+ * also report on the documents; `submitted` says an application is with the
+ * team. Fails with DBNotFoundError when the applicant has no profile. */
 export const loadOnboardingProgress = (userId: string, role: ApplicantRole) =>
   Effect.gen(function* () {
-    const profiles = yield* UserProfileRepo;
-    const needs = yield* ServiceNeededRepo;
-    const [profile, { checklist, services }, documentTypeIdsInProgress, needed] = yield* Effect.all(
-      [
-        profiles.findByUserId(userId),
-        loadChecklist(userId, role),
-        documentTypesBeingChecked(userId, role),
-        role === 'family' ? needs.listByUserId(userId) : Effect.succeed([])
-      ],
-      { concurrency: 'unbounded' }
-    );
+    const loaded =
+      role === 'family'
+        ? { ...(yield* loadFamilyJourney(userId)), missingFields: [] }
+        : yield* loadHelperJourney(userId);
+    const { checklist } = loaded.checklistResult;
     return {
       ...onboardingProgress({
         role,
-        profile,
+        journey: loaded.journey,
+        missingFields: loaded.missingFields,
         checklist,
-        documentTypeIdsInProgress,
-        servicesCount: role === 'family' ? needed.length : services.length
+        documentTypeIdsInProgress: loaded.beingChecked
       }),
-      checklist
+      checklist,
+      approved: loaded.approval !== null,
+      submitted: loaded.latestRequest?.status === 'submitted'
     };
   });

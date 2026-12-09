@@ -1,11 +1,14 @@
 import {
   DBNotFoundError,
+  EmptyVouchRepoTest,
+  makeApplicantInterviewRepoTest,
   makeApprovalRepoTest,
   makeApprovalRequestRepoTest,
   makeCheckOrderRepoTest,
   makeKycDocumentRepoTest,
   makeKycDocumentTypeRepoTest,
   makeOnboardingMailRepoTest,
+  makePayoutAccountRepoTest,
   makeSafetyVerificationRepoTest,
   makeServiceNeededRepoTest,
   makeServiceOfferedRepoTest,
@@ -19,6 +22,7 @@ import {
   type DocumentsAcceptedMail,
   type OnboardingReminderMail
 } from '@repo/mail';
+import { makePaymentsTest } from '@repo/payments';
 import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
@@ -140,6 +144,9 @@ type State = {
   services?: number;
   submitted?: boolean;
   approved?: boolean;
+  /** An admin met them on a call, which vets a helper. */
+  vetted?: boolean;
+  payoutsReady?: boolean;
   mailFails?: boolean;
   claimLost?: boolean;
   progressFailsFor?: string;
@@ -246,8 +253,25 @@ const run = async <A>(
     } as never),
     makeApprovalRequestRepoTest({
       ...unused,
-      findSubmittedByUserId: () => (input.submitted ? Effect.succeed({}) : notFound)
-    } as never)
+      findLatestByUserId: () =>
+        input.submitted ? Effect.succeed({ status: 'submitted' }) : notFound
+    } as never),
+    EmptyVouchRepoTest,
+    makeApplicantInterviewRepoTest({
+      listLiveForApplicants: (userIds) =>
+        Effect.succeed(
+          input.vetted
+            ? userIds.map((applicantUserId) => ({ applicantUserId, createdAt: now }) as never)
+            : []
+        )
+    }),
+    makePaymentsTest({ provider: 'stripe' }),
+    makePayoutAccountRepoTest({
+      findByUserId: () =>
+        Effect.succeed(
+          input.payoutsReady ? ({ status: 'ready', provider: 'stripe' } as never) : null
+        )
+    })
   );
   const result = await Effect.runPromise(
     program.pipe(Effect.provide(layer)) as Effect.Effect<A, unknown>
@@ -266,14 +290,29 @@ describe('processOnboardingReminders', () => {
       email: 'helper@example.com',
       kind: 'first',
       name: 'Ada',
-      // The optional document is not chased.
-      step: { key: 'documents', missing: ['Government ID'], submitted: 0, total: 1 },
+      // The getting-started card's order and counts: services come before
+      // documents, and vetting, approval and payouts count too.
+      step: { key: 'services' },
       done: 1,
-      total: 4,
+      total: 7,
+      // Services, documents, submit.
+      remaining: 3,
       unsubscribeLink: `${uiOrigin}/unsubscribe/7b7f4a36-7f3f-4e0c-9f0f-0d6a3f1f9f10`,
       idempotencyKey: 'onboarding-reminder-user-1-1'
     });
     expect(recorded.claims[0]!.inactiveSince).toEqual(ago(day));
+  });
+
+  it('asks for documents once services are set, never the optional ones', async () => {
+    const { recorded } = await run(processOnboardingReminders(now, uiOrigin), {
+      candidates: [candidate()],
+      services: 1
+    });
+    expect(recorded.reminders[0]).toMatchObject({
+      step: { key: 'documents', missing: ['Government ID'], submitted: 0, total: 1 },
+      done: 2,
+      remaining: 2
+    });
   });
 
   it('tells a helper who only has to submit that they are ready', async () => {
@@ -365,20 +404,41 @@ describe('processDocumentAcceptances', () => {
     expect(recorded.accepted[0]!.locale).toBe('fr');
   });
 
+  const settled = { vetted: true, payoutsReady: true } as const;
   it.each([
-    ['the next step before submitting', { documentStatus: 'approved' }, 'next'],
-    ['approved profiles', { documentStatus: 'approved', approved: true }, 'approved'],
+    ['the next step before submitting', { documentStatus: 'approved' }, 'services'],
+    [
+      'vetting, after submitting',
+      { documentStatus: 'approved', services: 1, submitted: true },
+      'vetting'
+    ],
+    [
+      'payouts, once approved',
+      { documentStatus: 'approved', services: 1, approved: true, vetted: true },
+      'payouts'
+    ]
+  ] as const)('names the next step: %s', async (_, state, key) => {
+    const { recorded } = await run(tick, { acceptances: [acceptance()], ...state });
+    expect(recorded.accepted[0]!.after).toEqual({ kind: 'next', step: { key } });
+  });
+
+  it.each([
+    [
+      'approved profiles',
+      { documentStatus: 'approved', services: 1, approved: true, ...settled },
+      'approved'
+    ],
     [
       'the last document of a submitted profile',
-      { documentStatus: 'approved', services: 1, submitted: true },
+      { documentStatus: 'approved', services: 1, submitted: true, ...settled },
       'final_review'
     ],
     [
       'others still in review',
-      { documentStatus: 'submitted', services: 1, submitted: true },
+      { documentStatus: 'submitted', services: 1, submitted: true, ...settled },
       'in_review'
     ]
-  ] as const)('says what follows: %s', async (_, state, kind) => {
+  ] as const)('says where it stands when nothing is on them: %s', async (_, state, kind) => {
     const { recorded } = await run(tick, { acceptances: [acceptance()], ...state });
     expect(recorded.accepted[0]!.after.kind).toBe(kind);
   });

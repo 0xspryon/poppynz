@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Journey } from '$lib/onboarding.svelte';
+// The onboarding mails' table of step pages. Read by path: the web app
+// doesn't depend on @repo/mail, and this file has no imports of its own.
+import { journeyStepPaths } from '../../../../packages/mail/src/journey-paths';
 import { gettingStartedHref, stepHref, withGettingStarted } from './onboarding-steps';
 
 const journey = (overrides: Partial<Journey> = {}): Journey =>
@@ -63,6 +66,14 @@ describe('stepHref', () => {
 		expect(stepHref('service-provider', 'submit')).toBe('/service-provider/verification#review');
 		expect(stepHref('service-provider', 'approval')).toBe('/service-provider/verification#review');
 		expect(stepHref('service-provider', 'vetting')).toBe('/service-provider/verification#vouches');
+	});
+
+	it('opens the same page as the onboarding mails, for every step', () => {
+		for (const role of ['family', 'service-provider'] as const) {
+			for (const [key, path] of Object.entries(journeyStepPaths[role])) {
+				expect(stepHref(role, key as Parameters<typeof stepHref>[1])).toBe(path);
+			}
+		}
 	});
 
 	it('opens the card on each role landing', () => {

@@ -11,7 +11,7 @@ export const referralInviteTtlMs = 14 * 24 * 60 * 60 * 1000;
 
 /** Vouches a helper applicant is encouraged (not required) to collect. */
 export const RECOMMENDED_VOUCHES = 2;
-export const vouchRequestTtlMs = 14 * 24 * 60 * 60 * 1000;
+export { vouchRequestTtlMs } from '@repo/onboarding/vouches';
 
 /** POST /vouches rate limit, per applicant: open (pending, unexpired)
  * requests at once, and requests created in a rolling window. */

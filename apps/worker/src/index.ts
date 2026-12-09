@@ -12,6 +12,7 @@ import { NotificationHubLive } from '@repo/notify';
 import { PaymentsLive } from '@repo/payments';
 import { ContractBillingBaseLive, withCycleSettlement } from './billing-layer';
 import { describeTick, processContractBillingTick } from './contract-billing-processor';
+import { monitorScheduledRuns } from './cron-monitors';
 import { processReconciliationTick } from './reconciliation-processor';
 import { FamilySearchIndexDefault, ProviderSearchIndexDefault } from '@repo/typesense';
 import {
@@ -154,9 +155,11 @@ const familySearchWorker = new Worker(
   }
 );
 
+// The workers below run the job schedulers' runs too: monitorScheduledRuns
+// checks each such run in to its Rustrak cron monitor (./cron-monitors).
 const safetyVerificationWorker = new Worker(
   safetyVerificationQueueDefinition.name,
-  async (job) => {
+  monitorScheduledRuns(async (job) => {
     if (job.name === safetyVerificationJobNames.placeOrder) {
       const data = job.data as PlaceCheckOrderJob;
       const outcome = await runtime.runPromise(placeCheckOrder(data.orderId));
@@ -196,7 +199,7 @@ const safetyVerificationWorker = new Worker(
     }
 
     console.warn(`safety-verification: unknown job ${job.name}`);
-  },
+  }),
   {
     connection,
     // Orders spend money — keep concurrency low enough that a burst can't
@@ -207,20 +210,20 @@ const safetyVerificationWorker = new Worker(
 
 const approvalExpiryWorker = new Worker(
   approvalExpiryQueueDefinition.name,
-  async () => {
+  monitorScheduledRuns(async () => {
     const summary = await runtime.runPromise(
       processApprovalExpiryNotifications(new Date(), uiOrigin)
     );
     console.log(
       `approval-expiry sweep: ${summary.notified} notified, ${summary.skipped} skipped, ${summary.failed} failed of ${summary.candidates} candidates`
     );
-  },
+  }),
   { connection, concurrency: 1 }
 );
 
 const contractBillingWorker = new Worker(
   contractBillingQueueDefinition.name,
-  async (job) => {
+  monitorScheduledRuns(async (job) => {
     if (job.name !== contractBillingJobNames.tick) {
       console.warn(`contract-billing: unknown job ${job.name}`);
       return;
@@ -230,7 +233,7 @@ const contractBillingWorker = new Worker(
     // Tier 3 step 5: the daily reconciliation with the provider (it checks
     // RECONCILIATION_INTERVAL_HOURS itself and never fails this job).
     console.log(await runtime.runPromise(processReconciliationTick(new Date())));
-  },
+  }),
   // One tick at a time: ticks are idempotent, but there is nothing to gain
   // from two racing over the same contracts.
   { connection, concurrency: 1 }
@@ -238,7 +241,7 @@ const contractBillingWorker = new Worker(
 
 const onboardingMailWorker = new Worker(
   onboardingMailQueueDefinition.name,
-  async () => {
+  monitorScheduledRuns(async () => {
     const accepted = await runtime.runPromise(processDocumentAcceptances(new Date(), uiOrigin));
     console.log(`documents accepted: ${accepted.sent} mailed, ${accepted.failed} failed`);
     if (Effect.runSync(onboardingReminderConfig) === 'disabled') return;
@@ -246,7 +249,7 @@ const onboardingMailWorker = new Worker(
     console.log(
       `onboarding reminders: ${reminders.sent} sent, ${reminders.failed} failed of ${reminders.candidates} candidates`
     );
-  },
+  }),
   { connection, concurrency: 1 }
 );
 

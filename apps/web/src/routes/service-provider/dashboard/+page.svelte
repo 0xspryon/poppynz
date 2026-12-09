@@ -5,6 +5,8 @@
 	import { onMount, tick } from 'svelte';
 	import { submitApprovalRequest, type SubmitApprovalRequestError } from '$lib/api/onboarding';
 	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
+	import type { ApprovalBlocker } from '$lib/components/verification/error-messages';
+	import SubmitBlockersDialog from '$lib/components/verification/SubmitBlockersDialog.svelte';
 	import { onboarding } from '$lib/onboarding.svelte';
 	import { OPEN_PARAM } from '$lib/onboarding-steps';
 	import { m } from '$lib/paraglide/messages';
@@ -17,6 +19,8 @@
 	const hub = $derived(onboarding.role === 'service-provider' ? onboarding.helper : null);
 	const loading = $derived(hub === null && !onboarding.failed);
 	let submitting = $state(false);
+	/** What the server says is still missing, after a refused submit. */
+	let blockers = $state<ReadonlyArray<ApprovalBlocker> | null>(null);
 
 	// The sidebar's Getting started entry lands here with ?getting-started to
 	// bring back a card the helper closed.
@@ -63,6 +67,9 @@
 				title: m.provider_dashboard_submit_success_title()
 			});
 			await onboarding.refresh();
+		} else if (result.error.code === 'APPROVAL_REQUEST_INCOMPLETE') {
+			// The server lists what is missing; show it with a way to each fix.
+			blockers = result.error.blockers ?? [];
 		} else {
 			toast.error(submitErrorText(result.error), {
 				title: m.provider_dashboard_submit_failed_title()
@@ -171,3 +178,10 @@
 		</p>
 	</div>
 {/if}
+
+<SubmitBlockersDialog
+	open={blockers !== null}
+	role="service-provider"
+	blockers={blockers ?? []}
+	onclose={() => (blockers = null)}
+/>

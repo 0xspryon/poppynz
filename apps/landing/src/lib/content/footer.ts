@@ -37,7 +37,7 @@ export const FOOTER: Localized<FooterContent> = {
         { label: "Privacy Policy", page: "privacy" }, { label: "Terms of Service", page: "terms" }, { label: "Service Agreement", page: "agreement" } ] },
     ],
     copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz",
-    madeWith: "Made with care in Toronto, ON",
+    madeWith: "Made with care in Canada",
     accessibility: ["Need this information in another format?", "Contact us at support@poppynz.com or 647-792-7762."],
   },
   fr: {
@@ -58,7 +58,7 @@ export const FOOTER: Localized<FooterContent> = {
         { label: "Politique de confidentialité", page: "privacy" }, { label: "Conditions d’utilisation", page: "terms" }, { label: "Entente de service", page: "agreement" } ] },
     ],
     copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz",
-    madeWith: "Conçu avec soin à Toronto (Ontario)",
+    madeWith: "Conçu avec soin au Canada",
     accessibility: ["Vous avez besoin de cette information dans un autre format?", "Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762."],
   },
 };

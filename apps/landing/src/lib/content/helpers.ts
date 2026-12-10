@@ -48,10 +48,10 @@ const en: HelpersContent = {
     eyebrow: "Why Become a Mom Helper?",
     title: "Flexible Work That Fits Your Life",
     cards: [
-      { file: "earnings.svg", title: "Set Your Own Rates", text: "Every service has its own hourly rate in CAD, chosen by you. Change it whenever you like." },
-      { file: "verified-profile.svg", title: "Verified Families Only", text: "Households complete a safety check before they can find or message you." },
-      { file: "certificate.svg", title: "Clear Agreements", text: "Hours, rate and scope go into a plain-language agreement before the first session." },
-      { file: "calendar.svg", title: "Work Close to Home", text: "Families find you by distance. Work in your own neighbourhood, on your own schedule." },
+      { file: "rates-helper.png", title: "Set Your Own Rates", text: "Every service has its own hourly rate in CAD, chosen by you. Change it whenever you like." },
+      { file: "verified-family.png", title: "Verified Families Only", text: "Households complete a safety check before they can find or message you." },
+      { file: "agreement.png", title: "Clear Agreements", text: "Hours, rate and scope go into a plain-language agreement before the first session." },
+      { file: "close-to-home.png", title: "Work Close to Home", text: "Families find you by distance. Work in your own neighbourhood, on your own schedule." },
     ],
   },
   rates: {
@@ -162,10 +162,10 @@ const fr: HelpersContent = {
     eyebrow: "Pourquoi devenir aide familiale?",
     title: "Un travail souple qui s’adapte à votre vie",
     cards: [
-      { file: "earnings.svg", title: "Fixez vos propres tarifs", text: "Chaque service a son tarif horaire en CAD, choisi par vous. Modifiez-le quand vous le voulez." },
-      { file: "verified-profile.svg", title: "Des familles vérifiées seulement", text: "Les foyers effectuent une vérification de sécurité avant de pouvoir vous trouver ou vous écrire." },
-      { file: "certificate.svg", title: "Des ententes claires", text: "Les heures, le tarif et la portée du travail sont consignés dans une entente en langage clair avant la première séance." },
-      { file: "calendar.svg", title: "Travaillez près de chez vous", text: "Les familles vous trouvent selon la distance. Travaillez dans votre quartier, selon votre horaire." },
+      { file: "rates-helper.png", title: "Fixez vos propres tarifs", text: "Chaque service a son tarif horaire en CAD, choisi par vous. Modifiez-le quand vous le voulez." },
+      { file: "verified-family.png", title: "Des familles vérifiées seulement", text: "Les foyers effectuent une vérification de sécurité avant de pouvoir vous trouver ou vous écrire." },
+      { file: "agreement.png", title: "Des ententes claires", text: "Les heures, le tarif et la portée du travail sont consignés dans une entente en langage clair avant la première séance." },
+      { file: "close-to-home.png", title: "Travaillez près de chez vous", text: "Les familles vous trouvent selon la distance. Travaillez dans votre quartier, selon votre horaire." },
     ],
   },
   rates: {

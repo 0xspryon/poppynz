@@ -46,8 +46,8 @@ const en: FamiliesContent = {
     cards: [
       { file: "shield-family.webp", title: "Verified Before You Meet", text: "Government ID, Vulnerable Sector Check and an enhanced criminal record check, reviewed by a human admin." },
       { file: "search.webp", title: "Right in Your Neighbourhood", text: "We sort by distance, so your helper is usually a few streets away rather than across the city." },
-      { file: "earnings.svg", title: "Transparent Rates", text: "Every service on a profile has its hourly rate right next to it, in CAD. No quotes to chase, no bidding." },
-      { file: "certificate.svg", title: "Clear Agreements", text: "Hours, rate and expectations go into a simple written agreement before anyone comes over." },
+      { file: "rates-family.png", title: "Transparent Rates", text: "Every service on a profile has its hourly rate right next to it, in CAD. No quotes to chase, no bidding." },
+      { file: "agreement.png", title: "Clear Agreements", text: "Hours, rate and expectations go into a simple written agreement before anyone comes over." },
     ],
   },
   profile: {
@@ -140,8 +140,8 @@ const fr: FamiliesContent = {
     cards: [
       { file: "shield-family.webp", title: "Vérifiée avant votre rencontre", text: "Pièce d’identité gouvernementale, vérification du secteur vulnérable et vérification approfondie du casier judiciaire, révisées par un membre de l’équipe." },
       { file: "search.webp", title: "Tout près de chez vous", text: "Nous trions par distance : votre aide habite généralement à quelques rues plutôt qu’à l’autre bout de la ville." },
-      { file: "earnings.svg", title: "Des tarifs transparents", text: "Chaque service d’un profil affiche son tarif horaire juste à côté, en CAD. Aucun devis à courir après, aucune enchère." },
-      { file: "certificate.svg", title: "Des ententes claires", text: "Les heures, le tarif et les attentes sont consignés dans une entente écrite simple avant que quiconque se présente." },
+      { file: "rates-family.png", title: "Des tarifs transparents", text: "Chaque service d’un profil affiche son tarif horaire juste à côté, en CAD. Aucun devis à courir après, aucune enchère." },
+      { file: "agreement.png", title: "Des ententes claires", text: "Les heures, le tarif et les attentes sont consignés dans une entente écrite simple avant que quiconque se présente." },
     ],
   },
   profile: {

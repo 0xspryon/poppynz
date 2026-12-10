@@ -48,32 +48,32 @@ const en: SafetyContent = {
     title: "Every Mom Helper Is Background-Checked",
     cards: [
       {
-        chip: "Required", kind: "req", file: "verified-profile.svg", title: "Government photo ID",
+        chip: "Required", kind: "req", file: "photo-id.png", title: "Government photo ID",
         what: "<strong>What it is.</strong> A passport, driver’s licence or provincial photo card, matched to the helper’s face and legal name.",
         why: "<strong>Why we ask.</strong> So the person on the profile is the person at your door, and so every other check is tied to a real identity.",
       },
       {
-        chip: "Required", kind: "req", file: "approved.svg", title: "Vulnerable Sector Check",
+        chip: "Required", kind: "req", file: "vulnerable-sector.png", title: "Vulnerable Sector Check",
         what: "<strong>What it is.</strong> A police check specifically for people who will work with children or vulnerable adults. It includes records a standard check does not.",
         why: "<strong>Why we ask.</strong> Childcare and elderly check-ins are exactly the roles this check was designed for.",
       },
       {
-        chip: "Required", kind: "req", file: "certificate.svg", title: "Enhanced criminal record check",
+        chip: "Required", kind: "req", file: "record-check.png", title: "Enhanced criminal record check",
         what: "<strong>What it is.</strong> A national criminal record search, fetched securely through our partner Credibled.",
         why: "<strong>Why we ask.</strong> It covers what the Vulnerable Sector Check doesn’t and gives the admin a complete picture.",
       },
       {
-        chip: "Optional", kind: "info", file: "first-aid.svg", title: "First Aid / CPR",
+        chip: "Optional", kind: "info", file: "first-aid.png", title: "First Aid / CPR",
         what: "<strong>What it is.</strong> A current certificate from a recognised provider, verified by an admin.",
         why: "<strong>Why we ask.</strong> Shown as a tag on the profile so families can choose helpers who hold it.",
       },
       {
-        chip: "Optional", kind: "info", file: "ece.svg", title: "Early Childhood Educator (ECE)",
+        chip: "Optional", kind: "info", file: "ece.png", title: "Early Childhood Educator (ECE)",
         what: "<strong>What it is.</strong> A diploma or provincial registration in early childhood education.",
         why: "<strong>Why we ask.</strong> Useful for families seeking structured childcare or tutoring for younger children.",
       },
       {
-        chip: "Optional", kind: "info", file: "psw.svg", title: "Personal Support Worker (PSW)",
+        chip: "Optional", kind: "info", file: "psw.png", title: "Personal Support Worker (PSW)",
         what: "<strong>What it is.</strong> A PSW certificate from a recognised program.",
         why: "<strong>Why we ask.</strong> Relevant for elderly check-ins and families caring for an older relative.",
       },
@@ -173,32 +173,32 @@ const fr: SafetyContent = {
     title: "Chaque aide familiale fait l’objet d’une vérification des antécédents",
     cards: [
       {
-        chip: "Requis", kind: "req", file: "verified-profile.svg", title: "Pièce d’identité gouvernementale avec photo",
+        chip: "Requis", kind: "req", file: "photo-id.png", title: "Pièce d’identité gouvernementale avec photo",
         what: "<strong>Ce que c’est.</strong> Un passeport, un permis de conduire ou une carte d’identité provinciale avec photo, comparé au visage et au nom légal de l’aide.",
         why: "<strong>Pourquoi nous la demandons.</strong> Pour que la personne du profil soit bien celle qui se présente chez vous, et pour que toutes les autres vérifications soient rattachées à une identité réelle.",
       },
       {
-        chip: "Requis", kind: "req", file: "approved.svg", title: "Vérification du secteur vulnérable",
+        chip: "Requis", kind: "req", file: "vulnerable-sector.png", title: "Vérification du secteur vulnérable",
         what: "<strong>Ce que c’est.</strong> Une vérification policière destinée aux personnes qui travailleront auprès d’enfants ou d’adultes vulnérables. Elle couvre des dossiers qu’une vérification ordinaire ne couvre pas.",
         why: "<strong>Pourquoi nous la demandons.</strong> La garde d’enfants et les visites aux aînés sont exactement les rôles pour lesquels cette vérification a été conçue.",
       },
       {
-        chip: "Requis", kind: "req", file: "certificate.svg", title: "Vérification approfondie du casier judiciaire",
+        chip: "Requis", kind: "req", file: "record-check.png", title: "Vérification approfondie du casier judiciaire",
         what: "<strong>Ce que c’est.</strong> Une recherche nationale au casier judiciaire, obtenue de façon sécurisée auprès de notre partenaire Credibled.",
         why: "<strong>Pourquoi nous la demandons.</strong> Elle couvre ce que la vérification du secteur vulnérable ne couvre pas et donne à l’admin un portrait complet.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "first-aid.svg", title: "Premiers soins / RCR",
+        chip: "Facultatif", kind: "info", file: "first-aid.png", title: "Premiers soins / RCR",
         what: "<strong>Ce que c’est.</strong> Un certificat à jour délivré par un fournisseur reconnu, vérifié par un admin.",
         why: "<strong>Pourquoi nous la demandons.</strong> Affiché comme étiquette sur le profil, pour que les familles puissent choisir des aides qui le détiennent.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "ece.svg", title: "Éducatrice de la petite enfance (ÉPE)",
+        chip: "Facultatif", kind: "info", file: "ece.png", title: "Éducatrice de la petite enfance (ÉPE)",
         what: "<strong>Ce que c’est.</strong> Un diplôme ou une inscription provinciale en éducation à la petite enfance.",
         why: "<strong>Pourquoi nous la demandons.</strong> Utile pour les familles qui cherchent une garde structurée ou du tutorat pour de jeunes enfants.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "psw.svg", title: "Préposée aux services de soutien à la personne (PSSP)",
+        chip: "Facultatif", kind: "info", file: "psw.png", title: "Préposée aux services de soutien à la personne (PSSP)",
         what: "<strong>Ce que c’est.</strong> Un certificat de PSSP obtenu dans un programme reconnu.",
         why: "<strong>Pourquoi nous la demandons.</strong> Pertinent pour les visites aux aînés et les familles qui prennent soin d’un proche âgé.",
       },

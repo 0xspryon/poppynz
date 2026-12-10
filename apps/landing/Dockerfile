@@ -32,6 +32,7 @@ COPY packages/notify/package.json packages/notify/
 COPY packages/objs/package.json packages/objs/
 COPY packages/observability/package.json packages/observability/
 COPY packages/onboarding/package.json packages/onboarding/
+COPY packages/points/package.json packages/points/
 COPY packages/payments/package.json packages/payments/
 COPY packages/queue/package.json packages/queue/
 COPY packages/seeder/package.json packages/seeder/

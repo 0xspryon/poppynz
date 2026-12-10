@@ -108,6 +108,7 @@
 			icon: 'la-hand-holding-usd'
 		},
 		{ href: resolve('/admin/refunds'), label: m.nav_admin_refunds(), icon: 'la-undo-alt' },
+		{ href: resolve('/admin/points'), label: m.nav_admin_points(), icon: 'la-star' },
 		// Tier 3 step 4: card disputes (chargebacks).
 		{
 			href: resolve('/admin/card-disputes'),

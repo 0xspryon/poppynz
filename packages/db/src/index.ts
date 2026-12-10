@@ -53,3 +53,4 @@ export * from './repos/daycare-waitlist-repo';
 export * from './service-publishability';
 export * from './tc-locale';
 export * from './agreement-template';
+export * from './repos/points-repo';

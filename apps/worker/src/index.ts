@@ -25,6 +25,7 @@ import {
   KycDocumentRepoDefault,
   KycDocumentTypeRepoDefault,
   OnboardingMailRepoDefault,
+  PointsRepoDefault,
   PaymentRepoDefault,
   ProviderSearchOutboxRepo,
   ProviderSearchOutboxRepoDefault,
@@ -54,6 +55,10 @@ import {
   onboardingMailQueueDefinition,
   onboardingMailSchedulerId,
   paymentRecoverySchedulerId,
+  pointsCronPattern,
+  pointsJobNames,
+  pointsQueueDefinition,
+  pointsSchedulerId,
   providerSearchJobNames,
   providerSearchQueueDefinition,
   providerSearchReindexDeduplicationId,
@@ -67,6 +72,7 @@ import {
   type PlaceCheckOrderJob
 } from '@repo/queue';
 import { processApprovalExpiryNotifications } from './approval-expiry-processor';
+import { processPointsAward } from './points-processor';
 import { processFamilySearchJob } from './family-search-processor';
 import {
   processDocumentAcceptances,
@@ -107,6 +113,8 @@ const WorkerBaseLive = Layer.mergeAll(
   KycDocumentRepoDefault,
   // Onboarding mails: what each applicant still has to do.
   OnboardingMailRepoDefault,
+  // Poppynz Points: the daily award sweep.
+  PointsRepoDefault,
   ApprovalRequestRepoDefault,
   KycDocumentTypeRepoDefault,
   ServiceOfferedRepoDefault,
@@ -221,6 +229,21 @@ const approvalExpiryWorker = new Worker(
   { connection, concurrency: 1 }
 );
 
+const pointsWorker = new Worker(
+  pointsQueueDefinition.name,
+  monitorScheduledRuns(async (job) => {
+    if (job.name !== pointsJobNames.award) {
+      console.warn(`points: unknown job ${job.name}`);
+      return;
+    }
+    const summary = await runtime.runPromise(processPointsAward(new Date()));
+    console.log(
+      `points sweep: ${summary.paidHours} paid-hours award(s), ${summary.referralBonuses} referral bonus(es)`
+    );
+  }),
+  { connection, concurrency: 1 }
+);
+
 const contractBillingWorker = new Worker(
   contractBillingQueueDefinition.name,
   monitorScheduledRuns(async (job) => {
@@ -304,6 +327,16 @@ const scheduleApprovalExpirySweep = async () => {
 };
 
 void scheduleApprovalExpirySweep().catch(bootStepFailed('schedule-approval-expiry'));
+
+const pointsQueue = new Queue(pointsQueueDefinition.name, { connection });
+
+void pointsQueue
+  .upsertJobScheduler(
+    pointsSchedulerId,
+    { pattern: pointsCronPattern },
+    { name: pointsJobNames.award, data: {} }
+  )
+  .catch(bootStepFailed('schedule-points'));
 
 const safetyVerificationQueue = new Queue(safetyVerificationQueueDefinition.name, { connection });
 
@@ -457,6 +490,8 @@ const shutdown = async () => {
   await contractBillingQueue.close();
   await onboardingMailWorker.close();
   await onboardingMailQueue.close();
+  await pointsWorker.close();
+  await pointsQueue.close();
   await Promise.all(queueDashQueues.map(({ queue }) => queue.close()));
   await runtime.dispose();
   await flushErrorTracking();

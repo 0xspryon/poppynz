@@ -21,6 +21,7 @@ import type {
   KycDocumentTypeRepo,
   OnboardingMailRepo,
   DaycareWaitlistRepo,
+  PointsRepo,
   PaymentRepo,
   PayoutAccountRepo,
   PlatformSettingsRepo,
@@ -73,6 +74,7 @@ export type AppServices =
   | SessionRepo
   | OnboardingMailRepo
   | DaycareWaitlistRepo
+  | PointsRepo
   | ApprovalRepo
   | ApprovalRequestRepo
   | KycDocumentRepo

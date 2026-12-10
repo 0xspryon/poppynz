@@ -3659,3 +3659,72 @@ export const daycareWaitlist = appDb.table(
       .where(sql`${table.deletedAt} IS NULL`)
   ]
 );
+
+/**
+ * Poppynz Points (migration 0057). Every change to a balance is one row; the
+ * balance is their sum. `source_key` names what earned or spent the points
+ * ("hours:<session>:<user>", "referral:<referral>", "redemption:<id>"), and
+ * its unique index makes awarding the same thing twice impossible.
+ */
+export const pointsLedger = appDb.table(
+  'points_ledger',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    points: integer('points').notNull(),
+    // 'paid_hours' | 'referral_bonus' | 'redemption' | 'redemption_refund' | 'adjustment'
+    kind: text('kind').notNull(),
+    sourceKey: text('source_key').notNull(),
+    note: text('note'),
+    // The admin who made an adjustment.
+    createdByUserId: text('created_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [
+    uniqueIndex('points_ledger_source_key_uidx').on(table.sourceKey),
+    index('points_ledger_user_id_idx').on(table.userId),
+    check('points_ledger_points_nonzero', sql`${table.points} <> 0`)
+  ]
+);
+
+/** A request to spend points on a reward, fulfilled or cancelled by an admin. */
+export const pointsRedemption = appDb.table(
+  'points_redemptions',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    rewardKey: text('reward_key').notNull(),
+    points: integer('points').notNull(),
+    // 'requested' | 'fulfilled' | 'cancelled'
+    status: text('status').notNull().default('requested'),
+    note: text('note'),
+    handledByUserId: text('handled_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    handledAt: timestamp('handled_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull()
+  },
+  (table) => [
+    index('points_redemptions_user_id_idx').on(table.userId),
+    index('points_redemptions_status_idx').on(table.status),
+    check('points_redemptions_points_positive', sql`${table.points} > 0`),
+    check(
+      'points_redemptions_status_check',
+      sql`${table.status} in ('requested', 'fulfilled', 'cancelled')`
+    )
+  ]
+);

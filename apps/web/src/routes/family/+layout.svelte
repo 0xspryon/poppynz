@@ -93,6 +93,7 @@
 		{ href: resolve('/family/billing'), label: m.nav_billing(), icon: 'la-credit-card' },
 		{ href: resolve('/family/profile'), label: m.nav_profile(), icon: 'la-user' },
 		{ href: resolve('/family/referrals'), label: m.nav_referrals(), icon: 'la-user-plus' },
+		{ href: resolve('/family/points'), label: m.nav_points(), icon: 'la-star' },
 		{ href: resolve('/family/vouches'), label: m.nav_vouch_requests(), icon: 'la-handshake' }
 	]);
 	// Getting started entry and "To do" badge until onboarding is finished.

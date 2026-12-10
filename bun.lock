@@ -32,6 +32,7 @@
         "@repo/observability": "*",
         "@repo/onboarding": "*",
         "@repo/payments": "*",
+        "@repo/points": "*",
         "@repo/queue": "*",
         "@repo/typesense": "*",
         "better-auth": "1.6.35",
@@ -145,6 +146,7 @@
         "@repo/observability": "*",
         "@repo/onboarding": "*",
         "@repo/payments": "*",
+        "@repo/points": "*",
         "@repo/queue": "*",
         "@repo/seeder": "*",
         "@repo/typesense": "*",
@@ -295,6 +297,10 @@
         "effect": "^3.21.2",
         "stripe": "^23.0.0",
       },
+    },
+    "packages/points": {
+      "name": "@repo/points",
+      "version": "0.0.0",
     },
     "packages/queue": {
       "name": "@repo/queue",
@@ -823,6 +829,8 @@
     "@repo/onboarding": ["@repo/onboarding@workspace:packages/onboarding"],
 
     "@repo/payments": ["@repo/payments@workspace:packages/payments"],
+
+    "@repo/points": ["@repo/points@workspace:packages/points"],
 
     "@repo/queue": ["@repo/queue@workspace:packages/queue"],
 

@@ -38,13 +38,20 @@ export const onboardingMailQueueDefinition = {
   type: 'bullmq' as const
 };
 
+export const pointsQueueDefinition = {
+  name: 'points' as const,
+  displayName: 'Poppynz Points' as const,
+  type: 'bullmq' as const
+};
+
 export const queues = [
   providerSearchQueueDefinition,
   familySearchQueueDefinition,
   approvalExpiryQueueDefinition,
   safetyVerificationQueueDefinition,
   contractBillingQueueDefinition,
-  onboardingMailQueueDefinition
+  onboardingMailQueueDefinition,
+  pointsQueueDefinition
 ] as const;
 
 export const providerSearchJobNames = {
@@ -95,6 +102,16 @@ export const onboardingMailJobNames = {
  * hour, and 10:00 also exists in half-hour zones (Newfoundland). */
 export const onboardingMailSchedulerId = 'onboarding-mail-tick';
 export const onboardingMailCronPattern = '*/15 * * * *';
+
+export const pointsJobNames = {
+  /** Awards points for paid, settled sessions and qualifying referrals. */
+  award: 'points-award'
+} as const;
+
+/** Daily at 03:15 (server time). Awarding is idempotent, so a missed or
+ * repeated run only delays points, never doubles them. */
+export const pointsSchedulerId = 'points-award-daily';
+export const pointsCronPattern = '15 3 * * *';
 
 /** One repeatable scheduler drives the daily run; upserted on worker boot. */
 export const approvalExpirySchedulerId = 'approval-expiry-daily';

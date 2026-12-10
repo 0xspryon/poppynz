@@ -5,6 +5,7 @@ import {
   contractBillingSchedulerId,
   onboardingMailSchedulerId,
   paymentRecoverySchedulerId,
+  pointsSchedulerId,
   safetyVerificationExpiryCronPattern,
   safetyVerificationExpirySchedulerId,
   safetyVerificationReconcileCronPattern,
@@ -71,7 +72,8 @@ describe('cronMonitors', () => {
         safetyVerificationReconcileSchedulerId,
         paymentRecoverySchedulerId,
         approvalExpirySchedulerId,
-        safetyVerificationExpirySchedulerId
+        safetyVerificationExpirySchedulerId,
+        pointsSchedulerId
       ].sort()
     );
     expect(cronMonitors.get(paymentRecoverySchedulerId)?.schedule).toBe(

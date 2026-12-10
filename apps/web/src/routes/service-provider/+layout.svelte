@@ -146,6 +146,12 @@
 			group: groupMore
 		},
 		{
+			href: resolve('/service-provider/points'),
+			label: m.nav_points(),
+			icon: 'la-star',
+			group: groupMore
+		},
+		{
 			href: resolve('/service-provider/vouches'),
 			label: m.nav_vouch_requests(),
 			icon: 'la-handshake',

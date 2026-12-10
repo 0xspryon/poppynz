@@ -7,6 +7,8 @@ import {
   onboardingMailCronPattern,
   onboardingMailSchedulerId,
   paymentRecoverySchedulerId,
+  pointsCronPattern,
+  pointsSchedulerId,
   safetyVerificationExpiryCronPattern,
   safetyVerificationExpirySchedulerId,
   safetyVerificationReconcileCronPattern,
@@ -35,6 +37,7 @@ export const cronMonitors: ReadonlyMap<string, CronMonitor> = new Map(
       maxRuntimeMinutes: 15
     },
     { slug: approvalExpirySchedulerId, schedule: approvalExpiryCronPattern, maxRuntimeMinutes: 60 },
+    { slug: pointsSchedulerId, schedule: pointsCronPattern, maxRuntimeMinutes: 30 },
     {
       slug: safetyVerificationExpirySchedulerId,
       schedule: safetyVerificationExpiryCronPattern,

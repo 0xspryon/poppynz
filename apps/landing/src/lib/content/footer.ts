@@ -28,7 +28,7 @@ export const FOOTER: Localized<FooterContent> = {
     columns: [
       { heading: "Poppynz", links: [
         { label: "For families", page: "families" }, { label: "For helpers", page: "helpers" },
-        { label: "Safety & trust", page: "safety" }, { label: "Daycare matching", page: "daycare" },
+        { label: "Safety & trust", page: "safety" }, { label: "Daycare waitlist", page: "daycare" },
         { label: "Pricing & fees", page: "families", hash: "fees" }, { label: "Blog", page: "blog" } ] },
       { heading: "Support", links: [
         { label: "Help & FAQ", page: "families", hash: "faq" }, { label: "Contact", contact: true },
@@ -49,7 +49,7 @@ export const FOOTER: Localized<FooterContent> = {
     columns: [
       { heading: "Poppynz", links: [
         { label: "Pour les familles", page: "families" }, { label: "Pour les aides", page: "helpers" },
-        { label: "Sécurité et confiance", page: "safety" }, { label: "Jumelage garderie", page: "daycare" },
+        { label: "Sécurité et confiance", page: "safety" }, { label: "Liste d'attente garderie", page: "daycare" },
         { label: "Tarifs et frais", page: "families", hash: "fees" }, { label: "Blogue", page: "blog" } ] },
       { heading: "Soutien", links: [
         { label: "Aide et FAQ", page: "families", hash: "faq" }, { label: "Nous joindre", contact: true },

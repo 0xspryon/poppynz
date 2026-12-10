@@ -28,7 +28,7 @@ const en: SafetyContent = {
   hero: {
     eyebrow: "Safety & trust",
     title: "Your Safety Is Our Priority",
-    lead: "We prioritize safety and trust for everyone on Poppynz, with rigorous background checks for all Mom Helpers and verification for every family. Here’s exactly what we check, explained in plain language.",
+    lead: "We prioritize safety and trust for everyone on Poppynz, with background checks for all Mom Helpers and verification for every family. Here’s exactly what we check, explained in plain language.",
     nav: ["Helper Verification", "Family verification", "Human review", "Your Privacy", "Our Promise to You"],
     card: {
       label: "Verification status",
@@ -153,7 +153,7 @@ const fr: SafetyContent = {
   hero: {
     eyebrow: "Sécurité et confiance",
     title: "Votre sécurité est notre priorité",
-    lead: "Nous accordons la priorité à la sécurité et à la confiance pour tout le monde sur Poppynz : vérification rigoureuse des antécédents pour chaque aide familiale, et vérification de chaque famille. Voici exactement ce que nous vérifions, expliqué en langage clair.",
+    lead: "Nous accordons la priorité à la sécurité et à la confiance pour tout le monde sur Poppynz : vérification des antécédents pour chaque aide familiale, et vérification de chaque famille. Voici exactement ce que nous vérifions, expliqué en langage clair.",
     nav: ["Vérification des aides", "Vérification des familles", "Révision humaine", "Votre vie privée", "Notre promesse"],
     card: {
       label: "État de la vérification",

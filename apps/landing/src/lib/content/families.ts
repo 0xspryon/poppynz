@@ -110,7 +110,7 @@ const en: FamiliesContent = {
     lead: `Something missing? <a href="mailto:support@poppynz.com"><strong>Ask support</strong></a>, a person replies.`,
     items: [
       { q: "Who are Mom Helpers?", a: "Local people, often parents, students, retired educators or care workers, who offer everyday help in their own neighbourhood. Every one has passed identity and background checks and been approved by a Poppynz admin before appearing in search." },
-      { q: "Why do I have to complete a safety check too?", a: "Helpers walk into your home. A short family verification means they only ever hear from real, verified households, it’s what makes trust run both ways." },
+      { q: "Why do I have to complete a safety check too?", a: "Helpers walk into your home. A short family verification means they only ever hear from real, verified households, it’s what makes trust run both ways. If you already have a valid check, just upload it; you only pay for a check you still need, and you see the price before you pay." },
       { q: "How do I pay?", a: "Sessions are tracked in the app and billed at the helper’s hourly rate plus a 5% service fee, in CAD. There are no subscriptions or minimums." },
       { q: "What does the written agreement cover?", a: "Hours, rate, what the work includes, and what happens if a session runs long or is cancelled. It’s plain language and signed inside Poppynz before the first session." },
       { q: "Can I hire the same helper regularly?", a: "Yes. Most families do. You can set up recurring sessions with a helper you already have an agreement with." },
@@ -204,7 +204,7 @@ const fr: FamiliesContent = {
     lead: `Il manque quelque chose? <a href="mailto:support@poppynz.com"><strong>Écrivez au soutien</strong></a>, une personne vous répond.`,
     items: [
       { q: "Qui sont les aides familiales?", a: "Des gens de votre quartier : souvent des parents, des étudiants, des enseignants à la retraite ou des travailleurs de la santé, qui offrent un coup de main au quotidien près de chez eux. Chacun a passé les vérifications d’identité et d’antécédents et a été approuvé par un membre de l’équipe Poppynz avant d’apparaître dans la recherche." },
-      { q: "Pourquoi dois-je faire une vérification de sécurité, moi aussi?", a: "Les aides entrent chez vous. Une courte vérification des familles fait qu’elles n’entendent parler que de foyers réels et vérifiés : c’est ce qui rend la confiance réciproque." },
+      { q: "Pourquoi dois-je faire une vérification de sécurité, moi aussi?", a: "Les aides entrent chez vous. Une courte vérification des familles fait qu’elles n’entendent parler que de foyers réels et vérifiés : c’est ce qui rend la confiance réciproque. Si vous avez déjà une vérification valide, téléversez-la simplement; vous ne payez que si une vérification vous manque, et vous voyez le prix avant de payer." },
       { q: "Comment se fait le paiement?", a: "Les séances sont suivies dans l’application et facturées au tarif horaire de l’aide, plus des frais de service de 5 %, en CAD. Il n’y a ni abonnement ni minimum." },
       { q: "Que couvre l’entente écrite?", a: "Les heures, le tarif, ce que le travail comprend, et ce qui arrive si une séance se prolonge ou est annulée. Elle est rédigée en langage clair et signée dans Poppynz avant la première séance." },
       { q: "Puis-je faire appel à la même aide régulièrement?", a: "Oui. C’est ce que font la plupart des familles. Vous pouvez planifier des séances récurrentes avec une aide avec qui vous avez déjà une entente." },

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import Deco from '#lib/components/Deco.svelte';
+	import DaycareWaitlist from '#lib/components/DaycareWaitlist.svelte';
 	import Video from '#lib/components/Video.svelte';
 	import { DAYCARE } from '#lib/content/daycare.ts';
 	import { lang, pick } from '#lib/i18n.ts';
-	import { APP, PAGES } from '#lib/site.ts';
+	import { PAGES } from '#lib/site.ts';
 
 	const c = $derived(pick(DAYCARE));
 	const title = $derived(`${PAGES.daycare.title[lang()]} — Poppynz`);
@@ -30,8 +31,8 @@
 		</h1>
 		<p style="font:400 19px/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
 		<div class="btn-row">
-			<a href={APP.signUp} class="btn-primary-15">{c.hero.primary}</a>
-			<a href="#daycares" class="btn-outline-14">{c.hero.secondary}</a>
+			<a href="#waitlist" class="btn-primary-15">{c.hero.primary}</a>
+			<a href="#waitlist-daycare" class="btn-outline-14">{c.hero.secondary}</a>
 		</div>
 		<p class="trust" style="align-items:center;line-height:normal"><i class="las la-shield-alt"></i>{c.hero.trust}</p>
 	</div>
@@ -116,7 +117,7 @@
 			<p class="eyebrow-light"><span class="dash"></span>{c.daycares.eyebrow}</p>
 			<h2 class="h2-light">{@html daycaresTitle}</h2>
 			<p class="lead-light" style="max-width:520px">{c.daycares.lead}</p>
-			<a href={APP.signUp} class="btn-primary-14" style="align-self:flex-start">{c.daycares.cta}</a>
+			<a href="#waitlist-daycare" class="btn-primary-14" style="align-self:flex-start">{c.daycares.cta}</a>
 		</div>
 		<ul style="display:flex;flex-direction:column;gap:12px">
 			{#each c.daycares.rows as row (row.n)}
@@ -139,13 +140,15 @@
 	</div>
 </section>
 
+<DaycareWaitlist c={c.waitlist} />
+
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:720px">
 		<h2 style="font:var(--font-cta);letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">
-			<a href={APP.signUp} class="btn-primary">{c.cta.primary}</a>
-			<a href={APP.signUp} class="btn-outline">{c.cta.secondary}</a>
+			<a href="#waitlist" class="btn-primary">{c.cta.primary}</a>
+			<a href="#waitlist-daycare" class="btn-outline">{c.cta.secondary}</a>
 		</div>
 	</div>
 </section>

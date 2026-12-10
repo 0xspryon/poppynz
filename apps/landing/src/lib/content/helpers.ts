@@ -103,7 +103,7 @@ const en: HelpersContent = {
   earnings: {
     eyebrow: "Your Earnings",
     title: "Keep 85% of Everything You Earn",
-    lead: "The 15% service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee and no monthly fee. You pay for your own background checks in the app, and see the full price before you pay. Payouts in CAD after each tracked session.",
+    lead: "The 15% service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee and no monthly fee. Already have valid background checks? Upload them for free; you only pay for checks you still need, and see the full price first. Payouts in CAD after each tracked session.",
     link: "Full pricing for both sides",
     example: {
       label: "Example · 3 hours of childcare",
@@ -131,7 +131,7 @@ const en: HelpersContent = {
     lead: `Something missing? <a href="mailto:support@poppynz.com"><strong>Ask support</strong></a>.`,
     items: [
       { q: "Do I need to be a mother to be a Mom Helper?", a: "No. “Mom Helper” is the name for the role, not a requirement. Students, retirees, care workers and parents of any kind all help on Poppynz. You must be 18 or older." },
-      { q: "Who pays for the background check?", a: "You do. Checks are ordered through our partner Credibled from inside the app. The price is Credibled’s cost for each check, plus a small Poppynz administration fee and sales tax. You see the full total before you pay, and nothing is charged until you confirm." },
+      { q: "Who pays for the background check?", a: "You do, but it’s often very little. If you already have valid checks, just upload them to your profile and a Poppynz admin reviews them. You only pay for checks you still need, ordered through our partner Credibled from inside the app: Credibled’s cost for each check, plus a small Poppynz administration fee and sales tax. You see the full total before you pay, and nothing is charged until you confirm." },
       { q: "How long does approval take?", a: "Identity and credential review is usually quick. Vulnerable Sector Checks depend on your local police service and can take from a few days to several weeks. You can build your profile while you wait." },
       { q: "Can I decline a family?", a: "Yes, always. You choose who to reply to and which agreements to sign. Every family you hear from has completed a safety check." },
       { q: "When and how do I get paid?", a: "After each tracked session, at your agreed rate minus the 15% service fee, in CAD to your linked account." },
@@ -217,7 +217,7 @@ const fr: HelpersContent = {
   earnings: {
     eyebrow: "Vos gains",
     title: "Conservez 85 % de tout ce que vous gagnez",
-    lead: "Les frais de service de 15 % couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription ni de frais mensuels. Vous payez vos propres vérifications des antécédents dans l’application, et vous voyez le prix complet avant de payer. Versements en CAD après chaque séance suivie.",
+    lead: "Les frais de service de 15 % couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription ni de frais mensuels. Vous avez déjà des vérifications valides? Téléversez-les gratuitement; vous ne payez que celles qu’il vous manque, et vous voyez le prix complet d’abord. Versements en CAD après chaque séance suivie.",
     link: "La tarification complète, des deux côtés",
     example: {
       label: "Exemple · 3 heures de garde d’enfants",
@@ -245,7 +245,7 @@ const fr: HelpersContent = {
     lead: `Il manque quelque chose? <a href="mailto:support@poppynz.com"><strong>Écrivez au soutien</strong></a>.`,
     items: [
       { q: "Faut-il être mère pour devenir aide familiale?", a: "Non. « Aide familiale » est le nom du rôle, pas une exigence. Des étudiants, des retraités, des travailleurs de la santé et des parents de toutes sortes donnent un coup de main sur Poppynz. Vous devez avoir 18 ans ou plus." },
-      { q: "Qui paie la vérification des antécédents?", a: "C’est vous. Les vérifications sont commandées auprès de notre partenaire Credibled depuis l’application. Le prix comprend le coût de Credibled pour chaque vérification, des frais d’administration modestes de Poppynz et les taxes. Vous voyez le total avant de payer, et rien n’est facturé avant votre confirmation." },
+      { q: "Qui paie la vérification des antécédents?", a: "C’est vous, mais c’est souvent très peu. Si vous avez déjà des vérifications valides, téléversez-les simplement dans votre profil et un membre de l’équipe Poppynz les examine. Vous ne payez que les vérifications qu’il vous manque, commandées auprès de notre partenaire Credibled depuis l’application : le coût de Credibled pour chaque vérification, des frais d’administration modestes de Poppynz et les taxes. Vous voyez le total avant de payer, et rien n’est facturé avant votre confirmation." },
       { q: "Combien de temps prend l’approbation?", a: "La révision de l’identité et des attestations est généralement rapide. Les vérifications du secteur vulnérable dépendent de votre service de police local et peuvent prendre de quelques jours à plusieurs semaines. Vous pouvez bâtir votre profil pendant l’attente." },
       { q: "Puis-je refuser une famille?", a: "Oui, toujours. Vous choisissez à qui répondre et quelles ententes signer. Chaque famille qui vous écrit a effectué une vérification de sécurité." },
       { q: "Quand et comment suis-je payée?", a: "Après chaque séance suivie, au tarif convenu moins les frais de service de 15 %, en CAD dans votre compte lié." },

@@ -36,7 +36,7 @@
 							>{link.label}</button
 						>
 					{:else}
-						<a href={link.page ? pageUrl(link.page, lang()) : link.url}>{link.label}</a>
+						<a href={link.page ? `${pageUrl(link.page, lang())}${link.hash ? `#${link.hash}` : ''}` : link.url}>{link.label}</a>
 					{/if}
 				{/each}
 			</div>

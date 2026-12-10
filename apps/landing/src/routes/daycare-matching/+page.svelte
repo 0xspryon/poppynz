@@ -92,12 +92,10 @@
 					</li>
 				{/each}
 			</ul>
-			<!-- A mock notification: the button is decorative, as on the design. -->
-			<!-- svelte-ignore a11y_invalid_attribute -->
-			<a
-				href="#"
+			<!-- A mock notification: the button is decorative, so it is not a link. -->
+			<span
 				style="align-self:flex-start;padding:11px 20px;border-radius:999px;background:#37B5FF;color:#fff;font:600 14px 'Inter',sans-serif;box-shadow:0 10px 24px -10px rgba(55,181,255,.65)"
-				>{c.notify.card.cta}</a
+				>{c.notify.card.cta}</span
 			>
 		</div>
 	</div>

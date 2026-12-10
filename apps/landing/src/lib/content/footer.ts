@@ -2,7 +2,7 @@ import { APP, type PageKey } from "../site";
 import type { Localized } from "./types";
 
 /** A footer link: a page of this site, a URL, or (`contact`) the button that opens the contact dialog. */
-export type FooterLink = { label: string; page?: PageKey; url?: string; contact?: true };
+export type FooterLink = { label: string; page?: PageKey; hash?: string; url?: string; contact?: true };
 export type FooterContent = {
   tagline: string;
   trust: string;
@@ -29,10 +29,10 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Poppynz", links: [
         { label: "For families", page: "families" }, { label: "For helpers", page: "helpers" },
         { label: "Safety & trust", page: "safety" }, { label: "Daycare matching", page: "daycare" },
-        { label: "Pricing & fees", url: "#" }, { label: "Blog", page: "blog" } ] },
+        { label: "Pricing & fees", page: "families", hash: "fees" }, { label: "Blog", page: "blog" } ] },
       { heading: "Support", links: [
-        { label: "Help & FAQ", url: "#" }, { label: "Contact", contact: true },
-        { label: "Sign in", url: APP.signIn }, { label: "Refer someone", url: "#" } ] },
+        { label: "Help & FAQ", page: "families", hash: "faq" }, { label: "Contact", contact: true },
+        { label: "Sign in", url: APP.signIn }, { label: "Refer someone", url: APP.signIn } ] },
       { heading: "Legal", links: [
         { label: "Privacy Policy", page: "privacy" }, { label: "Terms of Service", page: "terms" }, { label: "Service Agreement", page: "agreement" } ] },
     ],
@@ -50,10 +50,10 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Poppynz", links: [
         { label: "Pour les familles", page: "families" }, { label: "Pour les aides", page: "helpers" },
         { label: "Sécurité et confiance", page: "safety" }, { label: "Jumelage garderie", page: "daycare" },
-        { label: "Tarifs et frais", url: "#" }, { label: "Blogue", page: "blog" } ] },
+        { label: "Tarifs et frais", page: "families", hash: "fees" }, { label: "Blogue", page: "blog" } ] },
       { heading: "Soutien", links: [
-        { label: "Aide et FAQ", url: "#" }, { label: "Nous joindre", contact: true },
-        { label: "Connexion", url: APP.signIn }, { label: "Recommander quelqu’un", url: "#" } ] },
+        { label: "Aide et FAQ", page: "families", hash: "faq" }, { label: "Nous joindre", contact: true },
+        { label: "Connexion", url: APP.signIn }, { label: "Recommander quelqu’un", url: APP.signIn } ] },
       { heading: "Mentions légales", links: [
         { label: "Politique de confidentialité", page: "privacy" }, { label: "Conditions d’utilisation", page: "terms" }, { label: "Entente de service", page: "agreement" } ] },
     ],

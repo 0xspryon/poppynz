@@ -4,7 +4,7 @@
 	import Video from '#lib/components/Video.svelte';
 	import { HELPERS } from '#lib/content/helpers.ts';
 	import { lang, pick } from '#lib/i18n.ts';
-	import { APP, PAGES } from '#lib/site.ts';
+	import { APP, PAGES, pageUrl } from '#lib/site.ts';
 
 	const c = $derived(pick(HELPERS));
 
@@ -154,14 +154,13 @@
 	</div>
 </section>
 
-<section data-section="Earnings" class="band">
+<section id="earnings" data-section="Earnings" class="band">
 	<div class="sec wrap grid-2">
 		<div class="stack-20">
 			<p class="eyebrow">{c.earnings.eyebrow}</p>
 			<h2 class="h2">{c.earnings.title}</h2>
 			<p class="lead">{c.earnings.lead}</p>
-			<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-			<a href="#" class="link-arrow">{c.earnings.link} <i class="las la-arrow-right"></i></a>
+			<a href="{pageUrl('families', lang())}#fees" class="link-arrow">{c.earnings.link} <i class="las la-arrow-right"></i></a>
 		</div>
 		<div
 			style="display:flex;flex-direction:column;padding:28px;border-radius:14px;background:#F7F9FF;border:1.5px solid #D6E2F2;max-width:460px;width:100%;justify-self:center"

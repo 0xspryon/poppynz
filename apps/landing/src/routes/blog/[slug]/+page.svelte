@@ -18,6 +18,15 @@
 	const body = $derived(blogBody(data.key, lang()));
 	const toc = $derived(blogToc(body));
 	const blogHref = $derived(pageUrl('blog', lang()));
+	// Share targets for this article: Facebook, LinkedIn, WhatsApp (same order as SHARE_ICONS).
+	const shareLinks = $derived.by(() => {
+		const url = encodeURIComponent(`https://poppynz.com${blogUrl(data.key, lang())}`);
+		return [
+			`https://www.facebook.com/sharer/sharer.php?u=${url}`,
+			`https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+			`https://wa.me/?text=${url}`
+		];
+	});
 </script>
 
 <svelte:head>
@@ -62,8 +71,7 @@
 		<div style="display:flex;align-items:center;gap:8px">
 			<span style="font:500 13px 'Inter',sans-serif;color:#444650;margin-right:4px">{s.article.share}</span>
 			{#each SHARE_ICONS as icon, i (icon)}
-				<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-				<a href="#" aria-label={s.article.shareOn[i]} class="share"><i class="lab {icon}"></i></a>
+				<a href={shareLinks[i]} target="_blank" rel="noopener noreferrer" aria-label={s.article.shareOn[i]} class="share"><i class="lab {icon}"></i></a>
 			{/each}
 		</div>
 	</div>

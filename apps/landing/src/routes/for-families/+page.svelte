@@ -159,13 +159,12 @@
 	</div>
 </section>
 
-<section data-section="Fee" class="sec wrap grid-2">
+<section id="fees" data-section="Fee" class="sec wrap grid-2">
 	<div class="stack-20">
 		<p class="eyebrow">{c.fee.eyebrow}</p>
 		<h2 class="h2">{c.fee.title}</h2>
 		<p class="lead">{c.fee.lead}</p>
-		<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-		<a href="#" class="link-arrow">{c.fee.link} <i class="las la-arrow-right"></i></a>
+		<a href="{pageUrl('helpers', lang())}#earnings" class="link-arrow">{c.fee.link} <i class="las la-arrow-right"></i></a>
 	</div>
 	<div
 		class="card-shadow"

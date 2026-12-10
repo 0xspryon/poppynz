@@ -33,8 +33,7 @@
 	</div>
 	<div style="display:flex;gap:8px;flex-wrap:wrap">
 		{#each c.filters as filter (filter)}
-			<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-			<a href="#" class="tag">{filter}</a>
+			<span class="tag">{filter}</span>
 		{/each}
 	</div>
 </section>
@@ -73,10 +72,6 @@
 				</div>
 			</a>
 		{/each}
-	</div>
-	<div style="display:flex;justify-content:center;margin-top:48px">
-		<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-		<a href="#" class="btn-outline-sm">{c.loadMore}</a>
 	</div>
 </section>
 

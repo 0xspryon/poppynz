@@ -119,7 +119,7 @@ const en: SafetyContent = {
     eyebrow: "Your Privacy",
     title: "Your Information Is Safe With Us",
     cards: [
-      { icon: "lock", title: "End-to-end encrypted messaging", text: "Conversations between families and helpers are encrypted in transit and at rest." },
+      { icon: "lock", title: "Encrypted messaging", text: "Conversations between families and helpers stay inside Poppynz and travel over encrypted (HTTPS) connections." },
       { icon: "envelope-open-text", title: "Passwordless sign-in", text: "A one-time code by email. No password to reuse, leak or forget." },
       { icon: "eye-slash", title: "Check results stay private", text: "Background-check documents are visible to admins only. Families see the Vetted badge and credential tags, never the files." },
     ],
@@ -244,7 +244,7 @@ const fr: SafetyContent = {
     eyebrow: "Votre vie privée",
     title: "Vos renseignements sont en sécurité avec nous",
     cards: [
-      { icon: "lock", title: "Messagerie chiffrée de bout en bout", text: "Les conversations entre les familles et les aides sont chiffrées en transit et au repos." },
+      { icon: "lock", title: "Messagerie chiffrée", text: "Les conversations entre les familles et les aides restent dans Poppynz et circulent par des connexions chiffrées (HTTPS)." },
       { icon: "envelope-open-text", title: "Connexion sans mot de passe", text: "Un code à usage unique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier." },
       { icon: "eye-slash", title: "Les résultats restent privés", text: "Les documents de vérification ne sont visibles que par les admins. Les familles voient le badge Vérifiée et les étiquettes de qualification, jamais les fichiers." },
     ],

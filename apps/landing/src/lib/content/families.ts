@@ -34,7 +34,7 @@ const en: FamiliesContent = {
   hero: {
     eyebrow: "For families",
     title: "Reliable Help. When You Need It.",
-    lead: "Childcare, tutoring, meal prep, elderly check-ins and more, find a certified Mom Helper in your area, agree on a rate together, and enjoy secure payment after each session.",
+    lead: "Childcare, tutoring, meal prep, elderly check-ins and more, find a verified Mom Helper in your area, agree on a rate together, and enjoy secure payment after each session.",
     ctaPrimary: "Find a helper",
     ctaSecondary: "See how it works",
     trust: "Background-checked helpers · Human-reviewed approvals",
@@ -87,7 +87,7 @@ const en: FamiliesContent = {
       { n: "03", title: "Credentials verified", text: "First Aid, ECE or PSW certificates are checked when a helper lists them." },
       { n: "04", title: "A human approves", text: "A Poppynz admin reviews the full file. Only then does the Vetted badge appear." },
     ],
-    note: "Record checks via our partner Credibled · End-to-end encrypted messaging",
+    note: "Record checks via our partner Credibled · Encrypted messaging",
     cta: "Read every check in plain language",
   },
   fee: {
@@ -119,7 +119,7 @@ const en: FamiliesContent = {
   },
   cta: {
     title: "Ready to Find Your Perfect Helper?",
-    text: "Join Poppynz today and discover certified Mom Helpers in your area.",
+    text: "Join Poppynz today and discover verified Mom Helpers in your area.",
     button: "Find a helper",
   },
 };
@@ -128,7 +128,7 @@ const fr: FamiliesContent = {
   hero: {
     eyebrow: "Pour les familles",
     title: "Une aide fiable. Quand vous en avez besoin.",
-    lead: "Garde d’enfants, tutorat, préparation des repas, visites aux aînés et plus encore : trouvez une aide familiale certifiée près de chez vous, convenez ensemble d’un tarif, et profitez d’un paiement sécurisé après chaque séance.",
+    lead: "Garde d’enfants, tutorat, préparation des repas, visites aux aînés et plus encore : trouvez une aide familiale vérifiée près de chez vous, convenez ensemble d’un tarif, et profitez d’un paiement sécurisé après chaque séance.",
     ctaPrimary: "Trouver une aide",
     ctaSecondary: "Voir comment ça marche",
     trust: "Aides vérifiées · Approbations révisées par une personne",
@@ -181,7 +181,7 @@ const fr: FamiliesContent = {
       { n: "03", title: "Attestations validées", text: "Les certificats de premiers soins, d’ÉPE ou de PSSP sont vérifiés lorsqu’une aide les indique." },
       { n: "04", title: "Une personne approuve", text: "Un membre de l’équipe Poppynz examine le dossier complet. Ce n’est qu’ensuite que le badge Vérifiée apparaît." },
     ],
-    note: "Vérifications obtenues auprès de notre partenaire Credibled · Messagerie chiffrée de bout en bout",
+    note: "Vérifications obtenues auprès de notre partenaire Credibled · Messagerie chiffrée",
     cta: "Lire chaque vérification en langage clair",
   },
   fee: {
@@ -213,7 +213,7 @@ const fr: FamiliesContent = {
   },
   cta: {
     title: "Prêt à trouver l’aide idéale?",
-    text: "Rejoignez Poppynz dès aujourd’hui et découvrez des aides familiales certifiées près de chez vous.",
+    text: "Rejoignez Poppynz dès aujourd’hui et découvrez des aides familiales vérifiées près de chez vous.",
     button: "Trouver une aide",
   },
 };

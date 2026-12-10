@@ -13,12 +13,14 @@ export type FooterContent = {
   columns: { heading: string; links: FooterLink[] }[];
   copyright: string;
   prices: string;
+  /** Accessibility line (text pack #39). */
+  accessibility: string;
 };
 
 export const FOOTER: Localized<FooterContent> = {
   en: {
     tagline: "Vetted Mom Helpers for Canadian families. Trust runs both ways.",
-    trust: "Background-checked · End-to-end encrypted",
+    trust: "Background-checked · Encrypted messaging",
     address: ["Full St3am Ahead Inc. (Poppynz)", "200 Bay Street, Suite 1200, Office 1338", "Toronto, ON M5J 2J2"],
     phone: "647-792-7762",
     email: "support@poppynz.com",
@@ -35,10 +37,11 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc., doing business as Poppynz · Made with care in Toronto, ON",
     prices: "Prices in CAD",
+    accessibility: "Need this information in another format? Contact us at support@poppynz.com or 647-792-7762.",
   },
   fr: {
     tagline: "Des aides familiales vérifiées pour les familles canadiennes. La confiance va dans les deux sens.",
-    trust: "Vérification des antécédents · Chiffrement de bout en bout",
+    trust: "Vérification des antécédents · Messagerie chiffrée",
     address: ["Full St3am Ahead Inc. (Poppynz)", "200, rue Bay, bureau 1200, local 1338", "Toronto (Ontario) M5J 2J2"],
     phone: "647-792-7762",
     email: "support@poppynz.com",
@@ -55,5 +58,6 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz · Conçu avec soin à Toronto (Ontario)",
     prices: "Prix en CAD",
+    accessibility: "Vous avez besoin de cette information dans un autre format? Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762.",
   },
 };

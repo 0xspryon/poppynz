@@ -35,7 +35,7 @@ const en: HelpersContent = {
   hero: {
     eyebrow: "Become a Mom Helper",
     title: "Earn Flexibly.", titleAccent: "Support", titleTail: "Your Community.",
-    lead: "Become a certified Mom Helper, set your own services and rates, work when and where you choose, and support families in your community, every one of them verified before they can message you.",
+    lead: "Become a verified Mom Helper, set your own services and rates, work when and where you choose, and support families in your community, every one of them verified before they can message you.",
     ctaPrimary: "Become a helper",
     ctaSecondary: "See what’s required",
     video: {
@@ -72,12 +72,12 @@ const en: HelpersContent = {
   },
   onboarding: {
     eyebrow: "Getting Started",
-    title: "Becoming a Certified Mom Helper Is Simple",
+    title: "Becoming a Verified Mom Helper Is Simple",
     steps: [
       { icon: "user-edit", chip: "You", title: "Complete Your Profile", text: "Photo, bio, services and rates. Say what you do in your own words." },
       { icon: "file-upload", chip: "You", title: "Verify Your ID & Background", text: "Government ID, then request your Vulnerable Sector and record checks through Credibled." },
       { icon: "user-shield", chip: "Poppynz admin", title: "Poppynz Review", text: "Someone on our team reads your full file. Every approval is reviewed by a person, never automated." },
-      { icon: "check-circle", chip: "Approved", title: "Get Certified & Go Live", text: "Your Vetted badge appears and verified families nearby can find you." },
+      { icon: "check-circle", chip: "Approved", title: "Get Approved & Go Live", text: "Your Vetted badge appears and verified families nearby can find you." },
     ],
     required: {
       chip: "Required",
@@ -103,7 +103,7 @@ const en: HelpersContent = {
   earnings: {
     eyebrow: "Your Earnings",
     title: "Keep 85% of Everything You Earn",
-    lead: "The 15% service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee, no monthly fee, no charge for the background check request. Payouts in CAD after each tracked session.",
+    lead: "The 15% service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee and no monthly fee. You pay for your own background checks in the app, and see the full price before you pay. Payouts in CAD after each tracked session.",
     link: "Full pricing for both sides",
     example: {
       label: "Example · 3 hours of childcare",
@@ -131,7 +131,7 @@ const en: HelpersContent = {
     lead: `Something missing? <a href="mailto:support@poppynz.com"><strong>Ask support</strong></a>.`,
     items: [
       { q: "Do I need to be a mother to be a Mom Helper?", a: "No. “Mom Helper” is the name for the role, not a requirement. Students, retirees, care workers and parents of any kind all help on Poppynz. You must be 18 or older." },
-      { q: "Who pays for the background check?", a: "The record checks are requested through Credibled from inside the app; there is no Poppynz charge for the request. If Credibled or your province charges a processing fee, we tell you the amount before you start." },
+      { q: "Who pays for the background check?", a: "You do. Checks are ordered through our partner Credibled from inside the app. The price is Credibled’s cost for each check, plus a small Poppynz administration fee and sales tax. You see the full total before you pay, and nothing is charged until you confirm." },
       { q: "How long does approval take?", a: "Identity and credential review is usually quick. Vulnerable Sector Checks depend on your local police service and can take from a few days to several weeks. You can build your profile while you wait." },
       { q: "Can I decline a family?", a: "Yes, always. You choose who to reply to and which agreements to sign. Every family you hear from has completed a safety check." },
       { q: "When and how do I get paid?", a: "After each tracked session, at your agreed rate minus the 15% service fee, in CAD to your linked account." },
@@ -149,7 +149,7 @@ const fr: HelpersContent = {
   hero: {
     eyebrow: "Devenez aide familiale",
     title: "Gagnez avec souplesse.", titleAccent: "Soutenez", titleTail: "votre communauté.",
-    lead: "Devenez aide familiale certifiée, définissez vos services et vos tarifs, travaillez quand et où vous le voulez, et soutenez les familles de votre communauté, toutes vérifiées avant de pouvoir vous écrire.",
+    lead: "Devenez aide familiale vérifiée, définissez vos services et vos tarifs, travaillez quand et où vous le voulez, et soutenez les familles de votre communauté, toutes vérifiées avant de pouvoir vous écrire.",
     ctaPrimary: "Devenir aide familiale",
     ctaSecondary: "Voir les conditions",
     video: {
@@ -186,12 +186,12 @@ const fr: HelpersContent = {
   },
   onboarding: {
     eyebrow: "Pour commencer",
-    title: "Devenir une aide familiale certifiée, c’est simple",
+    title: "Devenir une aide familiale vérifiée, c’est simple",
     steps: [
       { icon: "user-edit", chip: "Vous", title: "Remplissez votre profil", text: "Photo, bio, services et tarifs. Décrivez ce que vous faites dans vos mots." },
       { icon: "file-upload", chip: "Vous", title: "Vérifiez votre identité et vos antécédents", text: "Pièce d’identité gouvernementale, puis demandez vos vérifications du secteur vulnérable et du casier judiciaire auprès de Credibled." },
       { icon: "user-shield", chip: "Équipe Poppynz", title: "Révision Poppynz", text: "Un membre de notre équipe lit votre dossier complet. Chaque approbation est révisée par une personne, jamais automatisée." },
-      { icon: "check-circle", chip: "Approuvée", title: "Certifiez-vous et soyez visible", text: "Votre badge Vérifiée apparaît et les familles vérifiées près de chez vous peuvent vous trouver." },
+      { icon: "check-circle", chip: "Approuvée", title: "Faites-vous approuver et soyez visible", text: "Votre badge Vérifiée apparaît et les familles vérifiées près de chez vous peuvent vous trouver." },
     ],
     required: {
       chip: "Obligatoire",
@@ -217,7 +217,7 @@ const fr: HelpersContent = {
   earnings: {
     eyebrow: "Vos gains",
     title: "Conservez 85 % de tout ce que vous gagnez",
-    lead: "Les frais de service de 15 % couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription, pas de frais mensuels, aucuns frais pour la demande de vérification des antécédents. Versements en CAD après chaque séance suivie.",
+    lead: "Les frais de service de 15 % couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription ni de frais mensuels. Vous payez vos propres vérifications des antécédents dans l’application, et vous voyez le prix complet avant de payer. Versements en CAD après chaque séance suivie.",
     link: "La tarification complète, des deux côtés",
     example: {
       label: "Exemple · 3 heures de garde d’enfants",
@@ -245,7 +245,7 @@ const fr: HelpersContent = {
     lead: `Il manque quelque chose? <a href="mailto:support@poppynz.com"><strong>Écrivez au soutien</strong></a>.`,
     items: [
       { q: "Faut-il être mère pour devenir aide familiale?", a: "Non. « Aide familiale » est le nom du rôle, pas une exigence. Des étudiants, des retraités, des travailleurs de la santé et des parents de toutes sortes donnent un coup de main sur Poppynz. Vous devez avoir 18 ans ou plus." },
-      { q: "Qui paie la vérification des antécédents?", a: "Les vérifications sont demandées auprès de Credibled depuis l’application; Poppynz ne facture rien pour la demande. Si Credibled ou votre province exige des frais de traitement, nous vous indiquons le montant avant que vous commenciez." },
+      { q: "Qui paie la vérification des antécédents?", a: "C’est vous. Les vérifications sont commandées auprès de notre partenaire Credibled depuis l’application. Le prix comprend le coût de Credibled pour chaque vérification, des frais d’administration modestes de Poppynz et les taxes. Vous voyez le total avant de payer, et rien n’est facturé avant votre confirmation." },
       { q: "Combien de temps prend l’approbation?", a: "La révision de l’identité et des attestations est généralement rapide. Les vérifications du secteur vulnérable dépendent de votre service de police local et peuvent prendre de quelques jours à plusieurs semaines. Vous pouvez bâtir votre profil pendant l’attente." },
       { q: "Puis-je refuser une famille?", a: "Oui, toujours. Vous choisissez à qui répondre et quelles ententes signer. Chaque famille qui vous écrit a effectué une vérification de sécurité." },
       { q: "Quand et comment suis-je payée?", a: "Après chaque séance suivie, au tarif convenu moins les frais de service de 15 %, en CAD dans votre compte lié." },

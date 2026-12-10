@@ -42,6 +42,7 @@
 			</div>
 		{/each}
 	</div>
+	<p class="ftr-a11y">{c.accessibility}</p>
 	<div class="ftr-bottom">
 		<span style="display:inline-flex;align-items:center;gap:6px"
 			>{c.copyright} <i class="las la-heart heart"></i> · {c.prices}</span
@@ -51,6 +52,11 @@
 </footer>
 
 <style>
+	.ftr-a11y {
+		margin: 0 0 12px;
+		font-size: 13px;
+		opacity: 0.8;
+	}
 	.ftr-address {
 		display: flex;
 		flex-direction: column;

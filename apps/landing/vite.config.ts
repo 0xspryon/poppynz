@@ -10,6 +10,21 @@ export default defineConfig({
 		port: process.env.PORT ? Number(process.env.PORT) : undefined
 	},
 	plugins: [
+		// In production Caddy redirects /app/... to app.<host>. The dev server has no Caddy,
+		// so do the same here: Sign in and Get started would otherwise 404 in local previews.
+		{
+			name: 'dev-app-redirect',
+			configureServer(server) {
+				server.middlewares.use((req, res, next) => {
+					const url = req.url ?? '';
+					if (url !== '/app' && !url.startsWith('/app/')) return next();
+					const target = process.env.APP_ORIGIN ?? 'https://app.poppynz.com';
+					res.statusCode = 302;
+					res.setHeader('Location', target + (url.slice('/app'.length) || '/'));
+					res.end();
+				});
+			}
+		},
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

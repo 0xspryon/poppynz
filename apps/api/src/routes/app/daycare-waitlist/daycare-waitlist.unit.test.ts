@@ -13,7 +13,13 @@ import { describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
 import { MailerError, makeMailerTest, type FormSubmissionMail } from '@/api/lib/mailer';
 import { landingOriginFor } from './daycare-waitlist';
-import { listProgram, signUpProgram, toCsv } from './daycare-waitlist.handler';
+import {
+  listProgram,
+  signUpProgram,
+  toCsv,
+  WAITLIST_CAP,
+  WAITLIST_WINDOW_MS
+} from './daycare-waitlist.handler';
 
 const NOW = new Date('2026-12-10T15:00:00Z');
 
@@ -50,10 +56,12 @@ const failureTag = <A, E extends { _tag: string }>(exit: Exit.Exit<A, E>) =>
 const signUp = (
   body: unknown,
   upsert = Effect.void as Effect.Effect<void, SqlError>,
-  mailFails = false
+  mailFails = false,
+  recent = 0
 ) => {
   const stored: Array<DaycareWaitlistInput> = [];
   const mailed: Array<FormSubmissionMail> = [];
+  const windows: Array<Date> = [];
   const result = Effect.runPromiseExit(
     signUpProgram(body, NOW).pipe(
       Effect.provide(
@@ -62,6 +70,10 @@ const signUp = (
             upsert: (input) => {
               stored.push(input);
               return upsert;
+            },
+            countSince: (since) => {
+              windows.push(since);
+              return Effect.succeed(recent);
             }
           }),
           makeMailerTest({
@@ -74,7 +86,7 @@ const signUp = (
       )
     )
   );
-  return { result, stored, mailed };
+  return { result, stored, mailed, windows };
 };
 
 describe('signUpProgram', () => {
@@ -164,6 +176,20 @@ describe('signUpProgram', () => {
     expect(Exit.isSuccess(await result)).toBe(true);
     expect(stored).toEqual([]);
     expect(mailed).toEqual([]);
+  });
+
+  it('refuses sign-ups once the site-wide cap is reached, without saving or mailing', async () => {
+    const { result, stored, mailed, windows } = signUp(family, Effect.void, false, WAITLIST_CAP);
+    expect(failureTag(await result)).toBe('DaycareWaitlistBusyError');
+    expect(stored).toEqual([]);
+    expect(mailed).toEqual([]);
+    expect(windows).toEqual([new Date(NOW.getTime() - WAITLIST_WINDOW_MS)]);
+  });
+
+  it('accepts the last sign-up under the cap', async () => {
+    const { result, stored } = signUp(family, Effect.void, false, WAITLIST_CAP - 1);
+    expect(Exit.isSuccess(await result)).toBe(true);
+    expect(stored).toHaveLength(1);
   });
 
   it('reports a database failure as one', async () => {

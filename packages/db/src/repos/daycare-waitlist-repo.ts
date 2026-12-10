@@ -1,6 +1,6 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
 import type { SqlError } from '@effect/sql/SqlError';
-import { and, desc, isNull, sql } from 'drizzle-orm';
+import { and, desc, gte, isNull, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DrizzleLive } from '../effect-db';
 import { daycareWaitlist } from '../schema';
@@ -38,6 +38,8 @@ export class DaycareWaitlistRepo extends Context.Tag('@repo/db/DaycareWaitlistRe
     upsert: (input: DaycareWaitlistInput, at: Date) => Effect.Effect<void, SqlError>;
     /** Every live sign-up, newest first. */
     listLive: () => Effect.Effect<Array<DaycareWaitlistEntry>, SqlError>;
+    /** How many sign-ups were added or updated at or after `since` (the spam cap). */
+    countSince: (since: Date) => Effect.Effect<number, SqlError>;
   }
 >() {}
 
@@ -56,6 +58,12 @@ export const DaycareWaitlistRepoLive = Layer.effect(
             set: { ...input, consentedAt: at, updatedAt: at }
           })
           .pipe(Effect.asVoid),
+      countSince: (since) =>
+        db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(daycareWaitlist)
+          .where(gte(daycareWaitlist.updatedAt, since))
+          .pipe(Effect.map((rows) => Number(rows[0]?.count ?? 0))),
       listLive: () =>
         db
           .select()
@@ -82,5 +90,6 @@ export const makeDaycareWaitlistRepoTest = (
   Layer.succeed(DaycareWaitlistRepo, {
     upsert: () => Effect.void,
     listLive: () => Effect.succeed([]),
+    countSince: () => Effect.succeed(0),
     ...implementation
   });

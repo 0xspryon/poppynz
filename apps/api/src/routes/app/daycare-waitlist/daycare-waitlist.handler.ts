@@ -34,6 +34,13 @@ export class DaycareWaitlistRepoError extends Data.TaggedError('DaycareWaitlistR
   cause: SqlError;
 }> {}
 
+/** Too many sign-ups site-wide in the last few minutes: probably a bot. */
+export class DaycareWaitlistBusyError extends Data.TaggedError('DaycareWaitlistBusyError')<{}> {}
+
+/** At most this many sign-ups (new or updated) in any window, across the whole site. */
+export const WAITLIST_CAP = 20;
+export const WAITLIST_WINDOW_MS = 10 * 60 * 1000;
+
 const mapRepoError = <A, R>(effect: Effect.Effect<A, SqlError, R>) =>
   effect.pipe(Effect.mapError((cause) => new DaycareWaitlistRepoError({ cause })));
 
@@ -130,6 +137,10 @@ export const signUpProgram = (body: unknown, now: Date) =>
     const input = yield* validateSignUp(body);
     if (input.website) return { joined: true as const };
     const repo = yield* DaycareWaitlistRepo;
+    const recent = yield* repo
+      .countSince(new Date(now.getTime() - WAITLIST_WINDOW_MS))
+      .pipe((errors) => mapRepoError(errors));
+    if (recent >= WAITLIST_CAP) return yield* Effect.fail(new DaycareWaitlistBusyError());
     const entry = toWaitlistInput(input);
     yield* repo.upsert(entry, now).pipe((errors) => mapRepoError(errors));
     // A copy goes to the forms inbox. Best effort: the sign-up is already saved.
@@ -166,6 +177,16 @@ const signUpErrorToResponse = (c: HonoContext<HonoEnv>, error: SignUpRouteError)
       return requestValidationErrorToResponse(c, error);
     case 'DaycareWaitlistRepoError':
       return repoErrorResponse(c);
+    case 'DaycareWaitlistBusyError':
+      return c.json(
+        {
+          error: {
+            code: 'DAYCARE_WAITLIST_BUSY' as const,
+            message: 'Lots of people are signing up right now. Please try again in a few minutes.'
+          }
+        },
+        429
+      );
     default:
       return handleNever(c, error);
   }

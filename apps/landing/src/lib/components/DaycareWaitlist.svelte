@@ -75,7 +75,9 @@
 				form.reset();
 				return;
 			}
-			showToast(response.status === 400 ? c.errors.invalid : c.errors.failed);
+			showToast(
+				response.status === 400 ? c.errors.invalid : response.status === 429 ? c.errors.busy : c.errors.failed
+			);
 		} catch {
 			showToast(c.errors.failed);
 		}

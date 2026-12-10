@@ -44,16 +44,24 @@
 	</div>
 	<p class="ftr-a11y">{c.accessibility}</p>
 	<div class="ftr-bottom">
-		<span style="display:inline-flex;align-items:center;gap:6px"
-			>{c.copyright} <i class="las la-heart heart"></i> · {c.prices}</span
-		>
+		<span class="ftr-legal">
+			<span>{c.copyright}</span>
+			<span style="display:inline-flex;align-items:center;gap:6px"
+				>{c.madeWith} <i class="las la-heart heart"></i> · {c.prices}</span
+			>
+		</span>
 		<LangSwitch />
 	</div>
 </footer>
 
 <style>
+	.ftr-legal {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
 	.ftr-a11y {
-		margin: 0 0 12px;
+		margin: 32px 0 0;
 		font-size: 13px;
 		opacity: 0.8;
 	}

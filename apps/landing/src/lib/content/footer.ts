@@ -12,6 +12,8 @@ export type FooterContent = {
   email: string;
   columns: { heading: string; links: FooterLink[] }[];
   copyright: string;
+  /** Second line of the footer bottom, before the heart. */
+  madeWith: string;
   prices: string;
   /** Accessibility line (text pack #39). */
   accessibility: string;
@@ -35,7 +37,8 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Legal", links: [
         { label: "Privacy Policy", page: "privacy" }, { label: "Terms of Service", page: "terms" }, { label: "Service Agreement", page: "agreement" } ] },
     ],
-    copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz · Made with care in Toronto, ON",
+    copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz",
+    madeWith: "Made with care in Toronto, ON",
     prices: "Prices in CAD",
     accessibility: "Need this information in another format? Contact us at support@poppynz.com or 647-792-7762.",
   },
@@ -56,7 +59,8 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Mentions légales", links: [
         { label: "Politique de confidentialité", page: "privacy" }, { label: "Conditions d’utilisation", page: "terms" }, { label: "Entente de service", page: "agreement" } ] },
     ],
-    copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz · Conçu avec soin à Toronto (Ontario)",
+    copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz",
+    madeWith: "Conçu avec soin à Toronto (Ontario)",
     prices: "Prix en CAD",
     accessibility: "Vous avez besoin de cette information dans un autre format? Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762.",
   },

@@ -36,7 +36,7 @@ export const PAGES: Record<PageKey, { slug: Localized<string>; title: Localized<
 	},
 	daycare: {
 		slug: { en: 'daycare-matching', fr: 'jumelage-garderie' },
-		title: { en: 'Daycare matching', fr: 'Jumelage garderie' }
+		title: { en: 'Daycare waitlist', fr: 'Liste d\'attente garderie' }
 	},
 	blog: { slug: { en: 'blog', fr: 'blogue' }, title: { en: 'Blog', fr: 'Blogue' } },
 	privacy: {

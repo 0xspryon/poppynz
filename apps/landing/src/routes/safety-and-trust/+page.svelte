@@ -25,7 +25,7 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>

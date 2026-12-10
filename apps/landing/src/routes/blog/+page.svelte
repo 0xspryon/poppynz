@@ -23,7 +23,7 @@
 	<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px 40px">
 		<div style="display:flex;flex-direction:column;gap:14px">
 			<p class="eyebrow"><span class="dash"></span>{c.eyebrow}</p>
-			<h1 style="font:800 clamp(36px,4.4vw,56px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
+			<h1 style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
 			<p style="font:400 18px/1.6 'Inter',sans-serif;color:#444650;max-width:600px">{c.lead}</p>
 		</div>
 		<!-- Visual only, as on the old site: there is no search yet. -->
@@ -33,8 +33,7 @@
 	</div>
 	<div style="display:flex;gap:8px;flex-wrap:wrap">
 		{#each c.filters as filter (filter)}
-			<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-			<a href="#" class="tag">{filter}</a>
+			<span class="tag">{filter}</span>
 		{/each}
 	</div>
 </section>
@@ -73,10 +72,6 @@
 				</div>
 			</a>
 		{/each}
-	</div>
-	<div style="display:flex;justify-content:center;margin-top:48px">
-		<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-		<a href="#" class="btn-outline-sm">{c.loadMore}</a>
 	</div>
 </section>
 

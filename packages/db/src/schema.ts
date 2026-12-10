@@ -3621,3 +3621,41 @@ export const invitationRelations = relations(invitation, ({ one }) => ({
     references: [user.id]
   })
 }));
+
+// Daycare waitlist (Kay, 2026-12-10): families looking for a daycare spot and
+// daycares with openings sign up on the public landing page while matching is
+// still being built. No account is needed, so there is no user reference; one
+// live row per role and email, and signing up again updates it.
+export const daycareWaitlist = appDb.table(
+  'daycare_waitlist',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    // 'family' or 'daycare'
+    kind: text('kind').notNull(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    postalCode: text('postal_code').notNull(),
+    // Families: how many children, their ages and when they need a spot.
+    children: integer('children'),
+    childAges: text('child_ages'),
+    startWhen: text('start_when'),
+    // Daycares: the daycare's name, open spots and ages accepted.
+    daycareName: text('daycare_name'),
+    spots: integer('spots'),
+    agesAccepted: text('ages_accepted'),
+    notes: text('notes'),
+    language: text('language').default('en').notNull(),
+    consentedAt: timestamp('consented_at').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at')
+  },
+  (table) => [
+    uniqueIndex('daycare_waitlist_kind_email_live')
+      .on(table.kind, table.email)
+      .where(sql`${table.deletedAt} IS NULL`)
+  ]
+);

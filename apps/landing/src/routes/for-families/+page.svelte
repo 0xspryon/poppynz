@@ -23,7 +23,7 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
@@ -159,13 +159,12 @@
 	</div>
 </section>
 
-<section data-section="Fee" class="sec wrap grid-2">
+<section id="fees" data-section="Fee" class="sec wrap grid-2">
 	<div class="stack-20">
 		<p class="eyebrow">{c.fee.eyebrow}</p>
 		<h2 class="h2">{c.fee.title}</h2>
 		<p class="lead">{c.fee.lead}</p>
-		<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-		<a href="#" class="link-arrow">{c.fee.link} <i class="las la-arrow-right"></i></a>
+		<a href="{pageUrl('helpers', lang())}#earnings" class="link-arrow">{c.fee.link} <i class="las la-arrow-right"></i></a>
 	</div>
 	<div
 		class="card-shadow"

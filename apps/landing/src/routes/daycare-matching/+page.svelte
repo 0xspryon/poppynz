@@ -1,9 +1,10 @@
 <script lang="ts">
 	import Deco from '#lib/components/Deco.svelte';
+	import DaycareWaitlist from '#lib/components/DaycareWaitlist.svelte';
 	import Video from '#lib/components/Video.svelte';
 	import { DAYCARE } from '#lib/content/daycare.ts';
 	import { lang, pick } from '#lib/i18n.ts';
-	import { APP, PAGES } from '#lib/site.ts';
+	import { PAGES } from '#lib/site.ts';
 
 	const c = $derived(pick(DAYCARE));
 	const title = $derived(`${PAGES.daycare.title[lang()]} — Poppynz`);
@@ -24,14 +25,14 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
 		<p style="font:400 19px/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
 		<div class="btn-row">
-			<a href={APP.signUp} class="btn-primary-15">{c.hero.primary}</a>
-			<a href="#daycares" class="btn-outline-14">{c.hero.secondary}</a>
+			<a href="#waitlist" class="btn-primary-15">{c.hero.primary}</a>
+			<a href="#waitlist-daycare" class="btn-outline-14">{c.hero.secondary}</a>
 		</div>
 		<p class="trust" style="align-items:center;line-height:normal"><i class="las la-shield-alt"></i>{c.hero.trust}</p>
 	</div>
@@ -92,12 +93,10 @@
 					</li>
 				{/each}
 			</ul>
-			<!-- A mock notification: the button is decorative, as on the design. -->
-			<!-- svelte-ignore a11y_invalid_attribute -->
-			<a
-				href="#"
+			<!-- A mock notification: the button is decorative, so it is not a link. -->
+			<span
 				style="align-self:flex-start;padding:11px 20px;border-radius:999px;background:#37B5FF;color:#fff;font:600 14px 'Inter',sans-serif;box-shadow:0 10px 24px -10px rgba(55,181,255,.65)"
-				>{c.notify.card.cta}</a
+				>{c.notify.card.cta}</span
 			>
 		</div>
 	</div>
@@ -118,7 +117,7 @@
 			<p class="eyebrow-light"><span class="dash"></span>{c.daycares.eyebrow}</p>
 			<h2 class="h2-light">{@html daycaresTitle}</h2>
 			<p class="lead-light" style="max-width:520px">{c.daycares.lead}</p>
-			<a href={APP.signUp} class="btn-primary-14" style="align-self:flex-start">{c.daycares.cta}</a>
+			<a href="#waitlist-daycare" class="btn-primary-14" style="align-self:flex-start">{c.daycares.cta}</a>
 		</div>
 		<ul style="display:flex;flex-direction:column;gap:12px">
 			{#each c.daycares.rows as row (row.n)}
@@ -141,13 +140,15 @@
 	</div>
 </section>
 
+<DaycareWaitlist c={c.waitlist} />
+
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:720px">
-		<h2 style="font:800 clamp(32px,4vw,48px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
+		<h2 style="font:var(--font-cta);letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">
-			<a href={APP.signUp} class="btn-primary">{c.cta.primary}</a>
-			<a href={APP.signUp} class="btn-outline">{c.cta.secondary}</a>
+			<a href="#waitlist" class="btn-primary">{c.cta.primary}</a>
+			<a href="#waitlist-daycare" class="btn-outline">{c.cta.secondary}</a>
 		</div>
 	</div>
 </section>

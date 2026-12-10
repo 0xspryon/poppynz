@@ -4,7 +4,7 @@
 	import Video from '#lib/components/Video.svelte';
 	import { HELPERS } from '#lib/content/helpers.ts';
 	import { lang, pick } from '#lib/i18n.ts';
-	import { APP, PAGES } from '#lib/site.ts';
+	import { APP, PAGES, pageUrl } from '#lib/site.ts';
 
 	const c = $derived(pick(HELPERS));
 
@@ -29,9 +29,9 @@
 		<div class="stack-24">
 			<p class="eyebrow-light"><span class="dash"></span>{c.hero.eyebrow}</p>
 			<h1
-				style="font:700 clamp(38px,4.6vw,60px)/1.08 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#fff;text-wrap:balance"
+				style="font:var(--font-h1);letter-spacing:-.02em;color:#fff;text-wrap:balance"
 			>
-				{c.hero.title} <span class="accent">{c.hero.titleAccent}</span>
+				{c.hero.title} <span class="accent-pink">{c.hero.titleAccent}</span>
 				{c.hero.titleTail}
 			</h1>
 			<p style="font:400 17px/1.65 'Inter',sans-serif;color:#B9C6E8;max-width:480px">{c.hero.lead}</p>
@@ -154,14 +154,13 @@
 	</div>
 </section>
 
-<section data-section="Earnings" class="band">
+<section id="earnings" data-section="Earnings" class="band">
 	<div class="sec wrap grid-2">
 		<div class="stack-20">
 			<p class="eyebrow">{c.earnings.eyebrow}</p>
 			<h2 class="h2">{c.earnings.title}</h2>
 			<p class="lead">{c.earnings.lead}</p>
-			<!-- svelte-ignore a11y_invalid_attribute (a placeholder link, as on the static site) -->
-			<a href="#" class="link-arrow">{c.earnings.link} <i class="las la-arrow-right"></i></a>
+			<a href="{pageUrl('families', lang())}#fees" class="link-arrow">{c.earnings.link} <i class="las la-arrow-right"></i></a>
 		</div>
 		<div
 			style="display:flex;flex-direction:column;padding:28px;border-radius:14px;background:#F7F9FF;border:1.5px solid #D6E2F2;max-width:460px;width:100%;justify-self:center"
@@ -180,27 +179,24 @@
 </section>
 
 <section data-section="Major-domo" class="sec wrap">
-	<div
-		class="grid-2 navy shadow-deep"
-		style="position:relative;overflow:hidden;padding:clamp(32px,5vw,64px);border-radius:14px"
-	>
+	<div class="grid-2 md-panel card-shadow">
 		<div class="stack-20" style="align-self:stretch">
-			<p class="eyebrow-light"><span class="dash"></span>{c.major.eyebrow}</p>
-			<h2 class="h2-light">{c.major.title} <span class="accent">{c.major.titleAccent}</span></h2>
-			<p class="lead-light" style="max-width:560px">{c.major.lead}</p>
+			<p class="eyebrow md-eyebrow"><span class="dash"></span>{c.major.eyebrow}</p>
+			<h2 class="h2">{c.major.title} <span class="accent-pink">{c.major.titleAccent}</span></h2>
+			<p class="lead" style="max-width:560px">{c.major.lead}</p>
 			<img
 				class="art-free"
-				src="/assets/illustrations/work-anywhere.svg"
-				width="176"
-				height="165"
+				src="/assets/illustrations/major-domo.png"
+				width="420"
+				height="420"
 				alt=""
 				loading="lazy"
 			/>
 		</div>
 		<ul style="display:flex;flex-direction:column;gap:12px">
 			{#each c.major.rows as row (row.n)}
-				<li class="row-dark">
-					<span class="num-light">{row.n}</span><span style="font:400 16px 'Inter',sans-serif;color:#fff">{row.text}</span>
+				<li class="md-row">
+					<span class="md-num">{row.n}</span><span>{row.text}</span>
 				</li>
 			{/each}
 		</ul>
@@ -217,6 +213,53 @@
 </section>
 
 <style>
+	/* Major-domo: a pink tinted card like the "Why become a Mom Helper" cards above it. */
+	.md-panel {
+		position: relative;
+		overflow: hidden;
+		padding: clamp(32px, 5vw, 64px);
+		border-radius: 14px;
+		background: #fce3f4;
+		border: 1.5px solid #f5c9e4;
+	}
+	.md-panel .art-free {
+		height: clamp(170px, 18vw, 240px);
+		filter: drop-shadow(0 6px 10px rgba(0, 29, 90, 0.12));
+		transform-origin: 50% 100%;
+		animation:
+			idle-bob 4s ease-in-out infinite,
+			idle-sway 6s ease-in-out infinite;
+	}
+	.md-eyebrow {
+		color: #a5106f;
+	}
+	.md-row {
+		display: flex;
+		gap: 16px;
+		align-items: center;
+		padding: 18px 20px;
+		border-radius: 8px;
+		background: #fff;
+		border: 1.5px solid #f5c9e4;
+		font: 400 16px 'Inter', sans-serif;
+		color: #1a3375;
+	}
+	.md-row:hover {
+		border-color: #ea42b9;
+		transform: translateX(4px);
+	}
+	.md-num {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 999px;
+		background: #fce3f4;
+		font: 800 14px 'Hanken Grotesk', sans-serif;
+		color: #a5106f;
+	}
 	.svc-add {
 		display: flex;
 		align-items: center;

@@ -20,6 +20,7 @@ import type {
   KycDocumentRepo,
   KycDocumentTypeRepo,
   OnboardingMailRepo,
+  DaycareWaitlistRepo,
   PaymentRepo,
   PayoutAccountRepo,
   PlatformSettingsRepo,
@@ -58,6 +59,7 @@ import type { SigninService } from './routes/app/auth/signin/signin.handler';
 import type { SignupService } from './routes/app/auth/signup/signup.handler';
 import type { VerifyCodeService } from './routes/app/auth/verify-code/verify-code.handler';
 import type { AuthService } from './lib/effect-auth';
+import type { FormsSheet } from './lib/forms-sheet';
 import type { Mailer } from './lib/mailer';
 import type { Env, Handler } from 'hono';
 
@@ -70,6 +72,7 @@ export type AppServices =
   | UserRepo
   | SessionRepo
   | OnboardingMailRepo
+  | DaycareWaitlistRepo
   | ApprovalRepo
   | ApprovalRequestRepo
   | KycDocumentRepo
@@ -115,6 +118,7 @@ export type AppServices =
   | CycleSettlement
   | NotificationHub
   | Mailer
+  | FormsSheet
   | GooglePlaces
   | ObjectStorage
   | ProviderSearchQueue

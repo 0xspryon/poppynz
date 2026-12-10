@@ -29,10 +29,10 @@ const en: HomeContent = {
   hero: {
     eyebrow: "On-demand Family Support",
     title: "Your Family’s", titleHighlight: "Perfect Helper",
-    lead: "Connecting busy families with certified Mom Helpers for childcare, meal prep, housekeeping, and more, all background-verified and ready to lend a hand.",
+    lead: "Connecting busy families with verified Mom Helpers for childcare, meal prep, housekeeping, and more, all background-verified and ready to lend a hand.",
     cardLeft: { title: "I need help", text: "Browse verified Mom Helpers in your area and find the perfect fit for your family.", cta: "Find a helper" },
     cardRight: { title: "I want to help", text: "Set your own services and rates, and support families in your community.", cta: "Become a helper" },
-    trust: "Background-checked helpers · End-to-end encrypted",
+    trust: "Background-checked helpers · Encrypted messaging",
     floatCard: { initial: "M", name: "Maria O.", meta: "Childcare · $28/hr · 1.2 km", vetted: "Vetted" },
     video: { src: "https://videos.pexels.com/video-files/7102352/7102352-hd_1920_1080_30fps.mp4", poster: "https://images.pexels.com/videos/7102352/art-beads-beads-bracelets-building-blocks-7102352.jpeg?auto=compress&w=1260", credit: "Video: RDNE Stock project / Pexels" },
   },
@@ -71,20 +71,20 @@ const en: HomeContent = {
     { initial: "MB", text: "“Knowing that my husband […] is being checked on regularly throughout the workday brings me a sense of calm that I didn’t think was possible while still needing to work. […] I can focus on my work knowing someone is looking out for him. It’s not just about his safety; it’s about my peace of mind too, which is invaluable.”", who: "Margie B. · Toronto" },
     { initial: "KD", text: "“Before finding Full St3am Ahead, I had struggled to find someone who could help me around the house and with my child while also being on time and showing up regularly. […] Now, I have the perfect helper and I can leave my child without having to worry about her safety or whether she will be cared for properly.”", who: "Krista D. · Hamilton" },
   ],
-  neighbourhood: { eyebrow: "Poppynz in Your Neighbourhood", title: "Trusted Help, Right Around the Corner", lead: "We match you with Mom Helpers by distance, so the person watering your plants or walking your dog is usually just a few blocks away, a trusted neighbour, ready when you need them.", next: "Your city next?", note: "All prices in CAD. Data handled under PIPEDA.", alt: "Front porch, residential Canadian street", credit: "Photo by Centre for Ageing Better on Unsplash" },
+  neighbourhood: { eyebrow: "Poppynz in Your Neighbourhood", title: "Trusted Help, Right Around the Corner", lead: "We match you with Mom Helpers by distance, so the person watering your plants or walking your dog is usually just a few blocks away, a trusted neighbour, ready when you need them.", next: "Your city next?", note: "Data handled under Canada's privacy law (PIPEDA).", alt: "Front porch, residential Canadian street", credit: "Photo by Centre for Ageing Better on Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "For helpers", title: "Earn Flexibly.", titleAccent: "Support", titleTail: "Your Community.", lead: "Become a Mom Helper and earn income on your own schedule. Set your services and hourly rate in CAD, work when and where you choose, and keep 85% of what you earn. Experienced helpers can grow into Major-domo status.", ctaPrimary: "Become a helper", ctaSecondary: "See what’s required", alt: "Tutor and student at a kitchen table", credit: "Photo by Adam Winger on Unsplash" },
-  cta: { title: "Ready to Find Your Perfect Helper?", text: "Join Poppynz today and connect with certified Mom Helpers in your area. Sign in with a code sent to your email, no password needed.", find: "Find a helper", become: "Become a helper" },
+  cta: { title: "Ready to Find Your Perfect Helper?", text: "Join Poppynz today and connect with verified Mom Helpers in your area. Sign in with a code sent to your email, no password needed.", find: "Find a helper", become: "Become a helper" },
 };
 
 const fr: HomeContent = {
   hero: {
     eyebrow: "Soutien familial à la demande",
     title: "L’aide idéale pour", titleHighlight: "votre famille",
-    lead: "Nous mettons en contact les familles occupées avec des aides familiales certifiées pour la garde d’enfants, la préparation des repas, l’entretien ménager et plus encore, toutes vérifiées et prêtes à donner un coup de main.",
+    lead: "Nous mettons en contact les familles occupées avec des aides familiales vérifiées pour la garde d’enfants, la préparation des repas, l’entretien ménager et plus encore, toutes vérifiées et prêtes à donner un coup de main.",
     cardLeft: { title: "J’ai besoin d’aide", text: "Parcourez les aides familiales vérifiées de votre quartier et trouvez la personne idéale pour votre famille.", cta: "Trouver une aide" },
     cardRight: { title: "Je veux aider", text: "Définissez vos services et vos tarifs, et soutenez les familles de votre communauté.", cta: "Devenir aide familiale" },
-    trust: "Aides vérifiées · Chiffrement de bout en bout",
+    trust: "Aides vérifiées · Messagerie chiffrée",
     floatCard: { initial: "M", name: "Maria O.", meta: "Garde d’enfants · 28 $/h · 1,2 km", vetted: "Vérifiée" },
     video: { src: "https://videos.pexels.com/video-files/7102352/7102352-hd_1920_1080_30fps.mp4", poster: "https://images.pexels.com/videos/7102352/art-beads-beads-bracelets-building-blocks-7102352.jpeg?auto=compress&w=1260", credit: "Vidéo : RDNE Stock project / Pexels" },
   },
@@ -123,10 +123,10 @@ const fr: HomeContent = {
     { initial: "MB", text: "« Savoir qu’on prend régulièrement des nouvelles de mon mari […] pendant la journée de travail m’apporte un calme que je ne croyais pas possible tout en devant travailler. […] Je peux me concentrer sur mon travail en sachant que quelqu’un veille sur lui. Ce n’est pas seulement sa sécurité, c’est aussi ma tranquillité d’esprit, qui n’a pas de prix. »", who: "Margie B. · Toronto" },
     { initial: "KD", text: "« Avant de trouver Full St3am Ahead, j’avais du mal à trouver quelqu’un pour m’aider à la maison et avec mon enfant, qui soit ponctuel et vienne régulièrement. […] Maintenant, j’ai l’aide idéale et je peux confier mon enfant sans m’inquiéter de sa sécurité ni de la qualité des soins. »", who: "Krista D. · Hamilton" },
   ],
-  neighbourhood: { eyebrow: "Poppynz dans votre quartier", title: "Une aide de confiance, tout près de chez vous", lead: "Nous vous jumelons avec des aides familiales selon la distance : la personne qui arrose vos plantes ou promène votre chien habite souvent à quelques rues, une voisine de confiance, prête quand vous en avez besoin.", next: "Votre ville ensuite?", note: "Tous les prix en CAD. Données traitées selon la LPRPDE.", alt: "Perron d’une rue résidentielle canadienne", credit: "Photo de Centre for Ageing Better sur Unsplash" },
+  neighbourhood: { eyebrow: "Poppynz dans votre quartier", title: "Une aide de confiance, tout près de chez vous", lead: "Nous vous jumelons avec des aides familiales selon la distance : la personne qui arrose vos plantes ou promène votre chien habite souvent à quelques rues, une voisine de confiance, prête quand vous en avez besoin.", next: "Votre ville ensuite?", note: "Données traitées selon la LPRPDE.", alt: "Perron d’une rue résidentielle canadienne", credit: "Photo de Centre for Ageing Better sur Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "Pour les aides", title: "Gagnez avec souplesse.", titleAccent: "Soutenez", titleTail: "votre communauté.", lead: "Devenez aide familiale et gagnez un revenu selon votre horaire. Définissez vos services et votre tarif horaire en CAD, travaillez quand et où vous le voulez, et conservez 85 % de vos gains. Les aides expérimentées peuvent accéder au statut de Major-domo.", ctaPrimary: "Devenir aide familiale", ctaSecondary: "Voir les conditions", alt: "Tutrice et élève à une table de cuisine", credit: "Photo de Adam Winger sur Unsplash" },
-  cta: { title: "Prêt à trouver l’aide idéale?", text: "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales certifiées près de chez vous. Connexion par code reçu par courriel, sans mot de passe.", find: "Trouver une aide", become: "Devenir aide familiale" },
+  cta: { title: "Prêt à trouver l’aide idéale?", text: "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales vérifiées près de chez vous. Connexion par code reçu par courriel, sans mot de passe.", find: "Trouver une aide", become: "Devenir aide familiale" },
 };
 
 export const HOME: Localized<HomeContent> = { en, fr };

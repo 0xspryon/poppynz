@@ -6,7 +6,7 @@
 	let open = $state<number | null>(0);
 </script>
 
-<section class="band-top" data-section="FAQ">
+<section id="faq" class="band-top" data-section="FAQ">
 	<div
 		class="sec wrap"
 		style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(32px,5vw,64px);align-items:start"

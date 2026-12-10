@@ -28,7 +28,7 @@ const en: SafetyContent = {
   hero: {
     eyebrow: "Safety & trust",
     title: "Your Safety Is Our Priority",
-    lead: "We prioritize safety and trust for everyone on Poppynz, with rigorous background checks for all Mom Helpers and verification for every family. Here’s exactly what we check, explained in plain language.",
+    lead: "We prioritize safety and trust for everyone on Poppynz, with background checks for all Mom Helpers and verification for every family. Here’s exactly what we check, explained in plain language.",
     nav: ["Helper Verification", "Family verification", "Human review", "Your Privacy", "Our Promise to You"],
     card: {
       label: "Verification status",
@@ -48,32 +48,32 @@ const en: SafetyContent = {
     title: "Every Mom Helper Is Background-Checked",
     cards: [
       {
-        chip: "Required", kind: "req", file: "verified-profile.svg", title: "Government photo ID",
+        chip: "Required", kind: "req", file: "photo-id.png", title: "Government photo ID",
         what: "<strong>What it is.</strong> A passport, driver’s licence or provincial photo card, matched to the helper’s face and legal name.",
         why: "<strong>Why we ask.</strong> So the person on the profile is the person at your door, and so every other check is tied to a real identity.",
       },
       {
-        chip: "Required", kind: "req", file: "approved.svg", title: "Vulnerable Sector Check",
+        chip: "Required", kind: "req", file: "vulnerable-sector.png", title: "Vulnerable Sector Check",
         what: "<strong>What it is.</strong> A police check specifically for people who will work with children or vulnerable adults. It includes records a standard check does not.",
         why: "<strong>Why we ask.</strong> Childcare and elderly check-ins are exactly the roles this check was designed for.",
       },
       {
-        chip: "Required", kind: "req", file: "certificate.svg", title: "Enhanced criminal record check",
+        chip: "Required", kind: "req", file: "record-check.png", title: "Enhanced criminal record check",
         what: "<strong>What it is.</strong> A national criminal record search, fetched securely through our partner Credibled.",
         why: "<strong>Why we ask.</strong> It covers what the Vulnerable Sector Check doesn’t and gives the admin a complete picture.",
       },
       {
-        chip: "Optional", kind: "info", file: "first-aid.svg", title: "First Aid / CPR",
+        chip: "Optional", kind: "info", file: "first-aid.png", title: "First Aid / CPR",
         what: "<strong>What it is.</strong> A current certificate from a recognised provider, verified by an admin.",
         why: "<strong>Why we ask.</strong> Shown as a tag on the profile so families can choose helpers who hold it.",
       },
       {
-        chip: "Optional", kind: "info", file: "ece.svg", title: "Early Childhood Educator (ECE)",
+        chip: "Optional", kind: "info", file: "ece.png", title: "Early Childhood Educator (ECE)",
         what: "<strong>What it is.</strong> A diploma or provincial registration in early childhood education.",
         why: "<strong>Why we ask.</strong> Useful for families seeking structured childcare or tutoring for younger children.",
       },
       {
-        chip: "Optional", kind: "info", file: "psw.svg", title: "Personal Support Worker (PSW)",
+        chip: "Optional", kind: "info", file: "psw.png", title: "Personal Support Worker (PSW)",
         what: "<strong>What it is.</strong> A PSW certificate from a recognised program.",
         why: "<strong>Why we ask.</strong> Relevant for elderly check-ins and families caring for an older relative.",
       },
@@ -119,7 +119,7 @@ const en: SafetyContent = {
     eyebrow: "Your Privacy",
     title: "Your Information Is Safe With Us",
     cards: [
-      { icon: "lock", title: "End-to-end encrypted messaging", text: "Conversations between families and helpers are encrypted in transit and at rest." },
+      { icon: "lock", title: "Encrypted messaging", text: "Conversations between families and helpers stay inside Poppynz and travel over encrypted (HTTPS) connections." },
       { icon: "envelope-open-text", title: "Passwordless sign-in", text: "A one-time code by email. No password to reuse, leak or forget." },
       { icon: "eye-slash", title: "Check results stay private", text: "Background-check documents are visible to admins only. Families see the Vetted badge and credential tags, never the files." },
     ],
@@ -153,7 +153,7 @@ const fr: SafetyContent = {
   hero: {
     eyebrow: "Sécurité et confiance",
     title: "Votre sécurité est notre priorité",
-    lead: "Nous accordons la priorité à la sécurité et à la confiance pour tout le monde sur Poppynz : vérification rigoureuse des antécédents pour chaque aide familiale, et vérification de chaque famille. Voici exactement ce que nous vérifions, expliqué en langage clair.",
+    lead: "Nous accordons la priorité à la sécurité et à la confiance pour tout le monde sur Poppynz : vérification des antécédents pour chaque aide familiale, et vérification de chaque famille. Voici exactement ce que nous vérifions, expliqué en langage clair.",
     nav: ["Vérification des aides", "Vérification des familles", "Révision humaine", "Votre vie privée", "Notre promesse"],
     card: {
       label: "État de la vérification",
@@ -173,32 +173,32 @@ const fr: SafetyContent = {
     title: "Chaque aide familiale fait l’objet d’une vérification des antécédents",
     cards: [
       {
-        chip: "Requis", kind: "req", file: "verified-profile.svg", title: "Pièce d’identité gouvernementale avec photo",
+        chip: "Requis", kind: "req", file: "photo-id.png", title: "Pièce d’identité gouvernementale avec photo",
         what: "<strong>Ce que c’est.</strong> Un passeport, un permis de conduire ou une carte d’identité provinciale avec photo, comparé au visage et au nom légal de l’aide.",
         why: "<strong>Pourquoi nous la demandons.</strong> Pour que la personne du profil soit bien celle qui se présente chez vous, et pour que toutes les autres vérifications soient rattachées à une identité réelle.",
       },
       {
-        chip: "Requis", kind: "req", file: "approved.svg", title: "Vérification du secteur vulnérable",
+        chip: "Requis", kind: "req", file: "vulnerable-sector.png", title: "Vérification du secteur vulnérable",
         what: "<strong>Ce que c’est.</strong> Une vérification policière destinée aux personnes qui travailleront auprès d’enfants ou d’adultes vulnérables. Elle couvre des dossiers qu’une vérification ordinaire ne couvre pas.",
         why: "<strong>Pourquoi nous la demandons.</strong> La garde d’enfants et les visites aux aînés sont exactement les rôles pour lesquels cette vérification a été conçue.",
       },
       {
-        chip: "Requis", kind: "req", file: "certificate.svg", title: "Vérification approfondie du casier judiciaire",
+        chip: "Requis", kind: "req", file: "record-check.png", title: "Vérification approfondie du casier judiciaire",
         what: "<strong>Ce que c’est.</strong> Une recherche nationale au casier judiciaire, obtenue de façon sécurisée auprès de notre partenaire Credibled.",
         why: "<strong>Pourquoi nous la demandons.</strong> Elle couvre ce que la vérification du secteur vulnérable ne couvre pas et donne à l’admin un portrait complet.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "first-aid.svg", title: "Premiers soins / RCR",
+        chip: "Facultatif", kind: "info", file: "first-aid.png", title: "Premiers soins / RCR",
         what: "<strong>Ce que c’est.</strong> Un certificat à jour délivré par un fournisseur reconnu, vérifié par un admin.",
         why: "<strong>Pourquoi nous la demandons.</strong> Affiché comme étiquette sur le profil, pour que les familles puissent choisir des aides qui le détiennent.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "ece.svg", title: "Éducatrice de la petite enfance (ÉPE)",
+        chip: "Facultatif", kind: "info", file: "ece.png", title: "Éducatrice de la petite enfance (ÉPE)",
         what: "<strong>Ce que c’est.</strong> Un diplôme ou une inscription provinciale en éducation à la petite enfance.",
         why: "<strong>Pourquoi nous la demandons.</strong> Utile pour les familles qui cherchent une garde structurée ou du tutorat pour de jeunes enfants.",
       },
       {
-        chip: "Facultatif", kind: "info", file: "psw.svg", title: "Préposée aux services de soutien à la personne (PSSP)",
+        chip: "Facultatif", kind: "info", file: "psw.png", title: "Préposée aux services de soutien à la personne (PSSP)",
         what: "<strong>Ce que c’est.</strong> Un certificat de PSSP obtenu dans un programme reconnu.",
         why: "<strong>Pourquoi nous la demandons.</strong> Pertinent pour les visites aux aînés et les familles qui prennent soin d’un proche âgé.",
       },
@@ -244,7 +244,7 @@ const fr: SafetyContent = {
     eyebrow: "Votre vie privée",
     title: "Vos renseignements sont en sécurité avec nous",
     cards: [
-      { icon: "lock", title: "Messagerie chiffrée de bout en bout", text: "Les conversations entre les familles et les aides sont chiffrées en transit et au repos." },
+      { icon: "lock", title: "Messagerie chiffrée", text: "Les conversations entre les familles et les aides restent dans Poppynz et circulent par des connexions chiffrées (HTTPS)." },
       { icon: "envelope-open-text", title: "Connexion sans mot de passe", text: "Un code à usage unique par courriel. Aucun mot de passe à réutiliser, à faire fuir ou à oublier." },
       { icon: "eye-slash", title: "Les résultats restent privés", text: "Les documents de vérification ne sont visibles que par les admins. Les familles voient le badge Vérifiée et les étiquettes de qualification, jamais les fichiers." },
     ],

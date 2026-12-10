@@ -36,21 +36,35 @@
 							>{link.label}</button
 						>
 					{:else}
-						<a href={link.page ? pageUrl(link.page, lang()) : link.url}>{link.label}</a>
+						<a href={link.page ? `${pageUrl(link.page, lang())}${link.hash ? `#${link.hash}` : ''}` : link.url}>{link.label}</a>
 					{/if}
 				{/each}
 			</div>
 		{/each}
 	</div>
+	<p class="ftr-a11y">{#each c.accessibility as line, i}{#if i}<br />{/if}{line}{/each}</p>
 	<div class="ftr-bottom">
-		<span style="display:inline-flex;align-items:center;gap:6px"
-			>{c.copyright} <i class="las la-heart heart"></i> · {c.prices}</span
-		>
+		<span class="ftr-legal">
+			<span>{c.copyright}</span>
+			<span style="display:inline-flex;align-items:center;gap:6px"
+				>{c.madeWith} <i class="las la-heart heart"></i></span
+			>
+		</span>
 		<LangSwitch />
 	</div>
 </footer>
 
 <style>
+	.ftr-legal {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.ftr-a11y {
+		margin: 32px 0 0;
+		font-size: 13px;
+		opacity: 0.8;
+	}
 	.ftr-address {
 		display: flex;
 		flex-direction: column;

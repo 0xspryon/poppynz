@@ -12,14 +12,14 @@ const UPDATED = "4 December 2026";
 export const privacyEn: LegalDoc = {
   title: "Privacy Policy",
   intro:
-    "How Full St3am Ahead Inc., doing business as Poppynz, collects, uses, shares and protects your personal information when you use the Poppynz website and app.",
+    "How Full St3am Ahead Inc. dba Poppynz collects, uses, shares and protects your personal information when you use the Poppynz website and app.",
   note: `Last updated ${UPDATED}`,
   sections: [
     {
       n: "1",
       title: "Who we are and what this policy covers",
       items: [
-        "Full St3am Ahead Inc., doing business as Poppynz (\"Poppynz,\" \"we,\" \"us\" or \"our\"), is a Canadian company located at 200 Bay Street, Suite 1200, Office 1338, Toronto, Ontario M5J 2J2.",
+        "Full St3am Ahead Inc. dba Poppynz (\"Poppynz,\" \"we,\" \"us\" or \"our\"), is a Canadian company located at 200 Bay Street, Suite 1200, Office 1338, Toronto, Ontario M5J 2J2.",
         "This Privacy Policy explains how we handle personal information through the Poppynz website, web and mobile applications, communications and related services (the \"Platform\"). It applies to families and clients, Mom Helpers, daycare providers, people who join our daycare interest list or newsletter, and visitors.",
         "We handle personal information in line with the Personal Information Protection and Electronic Documents Act (PIPEDA), applicable provincial privacy laws (including Quebec's Act respecting the protection of personal information in the private sector), and, where they apply, the privacy laws of other jurisdictions such as U.S. state laws.",
         "This policy does not cover the practices of daycare providers, other users or third-party services you deal with directly. Their own policies apply.",
@@ -192,13 +192,13 @@ export const privacyEn: LegalDoc = {
 export const termsEn: LegalDoc = {
   title: "Terms of Service and Payment Policy",
   intro:
-    "The binding agreement between you and Full St3am Ahead Inc., doing business as Poppynz, for using the Poppynz website, app and payment features.",
+    "The binding agreement between you and Full St3am Ahead Inc. dba Poppynz for using the Poppynz website, app and payment features.",
   note: `Last updated ${UPDATED}`,
   sections: [
     {
       n: "1",
       title: "Definitions",
-      lead: "These Terms of Service and Payment Policy (the \"Terms\") form a binding agreement between you and Full St3am Ahead Inc., doing business as Poppynz (\"Poppynz,\" \"we,\" \"us\" or \"our\"). They govern your use of the Poppynz website, applications, communications, payment features, daycare interest-list services and related offerings (the \"Platform\"). Poppynz is a marketplace. Except where Poppynz expressly enters into a separate written employment agreement, Poppynz does not itself provide the services listed on the Platform.",
+      lead: "These Terms of Service and Payment Policy (the \"Terms\") form a binding agreement between you and Full St3am Ahead Inc. dba Poppynz (\"Poppynz,\" \"we,\" \"us\" or \"our\"). They govern your use of the Poppynz website, applications, communications, payment features, daycare interest-list services and related offerings (the \"Platform\"). Poppynz is a marketplace. Except where Poppynz expressly enters into a separate written employment agreement, Poppynz does not itself provide the services listed on the Platform.",
       items: [
         "\"Booking\" means a request for Services accepted through the Platform, including a recurring service contract and each session under it.",
         "\"Caregiver Charges\" means the Caregiver Rate applied to the confirmed duration, scope or fixed price of a Booking.",
@@ -488,7 +488,7 @@ export const termsEn: LegalDoc = {
     {
       n: "28",
       title: "Contact",
-      lead: "Full St3am Ahead Inc., doing business as Poppynz, 200 Bay Street, Suite 1200, Office 1338, Toronto, Ontario M5J 2J2. Email: support@poppynz.com. You can ask us for a downloadable copy of these Terms at any time.",
+      lead: "Full St3am Ahead Inc. dba Poppynz, 200 Bay Street, Suite 1200, Office 1338, Toronto, Ontario M5J 2J2. Email: support@poppynz.com. You can ask us for a downloadable copy of these Terms at any time.",
     },
   ],
 };
@@ -504,7 +504,7 @@ export const agreementEn: LegalDoc = {
       title: "Parties",
       items: [
         "1.1 The agreement is made through the Poppynz platform (the \"Platform\") between the Family and the Helper named in it, each a \"Party\" and together the \"Parties\".",
-        "1.2 Full St3am Ahead Inc., doing business as Poppynz (\"Poppynz\"), operates the Platform and is not a Party to the agreement.",
+        "1.2 Full St3am Ahead Inc. dba Poppynz (\"Poppynz\"), operates the Platform and is not a Party to the agreement.",
       ],
     },
     {

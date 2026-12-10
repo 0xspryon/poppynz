@@ -34,7 +34,7 @@ const en: FamiliesContent = {
   hero: {
     eyebrow: "For families",
     title: "Reliable Help. When You Need It.",
-    lead: "Childcare, tutoring, meal prep, elderly check-ins and more, find a certified Mom Helper in your area, agree on a rate together, and enjoy secure payment after each session.",
+    lead: "Childcare, tutoring, meal prep, elderly check-ins and more, find a verified Mom Helper in your area, agree on a rate together, and enjoy secure payment after each session.",
     ctaPrimary: "Find a helper",
     ctaSecondary: "See how it works",
     trust: "Background-checked helpers · Human-reviewed approvals",
@@ -46,8 +46,8 @@ const en: FamiliesContent = {
     cards: [
       { file: "shield-family.webp", title: "Verified Before You Meet", text: "Government ID, Vulnerable Sector Check and an enhanced criminal record check, reviewed by a human admin." },
       { file: "search.webp", title: "Right in Your Neighbourhood", text: "We sort by distance, so your helper is usually a few streets away rather than across the city." },
-      { file: "earnings.svg", title: "Transparent Rates", text: "Every service on a profile has its hourly rate right next to it, in CAD. No quotes to chase, no bidding." },
-      { file: "certificate.svg", title: "Clear Agreements", text: "Hours, rate and expectations go into a simple written agreement before anyone comes over." },
+      { file: "rates-family.png", title: "Transparent Rates", text: "Every service on a profile has its hourly rate right next to it, in CAD. No quotes to chase, no bidding." },
+      { file: "agreement.png", title: "Clear Agreements", text: "Hours, rate and expectations go into a simple written agreement before anyone comes over." },
     ],
   },
   profile: {
@@ -87,7 +87,7 @@ const en: FamiliesContent = {
       { n: "03", title: "Credentials verified", text: "First Aid, ECE or PSW certificates are checked when a helper lists them." },
       { n: "04", title: "A human approves", text: "A Poppynz admin reviews the full file. Only then does the Vetted badge appear." },
     ],
-    note: "Record checks via our partner Credibled · End-to-end encrypted messaging",
+    note: "Record checks via our partner Credibled · Encrypted messaging",
     cta: "Read every check in plain language",
   },
   fee: {
@@ -110,7 +110,7 @@ const en: FamiliesContent = {
     lead: `Something missing? <a href="mailto:support@poppynz.com"><strong>Ask support</strong></a>, a person replies.`,
     items: [
       { q: "Who are Mom Helpers?", a: "Local people, often parents, students, retired educators or care workers, who offer everyday help in their own neighbourhood. Every one has passed identity and background checks and been approved by a Poppynz admin before appearing in search." },
-      { q: "Why do I have to complete a safety check too?", a: "Helpers walk into your home. A short family verification means they only ever hear from real, verified households, it’s what makes trust run both ways." },
+      { q: "Why do I have to complete a safety check too?", a: "Helpers walk into your home. A short family verification means they only ever hear from real, verified households, it’s what makes trust run both ways. If you already have a valid check, just upload it; you only pay for a check you still need, and you see the price before you pay." },
       { q: "How do I pay?", a: "Sessions are tracked in the app and billed at the helper’s hourly rate plus a 5% service fee, in CAD. There are no subscriptions or minimums." },
       { q: "What does the written agreement cover?", a: "Hours, rate, what the work includes, and what happens if a session runs long or is cancelled. It’s plain language and signed inside Poppynz before the first session." },
       { q: "Can I hire the same helper regularly?", a: "Yes. Most families do. You can set up recurring sessions with a helper you already have an agreement with." },
@@ -119,7 +119,7 @@ const en: FamiliesContent = {
   },
   cta: {
     title: "Ready to Find Your Perfect Helper?",
-    text: "Join Poppynz today and discover certified Mom Helpers in your area.",
+    text: "Join Poppynz today and discover verified Mom Helpers in your area.",
     button: "Find a helper",
   },
 };
@@ -128,7 +128,7 @@ const fr: FamiliesContent = {
   hero: {
     eyebrow: "Pour les familles",
     title: "Une aide fiable. Quand vous en avez besoin.",
-    lead: "Garde d’enfants, tutorat, préparation des repas, visites aux aînés et plus encore : trouvez une aide familiale certifiée près de chez vous, convenez ensemble d’un tarif, et profitez d’un paiement sécurisé après chaque séance.",
+    lead: "Garde d’enfants, tutorat, préparation des repas, visites aux aînés et plus encore : trouvez une aide familiale vérifiée près de chez vous, convenez ensemble d’un tarif, et profitez d’un paiement sécurisé après chaque séance.",
     ctaPrimary: "Trouver une aide",
     ctaSecondary: "Voir comment ça marche",
     trust: "Aides vérifiées · Approbations révisées par une personne",
@@ -140,8 +140,8 @@ const fr: FamiliesContent = {
     cards: [
       { file: "shield-family.webp", title: "Vérifiée avant votre rencontre", text: "Pièce d’identité gouvernementale, vérification du secteur vulnérable et vérification approfondie du casier judiciaire, révisées par un membre de l’équipe." },
       { file: "search.webp", title: "Tout près de chez vous", text: "Nous trions par distance : votre aide habite généralement à quelques rues plutôt qu’à l’autre bout de la ville." },
-      { file: "earnings.svg", title: "Des tarifs transparents", text: "Chaque service d’un profil affiche son tarif horaire juste à côté, en CAD. Aucun devis à courir après, aucune enchère." },
-      { file: "certificate.svg", title: "Des ententes claires", text: "Les heures, le tarif et les attentes sont consignés dans une entente écrite simple avant que quiconque se présente." },
+      { file: "rates-family.png", title: "Des tarifs transparents", text: "Chaque service d’un profil affiche son tarif horaire juste à côté, en CAD. Aucun devis à courir après, aucune enchère." },
+      { file: "agreement.png", title: "Des ententes claires", text: "Les heures, le tarif et les attentes sont consignés dans une entente écrite simple avant que quiconque se présente." },
     ],
   },
   profile: {
@@ -181,7 +181,7 @@ const fr: FamiliesContent = {
       { n: "03", title: "Attestations validées", text: "Les certificats de premiers soins, d’ÉPE ou de PSSP sont vérifiés lorsqu’une aide les indique." },
       { n: "04", title: "Une personne approuve", text: "Un membre de l’équipe Poppynz examine le dossier complet. Ce n’est qu’ensuite que le badge Vérifiée apparaît." },
     ],
-    note: "Vérifications obtenues auprès de notre partenaire Credibled · Messagerie chiffrée de bout en bout",
+    note: "Vérifications obtenues auprès de notre partenaire Credibled · Messagerie chiffrée",
     cta: "Lire chaque vérification en langage clair",
   },
   fee: {
@@ -204,7 +204,7 @@ const fr: FamiliesContent = {
     lead: `Il manque quelque chose? <a href="mailto:support@poppynz.com"><strong>Écrivez au soutien</strong></a>, une personne vous répond.`,
     items: [
       { q: "Qui sont les aides familiales?", a: "Des gens de votre quartier : souvent des parents, des étudiants, des enseignants à la retraite ou des travailleurs de la santé, qui offrent un coup de main au quotidien près de chez eux. Chacun a passé les vérifications d’identité et d’antécédents et a été approuvé par un membre de l’équipe Poppynz avant d’apparaître dans la recherche." },
-      { q: "Pourquoi dois-je faire une vérification de sécurité, moi aussi?", a: "Les aides entrent chez vous. Une courte vérification des familles fait qu’elles n’entendent parler que de foyers réels et vérifiés : c’est ce qui rend la confiance réciproque." },
+      { q: "Pourquoi dois-je faire une vérification de sécurité, moi aussi?", a: "Les aides entrent chez vous. Une courte vérification des familles fait qu’elles n’entendent parler que de foyers réels et vérifiés : c’est ce qui rend la confiance réciproque. Si vous avez déjà une vérification valide, téléversez-la simplement; vous ne payez que si une vérification vous manque, et vous voyez le prix avant de payer." },
       { q: "Comment se fait le paiement?", a: "Les séances sont suivies dans l’application et facturées au tarif horaire de l’aide, plus des frais de service de 5 %, en CAD. Il n’y a ni abonnement ni minimum." },
       { q: "Que couvre l’entente écrite?", a: "Les heures, le tarif, ce que le travail comprend, et ce qui arrive si une séance se prolonge ou est annulée. Elle est rédigée en langage clair et signée dans Poppynz avant la première séance." },
       { q: "Puis-je faire appel à la même aide régulièrement?", a: "Oui. C’est ce que font la plupart des familles. Vous pouvez planifier des séances récurrentes avec une aide avec qui vous avez déjà une entente." },
@@ -213,7 +213,7 @@ const fr: FamiliesContent = {
   },
   cta: {
     title: "Prêt à trouver l’aide idéale?",
-    text: "Rejoignez Poppynz dès aujourd’hui et découvrez des aides familiales certifiées près de chez vous.",
+    text: "Rejoignez Poppynz dès aujourd’hui et découvrez des aides familiales vérifiées près de chez vous.",
     button: "Trouver une aide",
   },
 };

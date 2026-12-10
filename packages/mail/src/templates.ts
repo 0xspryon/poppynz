@@ -1137,6 +1137,16 @@ const adminBillingAlertCopy: Record<MailLocale, { subject: (subject: string) => 
   fr: { subject: (subject) => `[Facturation Poppynz] ${subject}` }
 };
 
+/** Staff-facing, English: a public form was filled in (one line per answer). */
+export const formSubmissionMail = (mail: {
+  subject: string;
+  lines: ReadonlyArray<string>;
+}): MailContent => ({
+  subject: `[Poppynz forms] ${mail.subject}`,
+  html: layout(mail.lines.map((line) => paragraph(escapeHtml(line))).join(''), 'en'),
+  text: mail.lines.join('\n')
+});
+
 /** Admin-facing: callers send it in English. */
 export const adminBillingAlertMail = (mail: {
   subject: string;

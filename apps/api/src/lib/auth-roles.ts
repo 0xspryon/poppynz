@@ -20,6 +20,9 @@ export const appAc = createAccessControl({
   // only, and only where the switch is on (BILLING_TIME_TRAVEL, staging or
   // dev, Stripe test keys); every run is audited (billing_clock_runs).
   billingClock: ['advance'],
+  // The daycare waitlist from the landing page: signing up is public,
+  // reading the list is admin-only.
+  daycareWaitlist: ['list'],
   // Tier 3 step 4: card disputes (chargebacks). `read` lists them, `finance`
   // shows what Poppynz bears (the debit, the fee, what came back) — admins
   // and the accountant; `review` opens one with its evidence pack (the
@@ -141,6 +144,7 @@ export const adminRole = appAc.newRole({
   approval: ['write'],
   approvalRequest: ['read', 'write', 'review'],
   billingClock: ['advance'],
+  daycareWaitlist: ['list'],
   cardDispute: ['read', 'review', 'respond', 'decide', 'finance'],
   contract: ['read', 'write', 'review'],
   conversation: ['read', 'write'],

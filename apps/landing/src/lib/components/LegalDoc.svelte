@@ -28,7 +28,7 @@
 			{/each}
 		</nav>
 		<p class="eyebrow-light"><span class="dash-still"></span>{common.eyebrow}</p>
-		<h1 style="font:800 clamp(36px,4.4vw,56px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#fff">{d.title}</h1>
+		<h1 style="font:var(--font-h1);letter-spacing:-.02em;color:#fff">{d.title}</h1>
 		<p style="font:400 17px/1.6 'Inter',sans-serif;color:#B9C6E8;max-width:760px">{d.intro}</p>
 		<p class="note-light"><i class="las la-calendar" style="font-size:16px"></i>{d.note}</p>
 	</div>

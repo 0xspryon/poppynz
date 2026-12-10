@@ -39,7 +39,7 @@
 	</div>
 	<div style="display:flex;flex-direction:column;gap:20px">
 		<h1
-			style="font:800 clamp(34px,4.4vw,58px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{p.title}
 		</h1>

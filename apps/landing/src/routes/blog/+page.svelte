@@ -23,7 +23,7 @@
 	<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px 40px">
 		<div style="display:flex;flex-direction:column;gap:14px">
 			<p class="eyebrow"><span class="dash"></span>{c.eyebrow}</p>
-			<h1 style="font:800 clamp(36px,4.4vw,56px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
+			<h1 style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375">{c.h1}</h1>
 			<p style="font:400 18px/1.6 'Inter',sans-serif;color:#444650;max-width:600px">{c.lead}</p>
 		</div>
 		<!-- Visual only, as on the old site: there is no search yet. -->

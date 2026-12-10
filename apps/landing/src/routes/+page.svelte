@@ -4,6 +4,7 @@
 	import Video from '#lib/components/Video.svelte';
 	import { HOME } from '#lib/content/home.ts';
 	import { lang, pick } from '#lib/i18n.ts';
+	import { reveal } from '#lib/reveal.ts';
 	import { APP, pageUrl } from '#lib/site.ts';
 
 	const c = $derived(pick(HOME));
@@ -35,12 +36,11 @@
 	<div class="hero-copy" style="gap:28px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,5vw,68px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 			<span
-				style="text-decoration:underline wavy #37B5FF;text-decoration-thickness:.06em;text-underline-offset:.14em"
-				>{c.hero.titleHighlight}</span
+				style="color:#EA42B9">{c.hero.titleHighlight}</span
 			>
 		</h1>
 		<p style="font:400 clamp(16px,1.4vw,19px)/1.6 'Inter',sans-serif;color:#444650;max-width:540px">{c.hero.lead}</p>
@@ -56,7 +56,7 @@
 				>
 			</a>
 			<a href={APP.signUp} class="hero-card r">
-				<span class="bubble bubble-40"
+				<span class="bubble bubble-40 pink"
 					><i
 						class="las la-hand-holding-heart"
 						style="display:inline-block;transform-origin:70% 90%;animation:wave 3s ease-in-out infinite"
@@ -109,8 +109,8 @@
 			<p class="lead">{c.how.lead}</p>
 		</div>
 		<ol class="span-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px">
-			{#each c.steps as step (step.n)}
-				<li class="step">
+			{#each c.steps as step, i (step.n)}
+				<li class="step" use:reveal={i * 100}>
 					<span class="top"><span class="bubble"><i class="las la-{step.icon}"></i></span><span class="n">{step.n}</span></span>
 					<h3 class="h3">{step.title}</h3>
 					<p class="body-15">{step.text}</p>
@@ -126,7 +126,7 @@
 		<h2 class="h2">{c.safety.title}</h2>
 	</div>
 	<div class="grid-cards">
-		<div class="panel">
+		<div class="panel" use:reveal={0}>
 			<span class="bubble bubble-48"><i class="las la-id-card"></i></span>
 			<h3 class="h3-lg">{c.safety.helpers.title}</h3>
 			<ul class="checks">
@@ -137,7 +137,7 @@
 			</ul>
 			<div class="credibled"><span class="dot"></span><span>{@html c.safety.helpers.credibled}</span></div>
 		</div>
-		<div class="panel-navy">
+		<div class="panel-navy" use:reveal={120}>
 			<span class="bubble-light"><i class="las la-user-shield"></i></span>
 			<h3 class="h3-lg" style="color:#fff">{c.safety.reviewed.title}</h3>
 			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#B9C6E8">{c.safety.reviewed.p1}</p>
@@ -146,7 +146,7 @@
 				<i class="las la-lock" style="font-size:16px"></i>{c.safety.reviewed.note}
 			</p>
 		</div>
-		<div class="panel">
+		<div class="panel" use:reveal={240}>
 			<span class="bubble bubble-48"><i class="las la-home"></i></span>
 			<h3 class="h3-lg">{c.safety.families.title}</h3>
 			<p style="font:400 15px/1.6 'Inter',sans-serif;color:#444650">{c.safety.families.text}</p>
@@ -174,7 +174,7 @@
 		</div>
 		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px">
 			{#each c.services as svc, i (svc.file)}
-				<a href={APP.signUp} class={['svc', (i + Math.floor(i / 4)) % 2 && 'pink']}>
+				<a href={APP.signUp} class={['svc', (i + Math.floor(i / 4)) % 2 && 'pink']} use:reveal={(i % 4) * 90}>
 					<span class="t">{svc.name}</span>
 					<span class="d">{svc.text}</span>
 					<img
@@ -199,7 +199,7 @@
 	</div>
 	<div class="grid-cards">
 		{#each c.quotes as quote, i (quote.initial)}
-			<figure class="quote" style="transform:rotate({QUOTE_TILT[i]})">
+			<figure class="quote" style="transform:rotate({QUOTE_TILT[i]})" use:reveal={i * 120}>
 				<blockquote>{quote.text}</blockquote>
 				<figcaption><span class="avatar">{quote.initial}</span><span>{quote.who}</span></figcaption>
 			</figure>
@@ -225,8 +225,8 @@
 			<h2 class="h2-sm">{c.neighbourhood.title}</h2>
 			<p class="lead">{c.neighbourhood.lead}</p>
 			<div style="display:flex;flex-wrap:wrap;gap:10px">
-				{#each c.cities as city (city)}
-					<span class="city"><i class="las la-map-marker"></i>{city}</span>
+				{#each c.cities as city, i (city)}
+					<span class="city"><i class="las la-map-marker" style="animation-delay:-{i * 0.6}s"></i>{city}</span>
 				{/each}
 				<span
 					style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1.5px dashed #C5C6D2;font:500 14px 'Inter',sans-serif;color:#444650;transform:rotate(-2deg)"
@@ -243,7 +243,7 @@
 		<div class="stack-24">
 			<p class="eyebrow-light"><span class="dash"></span>{c.helpers.eyebrow}</p>
 			<h2 class="h2-light">
-				{c.helpers.title} <span class="accent">{c.helpers.titleAccent}</span>
+				{c.helpers.title} <span class="accent-pink">{c.helpers.titleAccent}</span>
 				{c.helpers.titleTail}
 			</h2>
 			<p class="lead-light" style="max-width:560px">{c.helpers.lead}</p>
@@ -293,9 +293,15 @@
 		transform: translateY(-4px) rotate(-0.8deg);
 	}
 	.hero-card.r:hover {
-		border-color: #1a3375;
-		background: #ecf4ff;
+		border-color: #ea42b9;
+		background: #fdf1fa;
 		transform: translateY(-4px) rotate(0.8deg);
+	}
+	.bubble.pink {
+		background: #fce3f4;
+	}
+	.bubble.pink i {
+		color: #a5106f;
 	}
 	.hero-card .t {
 		font: 700 18px 'Hanken Grotesk',sans-serif;
@@ -390,6 +396,19 @@
 		filter: drop-shadow(0 6px 10px rgba(0, 29, 90, 0.12));
 		transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
+	/* Idle bob, staggered across the grid; it animates translate, so the hover transform still applies. */
+	.svc .art {
+		animation: idle-bob 4.5s ease-in-out infinite;
+	}
+	.svc:nth-child(4n + 2) .art {
+		animation-delay: -1.1s;
+	}
+	.svc:nth-child(4n + 3) .art {
+		animation-delay: -2.2s;
+	}
+	.svc:nth-child(4n + 4) .art {
+		animation-delay: -3.3s;
+	}
 	.svc:hover .art {
 		transform: translateY(-4px) scale(1.06) rotate(-1deg);
 	}
@@ -440,7 +459,9 @@
 		transform: translateY(-3px) rotate(-2deg);
 	}
 	.city i {
+		display: inline-block;
 		color: #005782;
+		animation: bob 2.4s ease-in-out infinite;
 	}
 	.float-card {
 		position: absolute;

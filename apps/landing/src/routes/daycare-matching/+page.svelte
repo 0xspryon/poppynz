@@ -24,7 +24,7 @@
 	<div class="hero-copy" style="gap:24px">
 		<p class="eyebrow"><span class="dash"></span>{c.hero.eyebrow}</p>
 		<h1
-			style="font:800 clamp(38px,4.6vw,60px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
+			style="font:var(--font-h1);letter-spacing:-.02em;color:#1A3375;text-wrap:balance"
 		>
 			{c.hero.title}
 		</h1>
@@ -143,7 +143,7 @@
 
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:720px">
-		<h2 style="font:800 clamp(32px,4vw,48px)/1.05 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
+		<h2 style="font:var(--font-cta);letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">
 			<a href={APP.signUp} class="btn-primary">{c.cta.primary}</a>

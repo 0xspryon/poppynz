@@ -13,7 +13,7 @@
 		<img class="bell" src="/assets/illustrations/bell.svg" width="200" height="220" alt="" aria-hidden="true" />
 		<div class="stack-16">
 			<p class="eyebrow-light"><span class="dash"></span>{c.eyebrow}</p>
-			<h2 style="font:700 clamp(28px,3.2vw,38px)/1.1 'Hanken Grotesk',sans-serif;letter-spacing:-.02em;color:#fff">
+			<h2 style="font:var(--font-h2);letter-spacing:-.02em;color:#fff">
 				{c.h2}<span class="accent">{c.h2Accent}</span>
 			</h2>
 			<p style="font:400 16px/1.6 'Inter',sans-serif;color:#B9C6E8">{c.lead}</p>

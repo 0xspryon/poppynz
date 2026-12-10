@@ -194,6 +194,8 @@ export const mailConfig = Config.all({
         .filter((entry) => entry.length > 0)
     )
   ),
+  // Public form sign-ups (the daycare waitlist) are copied to this inbox.
+  formsInbox: Config.string('FORMS_INBOX').pipe(Config.withDefault('forms@poppynz.com')),
   environment: environmentConfig,
   adminAccounts: adminAccountsList
 });

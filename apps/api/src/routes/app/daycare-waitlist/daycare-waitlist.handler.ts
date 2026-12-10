@@ -17,6 +17,7 @@ import type { SqlError } from '@effect/sql/SqlError';
 import { DaycareWaitlistRepo, type DaycareWaitlistEntry, type DaycareWaitlistInput } from '@repo/db';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
+import { Mailer, sendMailBestEffort } from '@/api/lib/mailer';
 import {
   authErrorToResponse,
   authenticate,
@@ -97,13 +98,43 @@ export const toWaitlistInput = (input: SignUp): DaycareWaitlistInput => {
   };
 };
 
-/** Validates and stores one sign-up. */
+/** The forms-inbox copy of a sign-up: one line per answer given. */
+export const waitlistMail = (entry: DaycareWaitlistInput) => {
+  const who = entry.kind === 'daycare' ? 'Daycare' : 'Family';
+  const answers: Array<[string, string | number | null]> = [
+    ['Type', who],
+    ['Daycare name', entry.daycareName],
+    ['Name', entry.name],
+    ['Email', entry.email],
+    ['Phone', entry.phone],
+    ['Postal code', entry.postalCode],
+    ['Children', entry.children],
+    ['Ages', entry.childAges],
+    ['Needs a spot', entry.startWhen],
+    ['Open spots', entry.spots],
+    ['Ages accepted', entry.agesAccepted],
+    ['Notes', entry.notes],
+    ['Language', entry.language === 'fr' ? 'French' : 'English']
+  ];
+  return {
+    subject: `Daycare waitlist: ${who.toLowerCase()} in ${entry.postalCode}`,
+    lines: answers
+      .filter(([, value]) => value !== null && value !== '')
+      .map(([label, value]) => `${label}: ${value}`)
+  };
+};
+
+/** Validates and stores one sign-up, then copies it to the forms inbox. */
 export const signUpProgram = (body: unknown, now: Date) =>
   Effect.gen(function* () {
     const input = yield* validateSignUp(body);
     if (input.website) return { joined: true as const };
     const repo = yield* DaycareWaitlistRepo;
-    yield* repo.upsert(toWaitlistInput(input), now).pipe((errors) => mapRepoError(errors));
+    const entry = toWaitlistInput(input);
+    yield* repo.upsert(entry, now).pipe((errors) => mapRepoError(errors));
+    // A copy goes to the forms inbox. Best effort: the sign-up is already saved.
+    const mailer = yield* Mailer;
+    yield* sendMailBestEffort('daycare waitlist', mailer.sendFormSubmission(waitlistMail(entry)));
     return { joined: true as const };
   });
 

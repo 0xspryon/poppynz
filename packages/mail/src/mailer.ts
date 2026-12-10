@@ -12,6 +12,7 @@ import {
   accountUnbannedMail,
   adminApprovalRequestSubmittedMail,
   adminBillingAlertMail,
+  formSubmissionMail,
   contractBillingNoticeMail,
   approvalExpiringMail,
   safetyVerificationExpiringMail,
@@ -190,6 +191,12 @@ export type ContractBillingNoticeMail = {
   locale?: MailLocale;
 };
 
+/** Goes to the forms inbox (FORMS_INBOX, default forms@poppynz.com), not to the person who signed up. */
+export type FormSubmissionMail = {
+  subject: string;
+  lines: ReadonlyArray<string>;
+};
+
 /** Recipients come from ADMIN_NOTIFICATION_EMAILS, not from the payload. */
 export type AdminBillingAlertMail = {
   subject: string;
@@ -239,6 +246,7 @@ export class Mailer extends Context.Tag('@api/lib/Mailer')<
       mail: ContractBillingNoticeMail
     ) => Effect.Effect<void, MailerError>;
     sendAdminBillingAlert: (mail: AdminBillingAlertMail) => Effect.Effect<void, MailerError>;
+    sendFormSubmission: (mail: FormSubmissionMail) => Effect.Effect<void, MailerError>;
     sendOnboardingReminder: (mail: OnboardingReminderMail) => Effect.Effect<void, MailerError>;
     sendDocumentRejected: (mail: DocumentRejectedMail) => Effect.Effect<void, MailerError>;
     sendDocumentsAccepted: (mail: DocumentsAcceptedMail) => Effect.Effect<void, MailerError>;
@@ -296,6 +304,7 @@ export const makeMailer = (config: {
   /** A monitored inbox: several mails invite a reply. */
   replyTo?: string;
   adminNotificationEmails: ReadonlyArray<string>;
+  formsInbox?: string;
   environment: AppEnvironment;
   adminAccounts: ReadonlyArray<string>;
 }): Context.Tag.Service<Mailer> => {
@@ -391,7 +400,9 @@ export const makeMailer = (config: {
     sendOnboardingReminder: (mail) =>
       deliver([mail.email], onboardingReminderMail(mail), mail.idempotencyKey),
     sendDocumentRejected: (mail) => deliver([mail.email], documentRejectedMail(mail)),
-    sendDocumentsAccepted: (mail) => deliver([mail.email], documentsAcceptedMail(mail))
+    sendDocumentsAccepted: (mail) => deliver([mail.email], documentsAcceptedMail(mail)),
+    sendFormSubmission: (mail) =>
+      deliver([config.formsInbox ?? 'forms@poppynz.com'], formSubmissionMail(mail))
   };
 };
 
@@ -424,6 +435,7 @@ export const makeMailerTest = (implementation: Partial<Context.Tag.Service<Maile
     sendAccountUnbanned: () => Effect.void,
     sendContractBillingNotice: () => Effect.void,
     sendAdminBillingAlert: () => Effect.void,
+    sendFormSubmission: () => Effect.void,
     sendOnboardingReminder: () => Effect.void,
     sendDocumentRejected: () => Effect.void,
     sendDocumentsAccepted: () => Effect.void,

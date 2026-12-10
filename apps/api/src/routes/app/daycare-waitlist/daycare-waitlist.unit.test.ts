@@ -11,6 +11,7 @@ import {
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
+import { MailerError, makeMailerTest, type FormSubmissionMail } from '@/api/lib/mailer';
 import { landingOriginFor } from './daycare-waitlist';
 import { listProgram, signUpProgram, toCsv } from './daycare-waitlist.handler';
 
@@ -46,21 +47,34 @@ const daycare = {
 const failureTag = <A, E extends { _tag: string }>(exit: Exit.Exit<A, E>) =>
   Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause))?._tag : undefined;
 
-const signUp = (body: unknown, upsert = Effect.void as Effect.Effect<void, SqlError>) => {
+const signUp = (
+  body: unknown,
+  upsert = Effect.void as Effect.Effect<void, SqlError>,
+  mailFails = false
+) => {
   const stored: Array<DaycareWaitlistInput> = [];
+  const mailed: Array<FormSubmissionMail> = [];
   const result = Effect.runPromiseExit(
     signUpProgram(body, NOW).pipe(
       Effect.provide(
-        makeDaycareWaitlistRepoTest({
-          upsert: (input) => {
-            stored.push(input);
-            return upsert;
-          }
-        })
+        Layer.mergeAll(
+          makeDaycareWaitlistRepoTest({
+            upsert: (input) => {
+              stored.push(input);
+              return upsert;
+            }
+          }),
+          makeMailerTest({
+            sendFormSubmission: (mail) => {
+              mailed.push(mail);
+              return mailFails ? Effect.fail(new MailerError({ cause: 'down' })) : Effect.void;
+            }
+          })
+        )
       )
     )
   );
-  return { result, stored };
+  return { result, stored, mailed };
 };
 
 describe('signUpProgram', () => {
@@ -84,6 +98,32 @@ describe('signUpProgram', () => {
         language: 'fr'
       }
     ]);
+  });
+
+  it('copies the sign-up to the forms inbox, answers only', async () => {
+    const { result, mailed } = signUp(daycare);
+    expect(Exit.isSuccess(await result)).toBe(true);
+    expect(mailed).toEqual([
+      {
+        subject: 'Daycare waitlist: daycare in L5B 2C3',
+        lines: [
+          'Type: Daycare',
+          'Daycare name: Maple Lane Home Daycare',
+          'Name: Ana Lopes',
+          'Email: ana@maplelane.test',
+          'Postal code: L5B 2C3',
+          'Open spots: 2',
+          'Ages accepted: 18 months to 4 years',
+          'Language: English'
+        ]
+      }
+    ]);
+  });
+
+  it('still saves the sign-up when the email fails', async () => {
+    const { result, stored } = signUp(family, Effect.void, true);
+    expect(Exit.isSuccess(await result)).toBe(true);
+    expect(stored).toHaveLength(1);
   });
 
   it('stores a daycare sign-up without family fields', async () => {
@@ -120,9 +160,10 @@ describe('signUpProgram', () => {
   });
 
   it('accepts but drops a bot that filled the honeypot', async () => {
-    const { result, stored } = signUp({ ...family, website: 'http://spam.test' });
+    const { result, stored, mailed } = signUp({ ...family, website: 'http://spam.test' });
     expect(Exit.isSuccess(await result)).toBe(true);
     expect(stored).toEqual([]);
+    expect(mailed).toEqual([]);
   });
 
   it('reports a database failure as one', async () => {

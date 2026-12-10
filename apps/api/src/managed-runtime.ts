@@ -63,6 +63,7 @@ import { FamilySearchIndexDefault, ProviderSearchIndexDefault } from '@repo/type
 import { Layer, ManagedRuntime } from 'effect';
 import type { AppRuntime } from './app-env';
 import { AuthServiceLive } from './lib/effect-auth';
+import { FormsSheetLive } from './lib/forms-sheet';
 import { MailerLive } from './lib/mailer';
 import { SigninServiceLive } from './routes/app/auth/signin/signin.handler';
 import { SignupServiceLive } from './routes/app/auth/signup/signup.handler';
@@ -126,6 +127,7 @@ const BaseLive = Layer.mergeAll(
   NotificationHubLive,
   GooglePlacesLive,
   MailerLive,
+  FormsSheetLive,
   ObjectStorageLive,
   ProviderSearchQueueLive,
   ProviderSearchIndexDefault,

@@ -11,6 +11,7 @@ import {
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
+import { FormsSheetError, makeFormsSheetTest, type FormsSheetRow } from '@/api/lib/forms-sheet';
 import { MailerError, makeMailerTest, type FormSubmissionMail } from '@/api/lib/mailer';
 import { landingOriginFor } from './daycare-waitlist';
 import {
@@ -62,6 +63,7 @@ const signUp = (
   const stored: Array<DaycareWaitlistInput> = [];
   const mailed: Array<FormSubmissionMail> = [];
   const windows: Array<Date> = [];
+  const rows: Array<FormsSheetRow> = [];
   const result = Effect.runPromiseExit(
     signUpProgram(body, NOW).pipe(
       Effect.provide(
@@ -81,12 +83,18 @@ const signUp = (
               mailed.push(mail);
               return mailFails ? Effect.fail(new MailerError({ cause: 'down' })) : Effect.void;
             }
+          }),
+          makeFormsSheetTest({
+            append: (row) => {
+              rows.push(row);
+              return mailFails ? Effect.fail(new FormsSheetError({ cause: 'down' })) : Effect.void;
+            }
           })
         )
       )
     )
   );
-  return { result, stored, mailed, windows };
+  return { result, stored, mailed, windows, rows };
 };
 
 describe('signUpProgram', () => {
@@ -132,7 +140,20 @@ describe('signUpProgram', () => {
     ]);
   });
 
-  it('still saves the sign-up when the email fails', async () => {
+  it('adds a Sheet row with every column, blanks included', async () => {
+    const { result, rows } = signUp(daycare);
+    expect(Exit.isSuccess(await result)).toBe(true);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].sheet).toBe('Daycare waitlist');
+    expect(rows[0].values.map(([column]) => column)).toEqual([
+      'Signed up (UTC)', 'Type', 'Daycare name', 'Name', 'Email', 'Phone', 'Postal code',
+      'Children', 'Ages', 'Needs a spot', 'Open spots', 'Ages accepted', 'Notes', 'Language'
+    ]);
+    expect(rows[0].values[0][1]).toBe('2026-12-10 15:00');
+    expect(rows[0].values.find(([column]) => column === 'Phone')?.[1]).toBeNull();
+  });
+
+  it('still saves the sign-up when the email and the Sheet fail', async () => {
     const { result, stored } = signUp(family, Effect.void, true);
     expect(Exit.isSuccess(await result)).toBe(true);
     expect(stored).toHaveLength(1);

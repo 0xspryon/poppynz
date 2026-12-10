@@ -17,6 +17,7 @@ import type { SqlError } from '@effect/sql/SqlError';
 import { DaycareWaitlistRepo, type DaycareWaitlistEntry, type DaycareWaitlistInput } from '@repo/db';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
+import { FormsSheet } from '@/api/lib/forms-sheet';
 import { Mailer, sendMailBestEffort } from '@/api/lib/mailer';
 import {
   authErrorToResponse,
@@ -105,10 +106,10 @@ export const toWaitlistInput = (input: SignUp): DaycareWaitlistInput => {
   };
 };
 
-/** The forms-inbox copy of a sign-up: one line per answer given. */
-export const waitlistMail = (entry: DaycareWaitlistInput) => {
+/** Every answer, labelled, in the order the Sheet's columns and the email use. */
+const waitlistAnswers = (entry: DaycareWaitlistInput): Array<[string, string | number | null]> => {
   const who = entry.kind === 'daycare' ? 'Daycare' : 'Family';
-  const answers: Array<[string, string | number | null]> = [
+  return [
     ['Type', who],
     ['Daycare name', entry.daycareName],
     ['Name', entry.name],
@@ -123,6 +124,18 @@ export const waitlistMail = (entry: DaycareWaitlistInput) => {
     ['Notes', entry.notes],
     ['Language', entry.language === 'fr' ? 'French' : 'English']
   ];
+};
+
+/** The Google Sheet row: every column, blanks included, with the time first. */
+export const waitlistSheetRow = (entry: DaycareWaitlistInput, now: Date) => ({
+  sheet: 'Daycare waitlist',
+  values: [['Signed up (UTC)', now.toISOString().replace('T', ' ').slice(0, 16)] as const, ...waitlistAnswers(entry)]
+});
+
+/** The forms-inbox copy of a sign-up: one line per answer given. */
+export const waitlistMail = (entry: DaycareWaitlistInput) => {
+  const who = entry.kind === 'daycare' ? 'Daycare' : 'Family';
+  const answers = waitlistAnswers(entry);
   return {
     subject: `Daycare waitlist: ${who.toLowerCase()} in ${entry.postalCode}`,
     lines: answers
@@ -146,6 +159,11 @@ export const signUpProgram = (body: unknown, now: Date) =>
     // A copy goes to the forms inbox. Best effort: the sign-up is already saved.
     const mailer = yield* Mailer;
     yield* sendMailBestEffort('daycare waitlist', mailer.sendFormSubmission(waitlistMail(entry)));
+    // And a row in the Google Sheet, also best effort.
+    const sheet = yield* FormsSheet;
+    yield* sheet
+      .append(waitlistSheetRow(entry, now))
+      .pipe(Effect.catchAll((error) => Effect.logWarning('daycare waitlist sheet row failed', error)));
     return { joined: true as const };
   });
 

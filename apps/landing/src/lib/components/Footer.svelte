@@ -42,7 +42,7 @@
 			</div>
 		{/each}
 	</div>
-	<p class="ftr-a11y">{c.accessibility}</p>
+	<p class="ftr-a11y">{#each c.accessibility as line, i}{#if i}<br />{/if}{line}{/each}</p>
 	<div class="ftr-bottom">
 		<span class="ftr-legal">
 			<span>{c.copyright}</span>

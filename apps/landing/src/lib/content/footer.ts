@@ -15,7 +15,7 @@ export type FooterContent = {
   /** Second line of the footer bottom, before the heart. */
   madeWith: string;
   /** Accessibility line (text pack #39). */
-  accessibility: string;
+  accessibility: string[];
 };
 
 export const FOOTER: Localized<FooterContent> = {
@@ -38,7 +38,7 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz",
     madeWith: "Made with care in Toronto, ON",
-    accessibility: "Need this information in another format? Contact us at support@poppynz.com or 647-792-7762.",
+    accessibility: ["Need this information in another format?", "Contact us at support@poppynz.com or 647-792-7762."],
   },
   fr: {
     tagline: "Des aides familiales vérifiées pour les familles canadiennes. La confiance va dans les deux sens.",
@@ -59,6 +59,6 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz",
     madeWith: "Conçu avec soin à Toronto (Ontario)",
-    accessibility: "Vous avez besoin de cette information dans un autre format? Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762.",
+    accessibility: ["Vous avez besoin de cette information dans un autre format?", "Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762."],
   },
 };

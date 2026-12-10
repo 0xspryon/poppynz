@@ -14,7 +14,6 @@ export type FooterContent = {
   copyright: string;
   /** Second line of the footer bottom, before the heart. */
   madeWith: string;
-  prices: string;
   /** Accessibility line (text pack #39). */
   accessibility: string;
 };
@@ -39,7 +38,6 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz",
     madeWith: "Made with care in Toronto, ON",
-    prices: "Prices in CAD",
     accessibility: "Need this information in another format? Contact us at support@poppynz.com or 647-792-7762.",
   },
   fr: {
@@ -61,7 +59,6 @@ export const FOOTER: Localized<FooterContent> = {
     ],
     copyright: "© 2026 Full St3am Ahead Inc., faisant affaire sous le nom Poppynz",
     madeWith: "Conçu avec soin à Toronto (Ontario)",
-    prices: "Prix en CAD",
     accessibility: "Vous avez besoin de cette information dans un autre format? Écrivez-nous à support@poppynz.com ou appelez le 647-792-7762.",
   },
 };

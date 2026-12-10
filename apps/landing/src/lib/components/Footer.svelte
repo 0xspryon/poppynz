@@ -47,7 +47,7 @@
 		<span class="ftr-legal">
 			<span>{c.copyright}</span>
 			<span style="display:inline-flex;align-items:center;gap:6px"
-				>{c.madeWith} <i class="las la-heart heart"></i> · {c.prices}</span
+				>{c.madeWith} <i class="las la-heart heart"></i></span
 			>
 		</span>
 		<LangSwitch />

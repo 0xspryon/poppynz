@@ -10,7 +10,7 @@
 
 **Contact:** support@poppynz.com
 
-These Terms of Service and Payment Policy (the “Terms”) form a binding agreement between you and Full St3am Ahead Inc., doing business as Poppynz (“Poppynz,” “we,” “us,” or “our”). They govern your access to and use of the Poppynz website, applications, communications, payment features, daycare interest-list services, and related offerings (collectively, the “Platform”).
+These Terms of Service and Payment Policy (the “Terms”) form a binding agreement between you and Full St3am Ahead Inc. dba Poppynz (“Poppynz,” “we,” “us,” or “our”). They govern your access to and use of the Poppynz website, applications, communications, payment features, daycare interest-list services, and related offerings (collectively, the “Platform”).
 
 Important: Poppynz is a marketplace platform. Except where Poppynz expressly enters into a separate written employment agreement, Poppynz does not itself provide the household, care, tutoring, pet, yard, or daycare services listed on the Platform.
 

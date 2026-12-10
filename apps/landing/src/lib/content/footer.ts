@@ -35,7 +35,7 @@ export const FOOTER: Localized<FooterContent> = {
       { heading: "Legal", links: [
         { label: "Privacy Policy", page: "privacy" }, { label: "Terms of Service", page: "terms" }, { label: "Service Agreement", page: "agreement" } ] },
     ],
-    copyright: "© 2026 Full St3am Ahead Inc., doing business as Poppynz · Made with care in Toronto, ON",
+    copyright: "© 2026 Full St3am Ahead Inc. dba Poppynz · Made with care in Toronto, ON",
     prices: "Prices in CAD",
     accessibility: "Need this information in another format? Contact us at support@poppynz.com or 647-792-7762.",
   },

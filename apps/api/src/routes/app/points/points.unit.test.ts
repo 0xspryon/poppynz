@@ -84,7 +84,7 @@ describe('summaryProgram', () => {
         }
       ],
       rewards: [{ key: 'care-hour', points: 500 }],
-      rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10 }
+      rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10, waitlistSignupPoints: 100 }
     });
   });
 

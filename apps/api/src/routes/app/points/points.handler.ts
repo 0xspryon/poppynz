@@ -18,6 +18,7 @@ import {
   POINTS_SETTLE_DAYS,
   REFERRAL_BONUS_POINTS,
   REFERRAL_QUALIFYING_MINUTES,
+  WAITLIST_SIGNUP_POINTS,
   findReward,
   rewardsFor,
   type PointsRole
@@ -109,7 +110,8 @@ export const summaryProgram = (userId: string, role: string | null | undefined) 
         pointsPerPaidHour: POINTS_PER_PAID_HOUR,
         settleDays: POINTS_SETTLE_DAYS,
         referralBonusPoints: REFERRAL_BONUS_POINTS,
-        referralQualifyingHours: REFERRAL_QUALIFYING_MINUTES / 60
+        referralQualifyingHours: REFERRAL_QUALIFYING_MINUTES / 60,
+        waitlistSignupPoints: WAITLIST_SIGNUP_POINTS
       }
     };
   });

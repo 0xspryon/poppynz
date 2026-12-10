@@ -58,6 +58,12 @@ export type AwardReferralBonusesInput = AwardPaidHoursInput & {
   qualifyingMinutes: number;
 };
 
+export type AwardWaitlistSignupsInput = {
+  /** Accounts made before this time earn nothing. */
+  programStart: Date;
+  points: number;
+};
+
 export class PointsRepo extends Context.Tag('@repo/db/PointsRepo')<
   PointsRepo,
   {
@@ -99,6 +105,10 @@ export class PointsRepo extends Context.Tag('@repo/db/PointsRepo')<
     /** Awards each referrer once, when the person they referred reaches the
      * qualifying paid minutes. Safe to run any number of times. */
     awardReferralBonuses: (input: AwardReferralBonusesInput) => Effect.Effect<number, SqlError>;
+    /** Welcomes each person who joined the daycare waitlist before making a
+     * family or helper account with that verified email. Once per person;
+     * safe to run any number of times. */
+    awardWaitlistSignups: (input: AwardWaitlistSignupsInput) => Effect.Effect<number, SqlError>;
   }
 >() {}
 
@@ -173,6 +183,30 @@ export const awardReferralBonusesSql = `with paid as (${paidSessionsSql}),
                       from first_referral f
                       join minutes m on m.user_id = f.referred_user_id
                      where m.total >= $4
+                    on conflict (source_key) do nothing
+                    returning 1
+                  )
+             select count(*)::int as inserted from inserted`;
+
+/** $1 program start (ISO string), $2 points. The waitlist entry must come
+ * first: they came to Poppynz from the list. */
+export const awardWaitlistSignupsSql = `with joined as (
+                    select u.id as user_id
+                      from app_db."user" u
+                     where u.email_verified
+                       and coalesce(u.banned, false) = false
+                       and u.role in ('family', 'service-provider')
+                       and u.created_at >= ($1::timestamptz at time zone 'UTC')
+                       and exists (
+                         select 1 from app_db.daycare_waitlist w
+                          where w.deleted_at is null
+                            and lower(w.email) = lower(u.email)
+                            and w.created_at <= u.created_at)
+                  ),
+                  inserted as (
+                    insert into app_db.points_ledger (user_id, points, kind, source_key)
+                    select user_id, $2::int, 'waitlist_signup', 'waitlist:' || user_id
+                      from joined
                     on conflict (source_key) do nothing
                     returning 1
                   )
@@ -354,6 +388,10 @@ export const PointsRepoLive = Layer.effect(
             awardReferralBonusesSql,
             [programStart.toISOString(), endedBy.toISOString(), bonusPoints, qualifyingMinutes]
           )
+          .pipe(Effect.map((rows) => Number(rows[0]?.inserted ?? 0))),
+      awardWaitlistSignups: ({ programStart, points }) =>
+        sqlClient
+          .unsafe<{ inserted: number }>(awardWaitlistSignupsSql, [programStart.toISOString(), points])
           .pipe(Effect.map((rows) => Number(rows[0]?.inserted ?? 0)))
     };
   })
@@ -372,5 +410,6 @@ export const makePointsRepoTest = (implementation: Partial<Context.Tag.Service<P
     adjust: () => Effect.die('adjust not stubbed'),
     awardPaidHours: () => Effect.succeed(0),
     awardReferralBonuses: () => Effect.succeed(0),
+    awardWaitlistSignups: () => Effect.succeed(0),
     ...implementation
   });

@@ -4,7 +4,8 @@ import {
   POINTS_PROGRAM_START,
   POINTS_SETTLE_DAYS,
   REFERRAL_BONUS_POINTS,
-  REFERRAL_QUALIFYING_MINUTES
+  REFERRAL_QUALIFYING_MINUTES,
+  WAITLIST_SIGNUP_POINTS
 } from '@repo/points';
 import { Effect } from 'effect';
 
@@ -12,7 +13,8 @@ const dayMs = 24 * 60 * 60 * 1000;
 
 /**
  * Daily sweep: points for paid sessions that have settled (ended at least
- * POINTS_SETTLE_DAYS ago), then referral bonuses. Both inserts are keyed by
+ * POINTS_SETTLE_DAYS ago), then referral bonuses, then waitlist welcomes.
+ * Every insert are keyed by
  * what earned them, so re-runs and retries never award anything twice.
  */
 export const processPointsAward = (now: Date) =>
@@ -29,5 +31,9 @@ export const processPointsAward = (now: Date) =>
       bonusPoints: REFERRAL_BONUS_POINTS,
       qualifyingMinutes: REFERRAL_QUALIFYING_MINUTES
     });
-    return { paidHours, referralBonuses };
+    const waitlistSignups = yield* repo.awardWaitlistSignups({
+      programStart: POINTS_PROGRAM_START,
+      points: WAITLIST_SIGNUP_POINTS
+    });
+    return { paidHours, referralBonuses, waitlistSignups };
   });

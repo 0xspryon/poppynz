@@ -99,6 +99,10 @@
 						hours: data.rules.referralQualifyingHours
 					})}
 				</li>
+				<li>
+					<i class="las la-clipboard-list text-primary" aria-hidden="true"></i>
+					{m.points_rule_waitlist({ points: data.rules.waitlistSignupPoints })}
+				</li>
 			</ul>
 			<p class="mt-3 text-xs text-outline">{m.points_terms_note()}</p>
 		</div>

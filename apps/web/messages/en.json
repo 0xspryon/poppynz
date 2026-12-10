@@ -3675,5 +3675,7 @@
 	"admin_points_adjust_points": "Points (+/-)",
 	"admin_points_adjust_reason": "Reason",
 	"admin_points_adjust_submit": "Save adjustment",
-	"admin_points_adjusted": "Saved. New balance: {balance}."
+	"admin_points_adjusted": "Saved. New balance: {balance}.",
+	"points_rule_waitlist": "{points} welcome points if you joined the daycare waitlist before making your account.",
+	"points_entry_waitlist_signup": "Welcome from the daycare waitlist"
 }

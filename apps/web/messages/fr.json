@@ -3675,5 +3675,7 @@
 	"admin_points_adjust_points": "Points (+/-)",
 	"admin_points_adjust_reason": "Raison",
 	"admin_points_adjust_submit": "Enregistrer l’ajustement",
-	"admin_points_adjusted": "Enregistré. Nouveau solde : {balance}."
+	"admin_points_adjusted": "Enregistré. Nouveau solde : {balance}.",
+	"points_rule_waitlist": "{points} points de bienvenue si vous vous êtes inscrit à la liste d’attente garderie avant de créer votre compte.",
+	"points_entry_waitlist_signup": "Bienvenue de la liste d’attente garderie"
 }

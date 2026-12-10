@@ -10,6 +10,7 @@ them on rewards. Points have no cash value. The rules are in one file,
 |---|---|---|
 | Paid care | 10 per hour, to the family **and** the helper | 7 days after the session ends |
 | Referral | 200, to the person who sent the invite | When the person they invited reaches 10 paid hours |
+| Waitlist welcome | 100, once | When someone who joined the daycare waitlist makes a family or helper account with the same email (verified), after joining the list |
 
 - "Paid" means the session was completed and its money was collected: its billing cycle was
   captured, or (an extra session charged on its own) its charge went through. Disputed,
@@ -35,14 +36,9 @@ Admins can also add or remove points with a reason (never below 0).
 At 10 points an hour, a family earns a free hour after 50 paid hours (about 2% back). A helper
 earns $10 off a check after 30 paid hours.
 
-## Before launch: Kay
+## Approved
 
-- Have the lawyer read the line shown on the Points page: "Points have no cash value and can't
-  be bought or transferred. Poppynz may change how points are earned and what they can be used
-  for, with notice. Points you already have keep their value until then." Add a matching
-  section to the Terms.
-- Check the reward amounts against margins with the accountant.
-- Points do not expire yet.
+Kay approved the points terms line and the reward amounts on 10 December 2026. Points do not expire yet.
 
 ## Deploy: Springfield
 

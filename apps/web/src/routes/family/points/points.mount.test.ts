@@ -37,7 +37,7 @@ const summary = (balance: number) => ({
 		],
 		redemptions: [],
 		rewards: [{ key: 'care-hour', points: 500 }],
-		rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10 }
+		rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10, waitlistSignupPoints: 100 }
 	}
 });
 
@@ -58,6 +58,7 @@ describe('family points page', () => {
 		expect(shown).toContain('120');
 		expect(shown).toContain('10 points for every paid hour of care, added 7 days after the session.');
 		expect(shown).toContain('200 bonus points when someone you invited reaches 10 paid hours of care.');
+		expect(shown).toContain('100 welcome points if you joined the daycare waitlist before making your account.');
 		expect(shown).toContain('1 hour of care');
 		expect(shown).toContain('Paid care');
 		expect(shown).toContain('+20');

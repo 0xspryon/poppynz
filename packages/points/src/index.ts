@@ -26,6 +26,10 @@ export const POINTS_PROGRAM_START = new Date('2026-12-01T00:00:00.000Z');
 export const REFERRAL_BONUS_POINTS = 200;
 export const REFERRAL_QUALIFYING_MINUTES = 10 * 60;
 
+/** A one-time welcome for someone who joined the daycare waitlist and then
+ * made a family or helper account with the same (verified) email. */
+export const WAITLIST_SIGNUP_POINTS = 100;
+
 /** Whole points for a paid session's minutes, rounded down. */
 export const pointsForMinutes = (minutes: number) =>
   minutes > 0 ? Math.floor((minutes * POINTS_PER_PAID_HOUR) / 60) : 0;
@@ -61,6 +65,7 @@ export const findReward = (key: string, role: PointsRole) =>
 export type PointsEntryKind =
   | 'paid_hours'
   | 'referral_bonus'
+  | 'waitlist_signup'
   | 'redemption'
   | 'redemption_refund'
   | 'adjustment';

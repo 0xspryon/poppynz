@@ -116,13 +116,13 @@ const en: HelpersContent = {
   },
   major: {
     eyebrow: "Grow With Poppynz",
-    title: "Become a", titleAccent: "Major-domo",
-    lead: "Major-domo marks helpers with a sustained record on Poppynz, completed agreements, verified credentials, and a clean review history. It shows on your profile and tells families they’re talking to someone with a track record here.",
+    title: "Become a", titleAccent: "Majordomo",
+    lead: "Majordomo marks helpers with a sustained record on Poppynz, completed agreements, verified credentials, and a clean review history. It shows on your profile and tells families they’re talking to someone with a track record here.",
     rows: [
       { n: "01", text: "Approved Mom Helper with a complete profile" },
       { n: "02", text: "A sustained record of completed written agreements" },
       { n: "03", text: "Verified credentials where relevant (First Aid, ECE, PSW)" },
-      { n: "04", text: "Poppynz Review of your history, then the Major-domo title" },
+      { n: "04", text: "Poppynz Review of your history, then the Majordomo title" },
     ],
   },
   faq: {
@@ -132,7 +132,8 @@ const en: HelpersContent = {
     items: [
       { q: "Do I need to be a mother to be a Mom Helper?", a: "No. “Mom Helper” is the name for the role, not a requirement. Students, retirees, care workers and parents of any kind all help on Poppynz. You must be 18 or older." },
       { q: "Who pays for the background check?", a: "You do, but it’s often very little. If you already have valid checks, just upload them to your profile and a Poppynz admin reviews them. You only pay for checks you still need, ordered through our partner Credibled from inside the app: Credibled’s cost for each check, plus a small Poppynz administration fee and sales tax. You see the full total before you pay, and nothing is charged until you confirm." },
-      { q: "How long does approval take?", a: "Identity and credential review is usually quick. Vulnerable Sector Checks depend on your local police service and can take from a few days to several weeks. You can build your profile while you wait." },
+      { q: "How long does approval take?", a: "Identity and credential review is usually quick, and the enhanced criminal record check through Credibled typically takes a few days. If you’re also getting a Vulnerable Sector Check (optional, shown as a badge), that depends on your local police service and can take from a few days to several weeks. You can build your profile while you wait." },
+      { q: "Is Majordomo only for men?", a: "No. Majordomo is a title of rank for every helper who earns it, whatever their gender, just as “Mom Helper” is our brand name for every helper, not only mothers." },
       { q: "Can I decline a family?", a: "Yes, always. You choose who to reply to and which agreements to sign. Every family you hear from has completed a safety check." },
       { q: "When and how do I get paid?", a: "After each tracked session, at your agreed rate minus the 15% service fee, in CAD to your linked account." },
       { q: "Can I be referred by someone already on Poppynz?", a: "Yes. Members can vouch for you to join. A referral speeds up the introduction but the same checks and admin review still apply." },
@@ -230,13 +231,13 @@ const fr: HelpersContent = {
   },
   major: {
     eyebrow: "Évoluez avec Poppynz",
-    title: "Devenez", titleAccent: "Major-domo",
-    lead: "Le statut de Major-domo distingue les aides familiales au parcours soutenu sur Poppynz : ententes menées à terme, attestations vérifiées et historique de révision sans tache. Il apparaît sur votre profil et indique aux familles qu’elles s’adressent à quelqu’un qui a fait ses preuves ici.",
+    title: "Devenez", titleAccent: "Majordomo",
+    lead: "Le statut de Majordomo distingue les aides familiales au parcours soutenu sur Poppynz : ententes menées à terme, attestations vérifiées et historique de révision sans tache. Il apparaît sur votre profil et indique aux familles qu’elles s’adressent à quelqu’un qui a fait ses preuves ici.",
     rows: [
       { n: "01", text: "Aide familiale approuvée avec un profil complet" },
       { n: "02", text: "Un parcours soutenu d’ententes écrites menées à terme" },
       { n: "03", text: "Attestations vérifiées lorsque pertinent (premiers soins, ÉPE, PSSP)" },
-      { n: "04", text: "Révision Poppynz de votre historique, puis le titre de Major-domo" },
+      { n: "04", text: "Révision Poppynz de votre historique, puis le titre de Majordomo" },
     ],
   },
   faq: {
@@ -246,7 +247,8 @@ const fr: HelpersContent = {
     items: [
       { q: "Faut-il être mère pour devenir aide familiale?", a: "Non. « Aide familiale » est le nom du rôle, pas une exigence. Des étudiants, des retraités, des travailleurs de la santé et des parents de toutes sortes donnent un coup de main sur Poppynz. Vous devez avoir 18 ans ou plus." },
       { q: "Qui paie la vérification des antécédents?", a: "C’est vous, mais c’est souvent très peu. Si vous avez déjà des vérifications valides, téléversez-les simplement dans votre profil et un membre de l’équipe Poppynz les examine. Vous ne payez que les vérifications qu’il vous manque, commandées auprès de notre partenaire Credibled depuis l’application : le coût de Credibled pour chaque vérification, des frais d’administration modestes de Poppynz et les taxes. Vous voyez le total avant de payer, et rien n’est facturé avant votre confirmation." },
-      { q: "Combien de temps prend l’approbation?", a: "La révision de l’identité et des attestations est généralement rapide. Les vérifications du secteur vulnérable dépendent de votre service de police local et peuvent prendre de quelques jours à plusieurs semaines. Vous pouvez bâtir votre profil pendant l’attente." },
+      { q: "Combien de temps prend l’approbation?", a: "La révision de l’identité et des attestations est généralement rapide, et la vérification approfondie du casier judiciaire auprès de Credibled prend habituellement quelques jours. Si vous obtenez aussi une vérification du secteur vulnérable (facultative, affichée en badge), le délai dépend de votre service de police local et peut aller de quelques jours à plusieurs semaines. Vous pouvez bâtir votre profil pendant l’attente." },
+      { q: "Le titre Majordomo est-il réservé aux hommes?", a: "Non. Majordomo est un titre de rang pour toute aide qui l’obtient, quel que soit son genre, tout comme « Mom Helper » est notre nom de marque pour toutes nos aides, pas seulement les mères." },
       { q: "Puis-je refuser une famille?", a: "Oui, toujours. Vous choisissez à qui répondre et quelles ententes signer. Chaque famille qui vous écrit a effectué une vérification de sécurité." },
       { q: "Quand et comment suis-je payée?", a: "Après chaque séance suivie, au tarif convenu moins les frais de service de 15 %, en CAD dans votre compte lié." },
       { q: "Puis-je être recommandée par quelqu’un déjà sur Poppynz?", a: "Oui. Les membres peuvent vous recommander pour vous inviter à vous joindre. Une recommandation accélère la présentation, mais les mêmes vérifications et la même révision par l’équipe s’appliquent." },

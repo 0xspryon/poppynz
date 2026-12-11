@@ -179,7 +179,7 @@
 	</div>
 </section>
 
-<section data-section="Major-domo" class="sec wrap">
+<section data-section="Majordomo" class="sec wrap">
 	<div class="grid-2 md-panel card-shadow">
 		<div class="stack-20" style="align-self:stretch">
 			<p class="eyebrow md-eyebrow"><span class="dash"></span>{c.major.eyebrow}</p>
@@ -215,7 +215,7 @@
 </section>
 
 <style>
-	/* Major-domo: a pink tinted card like the "Why become a Mom Helper" cards above it. */
+	/* Majordomo: a pink tinted card like the "Why become a Mom Helper" cards above it. */
 	.md-panel {
 		position: relative;
 		overflow: hidden;

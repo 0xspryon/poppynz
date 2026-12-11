@@ -7,7 +7,7 @@ import type { Lang, Localized } from "./types";
  *
  * English is the copy of the original static site (apps/landing-page). French uses the
  * terminology already established in content/home.ts, content/helpers.ts and content/legal.ts
- * ("aide familiale", "garderie", "séance", "courriel", "LPRPDE", "ÉPE"/"PSSP", "Major-domo"
+ * ("aide familiale", "garderie", "séance", "courriel", "LPRPDE", "ÉPE"/"PSSP", "Majordomo"
  * untranslated), and literal U+00A0 no-break spaces before ":", "?", "%", "$" and inside
  * guillemets, exactly as the other French content files do. The article bodies live beside this
  * file as HTML (`content/blog/<key>.<lang>.html`, read by `blogBody()`) because they are long-form

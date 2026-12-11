@@ -65,6 +65,7 @@ export const appAc = createAccessControl({
   // Poppynz Points: `read` your balance and history, `redeem` your own points
   // on a reward. `manage` (admins) handles reward requests and adjusts balances.
   points: ['read', 'redeem', 'manage'],
+  onboarding: ['list', 'contact'],
   // Tier 3 step 5: the reimbursements and obligations ledger and its
   // reports — reading it, adding notes, marking a settled item reconciled
   // (audited). Moving money stays with the admin queues (`payoutQueue`,
@@ -162,6 +163,7 @@ export const adminRole = appAc.newRole({
   reconciliation: ['read', 'run', 'resolve'],
   referral: ['read', 'write'],
   points: ['read', 'redeem', 'manage'],
+  onboarding: ['list', 'contact'],
   reimbursements: ['read', 'note', 'reconcile'],
   refundQueue: ['read', 'write'],
   safetyVerification: ['read', 'write', 'review'],

@@ -75,6 +75,7 @@
 			icon: 'la-shield-alt'
 		},
 		{ href: resolve('/admin/users'), label: m.nav_admin_users(), icon: 'la-users' },
+		{ href: resolve('/admin/onboarding'), label: m.nav_admin_onboarding(), icon: 'la-route' },
 		{
 			href: resolve('/admin/user-searches'),
 			label: m.nav_admin_user_searches(),

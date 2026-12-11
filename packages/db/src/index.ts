@@ -47,6 +47,7 @@ export * from './repos/user-dismissal-repo';
 export * from './repos/platform-settings-repo';
 export * from './repos/applicant-interview-repo';
 export * from './repos/onboarding-mail-repo';
+export * from './repos/admin-onboarding-repo';
 export * from './repos/daycare-waitlist-repo';
 
 // TEMPORARY — remove with migration 0018 after the staging webhook run.

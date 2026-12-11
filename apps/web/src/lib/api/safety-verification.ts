@@ -70,7 +70,8 @@ export interface SafetyDocumentSubmission {
 	issuingAuthority: string;
 	documentNumber: string;
 	issuedOn: string;
-	expiresOn: string;
+	/** Omitted: the API sets it from the issue date and the policy window. */
+	expiresOn?: string;
 }
 
 /**
@@ -131,7 +132,7 @@ export async function submitSafetyDocument(
 				filename: input.file.name,
 				fileKey: presigned.data.fileKey,
 				issuedOn: input.issuedOn,
-				expiresOn: input.expiresOn
+				...(input.expiresOn ? { expiresOn: input.expiresOn } : {})
 			}
 		})
 	);

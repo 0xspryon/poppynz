@@ -181,6 +181,10 @@ export const buildDocumentChecklist = (
           // A criminal record check carries no expiry of its own: an upload
           // needs its issue date and must fall inside this many months of it.
           validForMonths: isCriminalRecordCheck(type) ? validityMonths : null,
+          // When set, the expiry is worked out as the issue date plus this
+          // many months, so the upload form asks only for the issue date.
+          expiresAfterMonths:
+            isSafetyGate || isCriminalRecordCheck(type) ? validityMonths : type.validityMonths,
           status: isSafetyGate
             ? safetyVerificationChecklistStatus(verification, today)
             : document

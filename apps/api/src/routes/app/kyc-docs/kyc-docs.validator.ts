@@ -21,6 +21,11 @@ export const kycDocumentTypeCreateSchema = Schema.Struct({
   appliesToRole: Schema.optional(Schema.Literal('service-provider', 'family')),
   isOptional: Schema.Boolean,
   requiresExpiryDate: Schema.Boolean,
+  // Months the document stays valid after its issue date; the expiry is then
+  // worked out from the issue date. Null = the applicant types the expiry.
+  validityMonths: Schema.optional(
+    Schema.NullOr(Schema.Number.pipe(Schema.int(), Schema.between(1, 120)))
+  ),
   // Null means upload-only. Constraining to the known catalogue stops an
   // admin saving a value the API would later reject at order time.
   credibledCheckTypeValue: Schema.optional(

@@ -3754,5 +3754,14 @@
 	"admin_onboarding_error_send_failed": "Le courriel n’a pas pu être envoyé. Veuillez réessayer.",
 	"admin_onboarding_error_invalid_contact": "Choisissez comment vous l’avez jointe. La note peut compter jusqu’à 2000 caractères.",
 	"admin_onboarding_error_signed_out": "Veuillez vous reconnecter.",
-	"admin_onboarding_error_forbidden": "Votre compte ne peut pas voir l’intégration."
+	"admin_onboarding_error_forbidden": "Votre compte ne peut pas voir l’intégration.",
+	"verify_upload_valid_until_auto": "Valide jusqu’au {date} : {period} après la date de délivrance.",
+	"verify_upload_expires_auto": "Expire le {date} : {period} après la date de délivrance.",
+	"verify_upload_expiry_auto_pending": "Indiquez la date de délivrance. L’expiration est fixée {period} plus tard.",
+	"verify_period_months": "{count} mois",
+	"verify_period_years": "{count} ans",
+	"verify_upload_expiry_override": "Ma carte indique une autre date d’expiration",
+	"verify_upload_expiry_on_card": "Date d’expiration sur la carte · facultatif",
+	"admin_doctypes_validity_legend": "Valide pendant (mois après la date de délivrance) · facultatif",
+	"admin_doctypes_validity_hint": "Pour les documents qui durent un temps fixe, comme le secourisme (36). La personne indique la date de délivrance et l’expiration est calculée pour elle. Laissez vide si elle doit saisir la date d’expiration inscrite sur le document."
 }

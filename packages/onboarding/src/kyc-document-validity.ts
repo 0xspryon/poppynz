@@ -28,6 +28,13 @@ export const issueDateRequiredMessage = 'Enter the date the check was issued.';
 export const checkLapsedMessage = (months: number) =>
   `A criminal record check is valid for ${months} months from its issue date — this one has lapsed.`;
 
+/** Already translated on the web (verify_err_document_expired). */
+export const documentExpiredMessage = 'The document has already expired — submit a current one.';
+
+/** The date-only day a document stops counting, `months` after it was issued. */
+export const validUntilFrom = (issuedOn: string, months: number): string =>
+  toDateOnly(addMonths(new Date(`${issuedOn}T00:00:00.000Z`), months));
+
 export type DocumentValidity =
   | { ok: true; expiryDate: Date | null }
   | { ok: false; message: string };
@@ -35,28 +42,36 @@ export type DocumentValidity =
 /**
  * Decides whether a document can be accepted and when it stops counting.
  *
- * Only criminal record checks are constrained here; every other type keeps
- * the expiry it was given (validated separately). For a criminal check the
- * issue date is required, must leave the check inside the policy window, and
- * sets the expiry — an earlier date the applicant typed wins, never a later
- * one.
+ * For a criminal record check the issue date is required, must leave the
+ * check inside the policy window, and sets the expiry — an earlier date the
+ * applicant typed wins, never a later one.
+ *
+ * A type with its own `validityMonths` (First Aid: 36) works its expiry out
+ * from the issue date when the applicant gave no expiry, so nobody has to
+ * know the rule; a date they typed from the card wins. Every other type keeps
+ * the expiry it was given (validated separately).
  */
 export const resolveDocumentValidity = (input: {
-  type: Pick<KycDocumentType, 'credibledCheckTypeValue'>;
+  type: Pick<KycDocumentType, 'credibledCheckTypeValue' | 'validityMonths'>;
   issuedOn: string | null;
   expiryDate: Date | null;
   validityMonths: number;
   today: string;
 }): DocumentValidity => {
   if (!isCriminalRecordCheck(input.type)) {
-    return { ok: true, expiryDate: input.expiryDate };
+    const ownMonths = input.type.validityMonths;
+    if (ownMonths === null || input.expiryDate !== null || !input.issuedOn) {
+      return { ok: true, expiryDate: input.expiryDate };
+    }
+    const until = validUntilFrom(input.issuedOn, ownMonths);
+    return until <= input.today
+      ? { ok: false, message: documentExpiredMessage }
+      : { ok: true, expiryDate: new Date(`${until}T00:00:00.000Z`) };
   }
   if (!input.issuedOn) {
     return { ok: false, message: issueDateRequiredMessage };
   }
-  const validUntil = toDateOnly(
-    addMonths(new Date(`${input.issuedOn}T00:00:00.000Z`), input.validityMonths)
-  );
+  const validUntil = validUntilFrom(input.issuedOn, input.validityMonths);
   if (validUntil <= input.today) {
     return { ok: false, message: checkLapsedMessage(input.validityMonths) };
   }

@@ -59,6 +59,8 @@ export const kycDocumentTypes: Seed = {
         appliesToRole: 'service-provider',
         isOptional: true,
         requiresExpiryDate: true,
+        // Red Cross and St John Ambulance certificates last 3 years.
+        validityMonths: 36,
         credibledCheckTypeValue: 'request_credential_verification',
         credibledCostCents: CHECK_PRICE_CENTS
       },

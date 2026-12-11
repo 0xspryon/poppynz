@@ -432,6 +432,12 @@ export const kycDocumentType = appDb.table(
     appliesToRole: accessControlRole('applies_to_role').default('service-provider').notNull(),
     isOptional: boolean('is_optional').default(false).notNull(),
     requiresExpiryDate: boolean('requires_expiry_date').default(false).notNull(),
+    // How long the document stays valid after its issue date (First Aid: 36).
+    // When set, the applicant gives the issue date and the expiry is worked
+    // out from it, so nobody has to know the rule; they can still type the
+    // date printed on it. Null = they type the expiry. Safety-gate and
+    // criminal record checks use SAFETY_VERIFICATION_VALIDITY_MONTHS instead.
+    validityMonths: integer('validity_months'),
     // Credibled's stable check-type `value` (never its uuid — those are issued
     // per Credibled account). NULL means upload-only: either Credibled has no
     // equivalent product (vulnerable-sector checks) or we haven't confirmed one.
@@ -461,6 +467,10 @@ export const kycDocumentType = appDb.table(
   },
   (table) => [
     index('kyc_document_types_deleted_at_idx').on(table.deletedAt),
+    check(
+      'kyc_document_types_validity_months_check',
+      sql`${table.validityMonths} is null or ${table.validityMonths} between 1 and 120`
+    ),
     uniqueIndex('kyc_document_types_role_gate_uidx')
       .on(table.appliesToRole)
       .where(sql`${table.isSafetyGate} and ${table.deletedAt} is null`)

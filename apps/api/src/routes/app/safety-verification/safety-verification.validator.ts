@@ -52,7 +52,8 @@ export const safetyVerificationDocumentSchema = Schema.Struct({
   filename: trimmedNonEmptyString.pipe(Schema.maxLength(255)),
   fileKey: trimmedNonEmptyString.pipe(Schema.maxLength(512)),
   issuedOn: dateOnly,
-  expiresOn: dateOnly
+  // Optional: worked out from the issue date and the policy window.
+  expiresOn: Schema.optional(dateOnly)
 });
 
 /** Adding a check to the basket. The price and the Credibled check type come

@@ -89,6 +89,16 @@ export function toDateInputValue(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** "YYYY-MM-DD" plus whole months, clamping Jan 31 + 1 month to Feb 28/29.
+ * The same rule the API uses to work an expiry out from an issue date. */
+export function addMonthsToDateOnly(value: string, months: number): string {
+	const result = new Date(`${value}T00:00:00.000Z`);
+	const targetMonth = result.getUTCMonth() + months;
+	result.setUTCMonth(targetMonth);
+	if (result.getUTCMonth() !== ((targetMonth % 12) + 12) % 12) result.setUTCDate(0);
+	return result.toISOString().slice(0, 10);
+}
+
 /** Today as "YYYY-MM-DD" in the viewer's zone. */
 export const todayInputValue = (now: Date = new Date()) => toDateInputValue(now);
 

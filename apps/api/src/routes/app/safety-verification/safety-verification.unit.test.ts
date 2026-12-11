@@ -578,13 +578,23 @@ const failureTag = (exit: Exit.Exit<unknown, unknown>) => {
 
 const futureDate = '2099-01-01';
 
+/** YYYY-MM-DD, `months` months before today (UTC), on the 1st. */
+const monthsAgo = (months: number) => {
+  const at = new Date();
+  at.setUTCDate(1);
+  at.setUTCMonth(at.getUTCMonth() - months);
+  return at.toISOString().slice(0, 10);
+};
+/** The 12-month policy window, as the handler works it out. */
+const plusYear = (issuedOn: string) => `${Number(issuedOn.slice(0, 4)) + 1}${issuedOn.slice(4)}`;
+
 const documentBody = (overrides: Record<string, unknown> = {}) => ({
   consentAccepted: true,
   issuingAuthority: 'RCMP',
   documentNumber: 'X1',
   filename: 'a.pdf',
   fileKey: 'users/provider-1/a.pdf',
-  issuedOn: '2026-01-01',
+  issuedOn: monthsAgo(1),
   expiresOn: futureDate,
   ...overrides
 });
@@ -646,6 +656,48 @@ describe('submitting an existing document', () => {
       ).pipe(Effect.provide(makeLayer()))
     );
 
+    expect(failureTag(exit)).toBe('SafetyVerificationValidationError');
+  });
+
+  it('works the expiry out from the issue date when none is given', async () => {
+    const recorded = record();
+    const issuedOn = monthsAgo(2);
+    const { expiresOn: _omitted, ...body } = documentBody({ issuedOn });
+    await Effect.runPromise(
+      submitSafetyDocumentRouteProgram(contextWithJson(body), new Headers()).pipe(
+        Effect.provide(makeLayer({ recorded }))
+      )
+    );
+    expect(recorded.verificationsCreated[0]).toMatchObject({ issuedOn, expiresOn: plusYear(issuedOn) });
+  });
+
+  it('keeps an earlier valid-until that was typed, never a later one', async () => {
+    const issuedOn = monthsAgo(2);
+    const earlier = monthsAgo(-3);
+    const typedEarlier = record();
+    const typedLater = record();
+    for (const [recorded, expiresOn] of [
+      [typedEarlier, earlier],
+      [typedLater, futureDate]
+    ] as const) {
+      await Effect.runPromise(
+        submitSafetyDocumentRouteProgram(
+          contextWithJson(documentBody({ issuedOn, expiresOn })),
+          new Headers()
+        ).pipe(Effect.provide(makeLayer({ recorded })))
+      );
+    }
+    expect(typedEarlier.verificationsCreated[0]?.expiresOn).toBe(earlier);
+    expect(typedLater.verificationsCreated[0]?.expiresOn).toBe(plusYear(issuedOn));
+  });
+
+  it('refuses a check issued longer ago than the window, even with a later date typed', async () => {
+    const exit = await Effect.runPromiseExit(
+      submitSafetyDocumentRouteProgram(
+        contextWithJson(documentBody({ issuedOn: monthsAgo(13), expiresOn: futureDate })),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer()))
+    );
     expect(failureTag(exit)).toBe('SafetyVerificationValidationError');
   });
 

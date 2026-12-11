@@ -3,7 +3,12 @@
 	 * Owns the file + expiry inputs; emits them on submit. Opens while
 	 * `target` is set. */
 	import type { OnboardingDocument } from '$lib/api/onboarding';
-	import { toDateInputValue, todayInputValue } from '$lib/date';
+	import {
+		addMonthsToDateOnly,
+		formatCalendarDate,
+		toDateInputValue,
+		todayInputValue
+	} from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
 
 	const ACCEPTED_TYPES = 'application/pdf,image/jpeg,image/png,image/webp';
@@ -41,6 +46,7 @@
 			issuingAuthority = '';
 			documentNumber = '';
 			issuedOn = '';
+			expiryOverride = false;
 		}
 	});
 
@@ -61,9 +67,38 @@
 		);
 	});
 
+	/** When set, the expiry is the issue date plus this many months (police
+	 * checks: the policy window; First Aid: 36), so people who don't know the
+	 * rule only give the issue date. The API works it out the same way. */
+	const expiresAfterMonths = $derived(target?.expiresAfterMonths ?? null);
+	/** First Aid and the like: the card may print its own expiry, which wins. */
+	let expiryOverride = $state(false);
+	const autoExpiry = $derived(
+		expiresAfterMonths !== null && issuedOn !== ''
+			? addMonthsToDateOnly(issuedOn, expiresAfterMonths)
+			: null
+	);
+	const period = $derived(
+		expiresAfterMonths !== null && expiresAfterMonths >= 24 && expiresAfterMonths % 12 === 0
+			? m.verify_period_years({ count: expiresAfterMonths / 12 })
+			: m.verify_period_months({ count: expiresAfterMonths ?? 0 })
+	);
+	/** Police checks: the earliest issue date still inside the window. */
+	const earliestGateIssuedOn = $derived.by(() => {
+		if (!needsIssuingDetails || expiresAfterMonths === null) return undefined;
+		const now = new Date();
+		return toDateInputValue(
+			new Date(now.getFullYear(), now.getMonth() - expiresAfterMonths, now.getDate() + 1)
+		);
+	});
+	/** A type whose expiry is worked out from the issue date. */
+	const autoExpiryType = $derived(target?.requiresExpiryDate === true && expiresAfterMonths !== null);
+
 	const canSubmit = $derived(
 		file !== null &&
-			(!target?.requiresExpiryDate || expiry !== '') &&
+			(!target?.requiresExpiryDate ||
+				expiry !== '' ||
+				(expiresAfterMonths !== null && issuedOn !== '')) &&
 			(validForMonths === null || issuedOn !== '') &&
 			(!needsIssuingDetails ||
 				(issuingAuthority.trim() !== '' && documentNumber.trim() !== '' && issuedOn !== ''))
@@ -74,7 +109,9 @@
 		if (!file || !canSubmit || busy) return;
 		onsubmit({
 			file,
-			expiryDate: expiry ? new Date(expiry).toISOString() : null,
+			// An auto-expiry type sends a typed date only while the override is on.
+			expiryDate:
+				expiry && (!autoExpiryType || expiryOverride) ? new Date(expiry).toISOString() : null,
 			...(needsIssuingDetails
 				? {
 						issuingAuthority: issuingAuthority.trim(),
@@ -130,7 +167,21 @@
 				</fieldset>
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">{m.verify_upload_issued_on()}</legend>
-					<input type="date" class="input w-full" bind:value={issuedOn} />
+					<input
+						type="date"
+						class="input w-full"
+						min={earliestGateIssuedOn}
+						max={todayInputValue()}
+						bind:value={issuedOn}
+					/>
+					{#if expiresAfterMonths !== null}
+						<p class="label text-xs whitespace-normal" data-testid="auto-expiry">
+							{autoExpiry
+								? m.verify_upload_valid_until_auto({ date: formatCalendarDate(autoExpiry), period })
+								: m.verify_upload_expiry_auto_pending({ period })}
+						</p>
+						<p class="label text-xs whitespace-normal">{m.verify_upload_review_hint()}</p>
+					{/if}
 				</fieldset>
 			{/if}
 
@@ -148,6 +199,37 @@
 					<p class="label text-xs whitespace-normal">
 						{m.verify_upload_check_recent_hint({ months: validForMonths })}
 					</p>
+					{#if autoExpiry}
+						<p class="label text-xs whitespace-normal" data-testid="auto-expiry">
+							{m.verify_upload_valid_until_auto({ date: formatCalendarDate(autoExpiry), period })}
+						</p>
+					{/if}
+				</fieldset>
+			{:else if !needsIssuingDetails && autoExpiryType}
+				<!-- First Aid and the like: the issue date sets the expiry. -->
+				<fieldset class="fieldset mt-2">
+					<legend class="fieldset-legend">{m.verify_upload_issued_on()}</legend>
+					<input
+						type="date"
+						class="input w-full"
+						max={todayInputValue()}
+						required={!expiryOverride}
+						bind:value={issuedOn}
+					/>
+					<p class="label text-xs whitespace-normal" data-testid="auto-expiry">
+						{autoExpiry && !expiryOverride
+							? m.verify_upload_expires_auto({ date: formatCalendarDate(autoExpiry), period })
+							: m.verify_upload_expiry_auto_pending({ period })}
+					</p>
+					<label class="label mt-1 cursor-pointer gap-2 text-xs whitespace-normal">
+						<input
+							type="checkbox"
+							class="checkbox checkbox-xs"
+							bind:checked={expiryOverride}
+							data-testid="expiry-override"
+						/>
+						{m.verify_upload_expiry_override()}
+					</label>
 				</fieldset>
 			{:else if !needsIssuingDetails}
 				<!-- UAT #31: the issue date as printed on the document. -->
@@ -157,7 +239,12 @@
 				</fieldset>
 			{/if}
 
-			{#if target.requiresExpiryDate}
+			{#if autoExpiryType && !needsIssuingDetails && expiryOverride}
+				<fieldset class="fieldset mt-2">
+					<legend class="fieldset-legend">{m.verify_upload_expiry_on_card()}</legend>
+					<input type="date" class="input w-full" min={todayInputValue()} bind:value={expiry} />
+				</fieldset>
+			{:else if target.requiresExpiryDate && !autoExpiryType}
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">
 						{needsIssuingDetails ? m.verify_upload_valid_until() : m.verify_upload_expiry_date()}

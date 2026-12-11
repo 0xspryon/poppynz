@@ -7,7 +7,7 @@ import type { LegalDoc } from "./legal";
  * ":", ";", "?", "!" and "%".
  */
 
-const UPDATED = "4 décembre 2026";
+const UPDATED = "11 décembre 2026";
 const ADDRESS = "200, rue Bay, bureau 1200, local 1338, Toronto (Ontario) M5J 2J2";
 
 export const privacyFr: LegalDoc = {
@@ -205,6 +205,8 @@ export const termsFr: LegalDoc = {
         "« Frais de l’aide familiale » désigne le Tarif de l’aide familiale appliqué à la durée, à la portée ou au prix fixe confirmés d’une Réservation.",
         "« Tarif de l’aide familiale » désigne le tarif horaire, fixe ou autre établi par une Aide familiale et affiché avant la confirmation d’une Réservation.",
         "« Client » ou « Famille » désigne la personne qui demande, réserve, paie ou reçoit des Services par la Plateforme.",
+        "« Câlins » désigne les unités de récompense du Club des huit bras. Les Câlins sont uniquement un incitatif promotionnel. Ils ne constituent ni de l’argent, ni un dépôt, ni une carte-cadeau, ni un produit à valeur stockée, ni un bien appartenant à un Utilisateur.",
+        "« Club des huit bras » désigne le programme de récompenses de Poppynz décrit à l’article 28.",
         "« Garderie » désigne une garderie, un centre de la petite enfance, un service de garde en milieu familial ou une autre entreprise de garde inscrite à la Plateforme ou liée à celle-ci.",
         "« Aide familiale » désigne la personne qui offre des Services par la Plateforme. « Mom Helper » est une marque de Poppynz et n’exige pas que la personne soit une mère ni d’un genre particulier.",
         "« Entente de service » désigne l’entente écrite qu’un Client et une Aide familiale signent par la Plateforme pour des Services récurrents.",
@@ -484,10 +486,28 @@ export const termsFr: LegalDoc = {
         "27.4 Vous ne pouvez pas céder les présentes Conditions sans le consentement écrit de Poppynz. Poppynz peut les céder dans le cadre d’un financement, d’une réorganisation, d’une vente, d’une fusion ou d’un transfert de la Plateforme ou de l’entreprise, sous réserve de la loi applicable.",
         "27.5 Les titres ne servent qu’à faciliter la lecture. « Notamment » signifie « notamment, sans s’y limiter ». Le singulier comprend le pluriel lorsque le contexte s’y prête.",
         "27.6 Les présentes Conditions sont offertes en français et en anglais. Les deux versions font également foi.",
+        "27.7 Les protections de Poppynz, notamment la vérification de l’identité et des antécédents, la protection des paiements et le soutien en cas de litige, ne s’appliquent qu’aux communications, contrats et paiements effectués par la Plateforme. Si vous choisissez de communiquer, de prendre des arrangements ou de payer en dehors de la Plateforme, vous le faites à vos propres risques, et Poppynz n’est pas responsable des pertes, litiges ou préjudices découlant de ces échanges.",
       ],
     },
     {
       n: "28",
+      title: "Club des huit bras (programme de récompenses)",
+      items: [
+        "28.1 Participation. Tout Client et toute Aide familiale dont le compte est en règle est membre du Club des huit bras sans frais. Aucun achat ni paiement n’est nécessaire pour y adhérer. Vous pouvez cesser d’y participer en tout temps en communiquant avec le soutien.",
+        "28.2 Gagner des Câlins. Vous gagnez des Câlins pour les activités, selon les montants et aux moments indiqués sur la page du Club des huit bras de la Plateforme au moment de l’activité. Ces règles font partie des présentes Conditions. Les Câlins ne sont crédités qu’une fois l’activité admissible terminée et tout délai d’attente indiqué écoulé. Par exemple, les Câlins pour des soins payés sont crédités après la période de règlement indiquée, afin qu’une annulation, un remboursement ou un litige puisse d’abord être pris en compte.",
+        "28.3 Recommandations et invitations. Lorsque vous invitez une personne sur Poppynz, vous confirmez que vous la connaissez et qu’elle s’attendrait raisonnablement à recevoir de vos nouvelles, et vous consentez à ce que Poppynz lui envoie l’invitation en votre nom, en vous désignant comme expéditeur. Les Câlins liés à une invitation ne sont gagnés que si la personne invitée est une personne réelle, ouvre son propre compte, le vérifie et remplit toute autre condition indiquée. Chaque personne ne compte qu’une fois, et seulement pour le premier Utilisateur qui l’a invitée, et le nombre d’invitations pouvant rapporter des Câlins est limité. S’inviter soi-même, créer ou faire créer des comptes pour des personnes qui n’ont pas l’intention d’utiliser la Plateforme ou tout arrangement semblable ne rapporte aucun Câlin.",
+        "28.4 Utiliser vos Câlins. Vous pouvez échanger vos Câlins contre les récompenses offertes à votre type de compte sur la page du Club des huit bras, tant qu’elles sont offertes. Poppynz applique chaque récompense après votre demande, par exemple sous forme de rabais sur une Réservation future ou de crédit sur une vérification d’antécédents. Une récompense ne réduit pas le montant versé à une Aide familiale pour une Réservation : Poppynz en assume le coût. Les récompenses ne peuvent être échangées contre de l’argent ou un crédit que si la loi l’exige, et ne peuvent être cumulées, transférées ou revendues que dans la mesure indiquée sur la page du Club des huit bras. Si Poppynz ne peut pas appliquer une récompense demandée, les Câlins sont remis à votre solde.",
+        "28.5 Aucune valeur en argent; incessibilité. Les Câlins n’ont aucune valeur en argent. Ils ne peuvent être achetés, vendus, transférés, mis en commun, transmis par succession ou cédés, et ne portent pas intérêt. Poppynz ne verse pas d’argent en échange de Câlins, y compris à la fermeture d’un compte, sauf si la loi l’exige.",
+        "28.6 Expiration. Les Câlins n’expirent pas avec le passage du temps. Ils prennent fin uniquement dans les cas prévus aux articles 28.7, 28.8 et 28.9.",
+        "28.7 Corrections et usage abusif. Poppynz peut retirer des Câlins, ou refuser ou annuler une récompense, lorsque des Câlins ont été crédités par erreur ou pour une activité par la suite annulée, remboursée, contestée auprès de la banque ou jugée contraire aux présentes Conditions, ainsi que lorsque Poppynz a des motifs raisonnables de croire qu’ils ont été obtenus par fraude, au moyen de comptes faux ou en double, d’une auto-recommandation ou d’un autre usage abusif. Poppynz peut suspendre la participation au Club des huit bras pendant son enquête, conformément à l’article 19. Lorsque c’est approprié et permis par la loi, Poppynz vous informe d’une correction et vous pouvez communiquer avec le soutien à ce sujet.",
+        "28.8 Fermeture du compte. Si vous fermez votre compte, ou si Poppynz y met fin en vertu de l’article 19.2, vos Câlins et vos demandes de récompense en attente prennent fin à la fermeture. Avant de fermer votre compte, vous pouvez utiliser les Câlins que vous détenez, sous réserve de l’article 28.7.",
+        "28.9 Modifications du programme. Poppynz peut modifier la façon de gagner des Câlins, les récompenses offertes et le nombre de Câlins requis pour une récompense, ou mettre fin au Club des huit bras. Poppynz donne un préavis d’au moins 30 jours par la Plateforme ou par courriel avant qu’une modification réduisant la valeur des Câlins que vous détenez prenne effet, ou avant de mettre fin au programme. Pendant ce préavis, vous pouvez utiliser vos Câlins selon les règles existantes. Les modifications qui ne font qu’ajouter de nouvelles façons de gagner des Câlins ou de nouvelles récompenses peuvent prendre effet immédiatement.",
+        "28.10 Taxes et impôts. Vous êtes responsable de tout impôt ou de toute taxe pouvant s’appliquer aux récompenses que vous recevez. Les Aides familiales agissent à titre d’entrepreneurs indépendants (article 3), et une récompense liée à leur travail sur la Plateforme peut constituer un revenu imposable.",
+        "28.11 Ordre de priorité. En cas de conflit entre la page du Club des huit bras et le présent article, le présent article l’emporte, sauf en ce qui concerne les montants et les conditions pour gagner et utiliser des Câlins, qui sont ceux indiqués sur la page du Club des huit bras.",
+      ],
+    },
+    {
+      n: "29",
       title: "Nous joindre",
       lead: `Full St3am Ahead Inc., faisant affaire sous le nom Poppynz, ${ADDRESS}. Courriel : support@poppynz.com. Vous pouvez nous demander en tout temps une copie téléchargeable des présentes Conditions.`,
     },

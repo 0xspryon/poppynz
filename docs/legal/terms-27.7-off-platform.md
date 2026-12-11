@@ -1,12 +1,8 @@
-# DRAFT — Terms of Service clause 27.7 (off-platform dealings)
+# Terms of Service clause 27.7 (off-platform dealings)
 
-> **Status: PENDING LEGAL REVIEW. Not approved. Do not publish.**
->
-> Raised in staging UAT #38 (2026-10-24) alongside the in-chat contact-detail
-> warnings. The chat notices ship independently; this clause must not be
-> added to a published Terms of Service version (seed or admin editor) until
-> legal has approved the wording, and a French version should be prepared by
-> a qualified translator rather than machine-translated.
+> **Status: published.** Kay chose to publish this on 2026-12-11 in Terms of Service version 2
+> (seed `0009_terms_of_service_v2` and the poppynz.com Terms page), together with section 28.
+> Raised in staging UAT #38 (2026-10-24) alongside the in-chat contact-detail warnings.
 
 ## Proposed placement
 

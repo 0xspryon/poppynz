@@ -61,8 +61,9 @@ export const kycDocumentTypes: Seed = {
         requiresExpiryDate: true,
         // Red Cross and St John Ambulance certificates last 3 years.
         validityMonths: 36,
-        credibledCheckTypeValue: 'request_credential_verification',
-        credibledCostCents: CHECK_PRICE_CENTS
+        // Upload only: Credibled doesn't check First Aid certificates.
+        credibledCheckTypeValue: null,
+        credibledCostCents: null
       },
       {
         name: 'Early Childhood Educator (ECE)',

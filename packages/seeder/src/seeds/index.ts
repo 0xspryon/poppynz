@@ -8,6 +8,8 @@ import { uatCatalogueAndScreening } from './0005_uat_catalogue_and_screening';
 import { devAccountant } from './0006_dev_accountant';
 import { serviceAgreement } from './0007_service_agreement';
 import { serviceAgreementV2 } from './0008_service_agreement_v2';
+import { termsOfServiceV2 } from './0009_terms_of_service_v2';
+import { serviceAgreementV3 } from './0010_service_agreement_v3';
 // <seed:new-imports> — `bun run seed:new` inserts above; keep this marker.
 
 /**
@@ -25,6 +27,8 @@ export const seeds: ReadonlyArray<Seed> = [
   uatCatalogueAndScreening,
   devAccountant,
   serviceAgreement,
-  serviceAgreementV2
+  serviceAgreementV2,
+  termsOfServiceV2,
+  serviceAgreementV3
   // <seed:new-entries> — `bun run seed:new` inserts above; keep this marker.
 ];

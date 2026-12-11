@@ -179,6 +179,8 @@ figure,blockquote{margin:0}
 .hdr nav a{padding:8px 12px;border-radius:8px;font:500 15px 'Inter',sans-serif;color:#1A3375;background:transparent}
 .hdr nav a.active{background:#ECF4FF}
 .hdr nav a:hover{background:#ECF4FF}
+.hdr nav a.club{color:#A5106F;font-weight:600}
+.hdr nav a.club:hover{background:#FCE3F4}
 .hdr nav a:focus{outline:none;box-shadow:0 0 0 3px rgba(55,181,255,.15)}
 .badge-new{display:inline-flex;align-items:center;margin-left:6px;padding:2px 6px;border-radius:999px;background:#FCE3F4;color:#A5106F;font:700 10px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;animation:wiggle-badge 2s ease-in-out infinite}
 .hdr-actions{display:flex;align-items:center;gap:12px}

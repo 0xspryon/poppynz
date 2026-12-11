@@ -1,10 +1,10 @@
-# DRAFT: Terms of Service section 28, Eight Arms Club (rewards)
+# Terms of Service section 28, Eight Arms Club (rewards)
 
-> **Status: PENDING LEGAL REVIEW (Jonathan Ip). Not approved. Do not publish.**
->
-> Drafted 2026-12-10 at Kay's request. Once Jonathan has approved the wording, publish it as a
-> **new Terms version** in Admin → T&Cs (so members accept it through the acceptance gate) and have
-> a qualified translator prepare the French. Do not machine-translate it.
+> **Status: published.** Kay chose to publish this on 2026-12-11 as Terms of Service version 2:
+> in the app by seed `0009_terms_of_service_v2` (members accept it at their next sign-in), and on
+> poppynz.com (`apps/landing/src/lib/content/legal-en.ts` / `legal-fr.ts`). Kay is sending it to
+> Jonathan Ip; any changes he asks for go out as a later version. The French on poppynz.com was
+> written by Claude; a translator can still polish it.
 
 ## Proposed placement
 

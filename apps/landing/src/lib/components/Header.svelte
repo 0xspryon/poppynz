@@ -16,11 +16,11 @@
 		><img src="/assets/logo-mark.svg" alt="" />{c.brand}</a
 	>
 	<nav>
-		{#each c.nav as item (item.page)}
+		{#each c.nav as item (item.page + (item.hash ?? ''))}
 			<a
-				href={pageUrl(item.page, lang())}
-				class={{ active: active === item.page }}
-				aria-current={active === item.page ? 'page' : undefined}
+				href={item.hash ? `${pageUrl(item.page, lang())}#${item.hash}` : pageUrl(item.page, lang())}
+				class={{ active: !item.hash && active === item.page, club: item.hash === 'eight-arms-club' }}
+				aria-current={!item.hash && active === item.page ? 'page' : undefined}
 				>{item.label}{#if item.badge}<span class="badge-new">{item.badge}</span>{/if}</a
 			>
 		{/each}

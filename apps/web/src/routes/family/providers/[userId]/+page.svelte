@@ -300,6 +300,17 @@
 							<i class="las la-user-shield" aria-hidden="true"></i>
 							{m.family_provider_vetted_badge()}
 						</span>
+						{#if provider.vetting?.vulnerableSectorCheck}
+							<span
+								class="inline-flex items-center gap-1 rounded-pill bg-accent/15 px-2.5 py-1
+									text-xs font-bold text-[#a5106f]"
+								title={m.family_provider_vsc_badge_hint()}
+								data-testid="vsc-badge"
+							>
+								<i class="las la-shield-alt" aria-hidden="true"></i>
+								{m.family_provider_vsc_badge()}
+							</span>
+						{/if}
 						<span class="inline-flex items-center gap-1 text-sm text-base-content-muted">
 							<i class="las la-map-marker" aria-hidden="true"></i>
 							{formatPlace(provider.location.city, provider.location.stateProvince)}
@@ -457,6 +468,12 @@
 								<i class="las la-check-circle" aria-hidden="true"></i>
 								{m.family_provider_vetting_safety()}
 							</li>
+							{#if provider.vetting.vulnerableSectorCheck}
+								<li class="flex items-center gap-1.5">
+									<i class="las la-shield-alt" aria-hidden="true"></i>
+									{m.family_provider_vetting_vsc()}
+								</li>
+							{/if}
 							{#if provider.vetting.interviewedByPoppynz}
 								<li class="flex items-center gap-1.5">
 									<i class="las la-video" aria-hidden="true"></i>

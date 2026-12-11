@@ -75,7 +75,7 @@ const en: HelpersContent = {
     title: "Becoming a Verified Mom Helper Is Simple",
     steps: [
       { icon: "user-edit", chip: "You", title: "Complete Your Profile", text: "Photo, bio, services and rates. Say what you do in your own words." },
-      { icon: "file-upload", chip: "You", title: "Verify Your ID & Background", text: "Government ID, then request your Vulnerable Sector and record checks through Credibled." },
+      { icon: "file-upload", chip: "You", title: "Verify Your ID & Background", text: "Government ID, then your enhanced criminal record check through Credibled, plus your Vulnerable Sector Check if you have one." },
       { icon: "user-shield", chip: "Poppynz admin", title: "Poppynz Review", text: "Someone on our team reads your full file. Every approval is reviewed by a person, never automated." },
       { icon: "check-circle", chip: "Approved", title: "Get Approved & Go Live", text: "Your Vetted badge appears and verified families nearby can find you." },
     ],
@@ -84,8 +84,8 @@ const en: HelpersContent = {
       title: "Every helper",
       items: [
         "<strong>Government photo ID</strong>, passport, driver’s licence or provincial card. You must be 18+.",
-        "<strong>Vulnerable Sector Check</strong>, the police check required for working with children and vulnerable adults.",
-        "<strong>Enhanced criminal record check</strong>, requested through Credibled from inside the app; you don’t need to visit a station.",
+        "<strong>Enhanced criminal record check</strong>, requested through Credibled from inside the app (no station visit), or upload a recent one.",
+        "<strong>Vulnerable Sector Check</strong> (optional, recommended), the police check for working with children and vulnerable adults. Upload it and families see a VSC badge on your profile. It’s sometimes free when you volunteer at a school or church.",
       ],
       credibled: "Checks are fetched securely via our partner <strong>Credibled</strong>. Results go to a Poppynz admin, not to families.",
     },
@@ -189,7 +189,7 @@ const fr: HelpersContent = {
     title: "Devenir une aide familiale vérifiée, c’est simple",
     steps: [
       { icon: "user-edit", chip: "Vous", title: "Remplissez votre profil", text: "Photo, bio, services et tarifs. Décrivez ce que vous faites dans vos mots." },
-      { icon: "file-upload", chip: "Vous", title: "Vérifiez votre identité et vos antécédents", text: "Pièce d’identité gouvernementale, puis demandez vos vérifications du secteur vulnérable et du casier judiciaire auprès de Credibled." },
+      { icon: "file-upload", chip: "Vous", title: "Vérifiez votre identité et vos antécédents", text: "Pièce d’identité gouvernementale, puis votre vérification approfondie du casier judiciaire auprès de Credibled, et votre vérification du secteur vulnérable si vous en avez une." },
       { icon: "user-shield", chip: "Équipe Poppynz", title: "Révision Poppynz", text: "Un membre de notre équipe lit votre dossier complet. Chaque approbation est révisée par une personne, jamais automatisée." },
       { icon: "check-circle", chip: "Approuvée", title: "Faites-vous approuver et soyez visible", text: "Votre badge Vérifiée apparaît et les familles vérifiées près de chez vous peuvent vous trouver." },
     ],
@@ -198,8 +198,8 @@ const fr: HelpersContent = {
       title: "Chaque aide familiale",
       items: [
         "<strong>Pièce d’identité gouvernementale avec photo</strong>, passeport, permis de conduire ou carte provinciale. Vous devez avoir 18 ans ou plus.",
-        "<strong>Vérification du secteur vulnérable</strong>, la vérification policière exigée pour travailler auprès d’enfants et d’adultes vulnérables.",
-        "<strong>Vérification approfondie du casier judiciaire</strong>, demandée auprès de Credibled depuis l’application; vous n’avez pas à vous rendre au poste de police.",
+        "<strong>Vérification approfondie du casier judiciaire</strong>, demandée auprès de Credibled depuis l’application (sans visite au poste), ou téléversez-en une récente.",
+        "<strong>Vérification du secteur vulnérable</strong> (facultative, recommandée), la vérification policière pour travailler auprès d’enfants et d’adultes vulnérables. Téléversez-la et les familles verront un badge sur votre profil. Elle est parfois gratuite quand on fait du bénévolat dans une école ou une église.",
       ],
       credibled: "Les vérifications sont obtenues de façon sécurisée auprès de notre partenaire <strong>Credibled</strong>. Les résultats vont à un membre de l’équipe Poppynz, pas aux familles.",
     },

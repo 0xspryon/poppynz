@@ -3833,5 +3833,8 @@
 	"onboarding_guide_next": "Suivant : {step}",
 	"onboarding_guide_save_anytime": "Vos réponses sont enregistrées. Vous pouvez revenir en tout temps.",
 	"onboarding_guide_done_title": "Bravo! {step} : terminé",
-	"onboarding_guide_done_body": "Une étape de plus. Continuez, vous y êtes presque."
+	"onboarding_guide_done_body": "Une étape de plus. Continuez, vous y êtes presque.",
+	"family_provider_vsc_badge": "Vérification du secteur vulnérable",
+	"family_provider_vsc_badge_hint": "Cette aide détient une vérification policière du secteur vulnérable valide, examinée par l’équipe Poppynz.",
+	"family_provider_vetting_vsc": "Vérification du secteur vulnérable au dossier"
 }

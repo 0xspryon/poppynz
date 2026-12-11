@@ -53,14 +53,14 @@ const en: SafetyContent = {
         why: "<strong>Why we ask.</strong> So the person on the profile is the person at your door, and so every other check is tied to a real identity.",
       },
       {
-        chip: "Required", kind: "req", file: "vulnerable-sector.png", title: "Vulnerable Sector Check",
-        what: "<strong>What it is.</strong> A police check specifically for people who will work with children or vulnerable adults. It includes records a standard check does not.",
-        why: "<strong>Why we ask.</strong> Childcare and elderly check-ins are exactly the roles this check was designed for.",
+        chip: "Optional", kind: "info", file: "vulnerable-sector.png", title: "Vulnerable Sector Check",
+        what: "<strong>What it is.</strong> A police check for people who work with children or vulnerable adults, issued by the local police service. It includes records a standard check does not. It’s sometimes free when you volunteer at a school or church.",
+        why: "<strong>Why it matters.</strong> Helpers who upload a current one get a Vulnerable Sector Check badge on their profile, reviewed by a Poppynz admin, so families can see it when they hire.",
       },
       {
         chip: "Required", kind: "req", file: "record-check.png", title: "Enhanced criminal record check",
-        what: "<strong>What it is.</strong> A national criminal record search, fetched securely through our partner Credibled.",
-        why: "<strong>Why we ask.</strong> It covers what the Vulnerable Sector Check doesn’t and gives the admin a complete picture.",
+        what: "<strong>What it is.</strong> A national criminal record search, ordered securely through our partner Credibled, or a recent one you upload for an admin to review.",
+        why: "<strong>Why we ask.</strong> Everyone on Poppynz needs a valid one, families and helpers alike. Trust runs both ways.",
       },
       {
         chip: "Optional", kind: "info", file: "first-aid.png", title: "First Aid / CPR",
@@ -82,7 +82,7 @@ const en: SafetyContent = {
   credibled: {
     eyebrow: "Our background-check partner",
     title: "Record checks are fetched through Credibled.",
-    lead: "Credibled is a Canadian background-screening provider. When a helper requests their checks from inside Poppynz, Credibled runs the enhanced criminal record check and coordinates the Vulnerable Sector Check with the relevant police service. The result is returned to a Poppynz admin, never posted to a profile, never shown to families.",
+    lead: "Credibled is a Canadian background-screening provider. When someone requests their check from inside Poppynz, Credibled runs the enhanced criminal record check. (A Vulnerable Sector Check comes from your local police; you upload it and an admin reviews it.) The result is returned to a Poppynz admin, never posted to a profile, never shown to families.",
     points: [
       "Requested by the helper from inside Poppynz, no station visit for the record check",
       "Consent is given by the helper each time; nothing is fetched without it",
@@ -178,14 +178,14 @@ const fr: SafetyContent = {
         why: "<strong>Pourquoi nous la demandons.</strong> Pour que la personne du profil soit bien celle qui se présente chez vous, et pour que toutes les autres vérifications soient rattachées à une identité réelle.",
       },
       {
-        chip: "Requis", kind: "req", file: "vulnerable-sector.png", title: "Vérification du secteur vulnérable",
-        what: "<strong>Ce que c’est.</strong> Une vérification policière destinée aux personnes qui travailleront auprès d’enfants ou d’adultes vulnérables. Elle couvre des dossiers qu’une vérification ordinaire ne couvre pas.",
-        why: "<strong>Pourquoi nous la demandons.</strong> La garde d’enfants et les visites aux aînés sont exactement les rôles pour lesquels cette vérification a été conçue.",
+        chip: "Facultatif", kind: "info", file: "vulnerable-sector.png", title: "Vérification du secteur vulnérable",
+        what: "<strong>Ce que c’est.</strong> Une vérification policière pour les personnes qui travaillent auprès d’enfants ou d’adultes vulnérables, délivrée par le service de police local. Elle couvre des dossiers qu’une vérification ordinaire ne couvre pas. Elle est parfois gratuite quand on fait du bénévolat dans une école ou une église.",
+        why: "<strong>Pourquoi c’est utile.</strong> Les aides qui en téléversent une valide obtiennent un badge « Vérification du secteur vulnérable » sur leur profil, après examen par un admin Poppynz, que les familles voient au moment d’embaucher.",
       },
       {
         chip: "Requis", kind: "req", file: "record-check.png", title: "Vérification approfondie du casier judiciaire",
-        what: "<strong>Ce que c’est.</strong> Une recherche nationale au casier judiciaire, obtenue de façon sécurisée auprès de notre partenaire Credibled.",
-        why: "<strong>Pourquoi nous la demandons.</strong> Elle couvre ce que la vérification du secteur vulnérable ne couvre pas et donne à l’admin un portrait complet.",
+        what: "<strong>Ce que c’est.</strong> Une recherche nationale au casier judiciaire, commandée de façon sécurisée auprès de notre partenaire Credibled, ou une vérification récente que vous téléversez pour examen par un admin.",
+        why: "<strong>Pourquoi nous la demandons.</strong> Tout le monde sur Poppynz doit en avoir une valide, familles comme aides. La confiance va dans les deux sens.",
       },
       {
         chip: "Facultatif", kind: "info", file: "first-aid.png", title: "Premiers soins / RCR",
@@ -207,7 +207,7 @@ const fr: SafetyContent = {
   credibled: {
     eyebrow: "Notre partenaire de vérification",
     title: "Les vérifications sont obtenues auprès de Credibled.",
-    lead: "Credibled est un fournisseur canadien de vérification des antécédents. Lorsqu’une aide demande ses vérifications depuis Poppynz, Credibled effectue la vérification approfondie du casier judiciaire et coordonne la vérification du secteur vulnérable avec le service de police concerné. Le résultat est transmis à un admin Poppynz, jamais publié sur un profil, jamais montré aux familles.",
+    lead: "Credibled est un fournisseur canadien de vérification des antécédents. Lorsqu’une personne demande sa vérification depuis Poppynz, Credibled effectue la vérification approfondie du casier judiciaire. (La vérification du secteur vulnérable vient de votre service de police local; vous la téléversez et un admin l’examine.) Le résultat est transmis à un admin Poppynz, jamais publié sur un profil, jamais montré aux familles.",
     points: [
       "Demandée par l’aide depuis Poppynz, sans visite au poste pour la vérification du casier",
       "Le consentement est donné par l’aide chaque fois; rien n’est obtenu sans lui",

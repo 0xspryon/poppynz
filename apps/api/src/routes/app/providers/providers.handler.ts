@@ -4,7 +4,15 @@ import {
   buildProviderSearchDocument,
   getProviderSearchMinRadiusKm
 } from '@repo/typesense';
-import { DBNotFoundError, offerFloorCents, ProviderSearchRepo, UserProfileRepo } from '@repo/db';
+import {
+  DBNotFoundError,
+  offerFloorCents,
+  ProviderSearchRepo,
+  SafetyVerificationRepo,
+  UserProfileRepo,
+  type SafetyVerification
+} from '@repo/db';
+import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import {
@@ -270,8 +278,29 @@ export const getProviderRouteProgram = (headers: Headers, userId: string) =>
     if (!provider)
       return yield* Effect.fail(new DBNotFoundError({ entity: 'provider', value: userId }));
     const vetting = yield* loadOneHelperVetting(userId);
-    return { ...provider, vetting: familyFacingVetting(vetting) };
+    const verdict = yield* SafetyVerificationRepo.pipe(
+      Effect.flatMap((verdicts) => verdicts.findLive(userId, 'service-provider'))
+    );
+    return {
+      ...provider,
+      vetting: familyFacingVetting(
+        vetting,
+        hasVerifiedVulnerableSectorCheck(verdict, toDateOnly(new Date()))
+      )
+    };
   });
+
+/**
+ * Kay, 2026-12-11: a badge when the helper holds a current, approved
+ * Vulnerable Sector Check. For helpers the safety-gate document is the VSC,
+ * which only ever arrives as an upload (Credibled can't provide one), so a
+ * verified `uploaded_document` verdict is exactly that. A verdict from a
+ * Credibled criminal record check earns no VSC badge.
+ */
+export const hasVerifiedVulnerableSectorCheck = (
+  verdict: Pick<SafetyVerification, 'status' | 'expiresOn' | 'route'> | null,
+  today: string
+) => verdict !== null && verdict.route === 'uploaded_document' && isVerified(verdict, today);
 
 /**
  * What a family is told about how a helper was vetted. Every listed helper
@@ -279,8 +308,9 @@ export const getProviderRouteProgram = (headers: Headers, userId: string) =>
  * of that, whether Poppynz met them on a call and how many members vouch for
  * them. Never who vouched or what they answered.
  */
-export const familyFacingVetting = (vetting: HelperVetting) => ({
+export const familyFacingVetting = (vetting: HelperVetting, vulnerableSectorCheck = false) => ({
   safetyVerified: true as const,
+  vulnerableSectorCheck,
   interviewedByPoppynz: vetting.metOnCall,
   vouchCount: vetting.vouchedByFamilies + vetting.vouchedByHelpers
 });

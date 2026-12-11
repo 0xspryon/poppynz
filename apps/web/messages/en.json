@@ -3833,5 +3833,8 @@
 	"onboarding_guide_next": "Next: {step}",
 	"onboarding_guide_save_anytime": "Your answers are saved. You can come back anytime.",
 	"onboarding_guide_done_title": "Nice! {step}: done",
-	"onboarding_guide_done_body": "One step closer. Keep going, you’re doing great."
+	"onboarding_guide_done_body": "One step closer. Keep going, you’re doing great.",
+	"family_provider_vsc_badge": "Vulnerable Sector Check",
+	"family_provider_vsc_badge_hint": "This helper holds a current police Vulnerable Sector Check, reviewed by the Poppynz team.",
+	"family_provider_vetting_vsc": "Vulnerable Sector Check on file"
 }

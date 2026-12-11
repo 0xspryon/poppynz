@@ -16,6 +16,11 @@
 	import { notifications } from '$lib/notifications.svelte';
 	import { toast } from '$lib/toast.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ReferralOrVouch from '$lib/components/ReferralOrVouch.svelte';
+
+	const isFamily = $derived(page.url.pathname.startsWith(resolve('/family')));
 
 	const RETRY_MESSAGE = m.common_error_generic();
 
@@ -110,6 +115,11 @@
 	<p class="mt-1 mb-5 text-sm text-base-content-muted">
 		{m.vouches_requests_intro()}
 	</p>
+	<ReferralOrVouch
+		current="vouches"
+		referralsHref={isFamily ? resolve('/family/referrals') : resolve('/service-provider/referrals')}
+		vouchesHref={isFamily ? resolve('/family/vouches') : resolve('/service-provider/vouches')}
+	/>
 
 	{#if loadError}
 		<p role="alert" class="text-sm font-medium text-error">{loadError}</p>

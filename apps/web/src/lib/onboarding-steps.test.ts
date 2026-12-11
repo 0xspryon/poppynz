@@ -39,6 +39,22 @@ describe('withGettingStarted', () => {
 		expect(result.find((item) => item.href === '/family/approval')?.badge).toBeUndefined();
 	});
 
+	it('opens the Get started group when one is named, below Account (Kay, 2026-12-11)', () => {
+		const grouped = [
+			{ href: '/family/profile', label: 'Profile', icon: 'la-user', group: 'Account' },
+			{ href: '/family/needs', label: 'Needs', icon: 'la-list', group: 'Get started' },
+			{ href: '/family/verification', label: 'Check', icon: 'la-shield', group: 'Get started' }
+		] as Parameters<typeof withGettingStarted>[1];
+		const result = withGettingStarted('family', grouped, journey(), 'Get started');
+		expect(result.map((item) => item.label)).toEqual([
+			'Profile',
+			'Getting started',
+			'Needs',
+			'Check'
+		]);
+		expect(result[1]?.group).toBe('Get started');
+	});
+
 	it('leaves the items alone once onboarding is complete', () => {
 		expect(withGettingStarted('family', items, journey({ complete: true, nextStep: null }))).toBe(
 			items

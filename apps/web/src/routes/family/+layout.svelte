@@ -9,6 +9,7 @@
 	import ImpersonationBanner from '$lib/components/ImpersonationBanner.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
 	import PointsBadge from '$lib/components/PointsBadge.svelte';
+	import OnboardingGuide from '$lib/components/OnboardingGuide.svelte';
 	import RealtimeNotifications from '$lib/components/RealtimeNotifications.svelte';
 	import SidebarNav, { type SidebarItem } from '$lib/components/SidebarNav.svelte';
 	import TcGate from '$lib/components/TcGate.svelte';
@@ -69,36 +70,92 @@
 	const impersonated = $derived(session?.impersonatedBy != null);
 	const initial = $derived(email.charAt(0).toUpperCase());
 
+	// Kay, 2026-12-11: Account first so it's easy to find, then getting
+	// started, then finding and booking care, then the community pages.
+	const groupAccount = m.nav_group_account();
+	const groupGetStarted = m.nav_group_get_started();
+	const groupFindBook = m.nav_group_find_book();
+	const groupCommunity = m.nav_group_community();
 	const baseItems: Array<SidebarItem> = $derived([
-		{ href: resolve('/family/find'), label: m.nav_find_help(), icon: 'la-search' },
+		{
+			href: resolve('/family/profile'),
+			label: m.nav_profile(),
+			icon: 'la-user',
+			group: groupAccount
+		},
+		{
+			href: resolve('/family/billing'),
+			label: m.nav_billing(),
+			icon: 'la-credit-card',
+			group: groupAccount
+		},
+		{
+			href: resolve('/family/needs'),
+			label: m.nav_services_i_need(),
+			icon: 'la-clipboard-list',
+			group: groupGetStarted
+		},
+		{
+			href: resolve('/family/verification'),
+			label: m.nav_safety_verification(),
+			icon: 'la-shield-alt',
+			group: groupGetStarted
+		},
+		{
+			href: resolve('/family/documents'),
+			label: m.nav_documents(),
+			icon: 'la-file-alt',
+			group: groupGetStarted
+		},
+		{
+			href: resolve('/family/approval'),
+			label: m.nav_approval(),
+			icon: 'la-user-shield',
+			group: groupGetStarted
+		},
+		{
+			href: resolve('/family/find'),
+			label: m.nav_find_help(),
+			icon: 'la-search',
+			group: groupFindBook
+		},
 		{
 			href: resolve('/family/messages'),
 			label: m.nav_messages(),
 			icon: 'la-comment',
-			badge: unread.count
+			badge: unread.count,
+			group: groupFindBook
 		},
 		{
 			href: resolve('/family/contracts'),
 			label: m.nav_contracts(),
 			icon: 'la-file-signature',
-			badge: contractsBadge.count
+			badge: contractsBadge.count,
+			group: groupFindBook
 		},
-		{ href: resolve('/family/needs'), label: m.nav_services_i_need(), icon: 'la-clipboard-list' },
-		{ href: resolve('/family/documents'), label: m.nav_documents(), icon: 'la-file-alt' },
 		{
-			href: resolve('/family/verification'),
-			label: m.nav_safety_verification(),
-			icon: 'la-shield-alt'
+			href: resolve('/family/points'),
+			label: m.nav_points(),
+			icon: 'la-star',
+			group: groupCommunity
 		},
-		{ href: resolve('/family/approval'), label: m.nav_approval(), icon: 'la-user-shield' },
-		{ href: resolve('/family/billing'), label: m.nav_billing(), icon: 'la-credit-card' },
-		{ href: resolve('/family/profile'), label: m.nav_profile(), icon: 'la-user' },
-		{ href: resolve('/family/referrals'), label: m.nav_referrals(), icon: 'la-user-plus' },
-		{ href: resolve('/family/points'), label: m.nav_points(), icon: 'la-star' },
-		{ href: resolve('/family/vouches'), label: m.nav_vouch_requests(), icon: 'la-handshake' }
+		{
+			href: resolve('/family/referrals'),
+			label: m.nav_referrals(),
+			icon: 'la-user-plus',
+			group: groupCommunity
+		},
+		{
+			href: resolve('/family/vouches'),
+			label: m.nav_vouch_requests(),
+			icon: 'la-handshake',
+			group: groupCommunity
+		}
 	]);
 	// Getting started entry and "To do" badge until onboarding is finished.
-	const items = $derived(withGettingStarted('family', baseItems, onboarding.journey));
+	const items = $derived(
+		withGettingStarted('family', baseItems, onboarding.journey, groupGetStarted)
+	);
 </script>
 
 {#if authorized}
@@ -153,6 +210,7 @@
 			</div>
 
 			<main class="min-w-0 flex-1 p-gutter lg:px-10 lg:pt-2 lg:pb-8">
+				<OnboardingGuide role="family" />
 				{@render children()}
 			</main>
 		</div>

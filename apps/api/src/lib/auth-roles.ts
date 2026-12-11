@@ -66,6 +66,9 @@ export const appAc = createAccessControl({
   // on a reward. `manage` (admins) handles reward requests and adjusts balances.
   points: ['read', 'redeem', 'manage'],
   onboarding: ['list', 'contact'],
+  // Ratings after each session (families rate) and Majordomo (Kay, 2026-12-11).
+  rating: ['create'],
+  majordomo: ['read', 'fast-track', 'manage'],
   // Tier 3 step 5: the reimbursements and obligations ledger and its
   // reports — reading it, adding notes, marking a settled item reconciled
   // (audited). Moving money stays with the admin queues (`payoutQueue`,
@@ -112,6 +115,7 @@ export const familyRole = appAc.newRole({
   kycDocument: ['write'],
   referral: ['read', 'write'],
   points: ['read', 'redeem'],
+  rating: ['create'],
   safetyVerification: ['read', 'write'],
   serviceCatalogue: ['read'],
   serviceNeeded: ['read', 'write'],
@@ -135,6 +139,7 @@ export const spRole = appAc.newRole({
   payouts: ['read', 'write'],
   referral: ['read', 'write'],
   points: ['read', 'redeem'],
+  majordomo: ['read', 'fast-track'],
   safetyVerification: ['read', 'write'],
   serviceCatalogue: ['read'],
   serviceOffered: ['read', 'write'],
@@ -164,6 +169,7 @@ export const adminRole = appAc.newRole({
   referral: ['read', 'write'],
   points: ['read', 'redeem', 'manage'],
   onboarding: ['list', 'contact'],
+  majordomo: ['read', 'manage'],
   reimbursements: ['read', 'note', 'reconcile'],
   refundQueue: ['read', 'write'],
   safetyVerification: ['read', 'write', 'review'],

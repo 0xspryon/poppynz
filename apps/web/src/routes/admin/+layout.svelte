@@ -82,6 +82,12 @@
 			group: groupPeople
 		},
 		{
+			href: resolve('/admin/majordomo'),
+			label: m.nav_admin_majordomo(),
+			icon: 'la-crown',
+			group: groupPeople
+		},
+		{
 			href: resolve('/admin/users'),
 			label: m.nav_admin_users(),
 			icon: 'la-users',
@@ -154,9 +160,11 @@
 			group: groupContent
 		}
 	];
-	// Optional tools join the money group, so they sit with the money queues.
+	// Optional tools join the money group, so they sit with the money queues:
+	// right after its last item, wherever that is.
+	const moneyEnd = baseItems.findLastIndex((item) => item.group === groupMoney) + 1;
 	const items = $derived<Array<SidebarItem>>([
-		...baseItems.slice(0, 11),
+		...baseItems.slice(0, moneyEnd),
 		...(billingClock
 			? [
 					{
@@ -177,7 +185,7 @@
 					}
 				]
 			: []),
-		...baseItems.slice(11)
+		...baseItems.slice(moneyEnd)
 	]);
 </script>
 

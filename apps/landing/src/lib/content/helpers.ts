@@ -117,12 +117,12 @@ const en: HelpersContent = {
   major: {
     eyebrow: "Grow With Poppynz",
     title: "Become a", titleAccent: "Majordomo",
-    lead: "Majordomo marks helpers with a sustained record on Poppynz, completed agreements, verified credentials, and a clean review history. It shows on your profile and tells families they’re talking to someone with a track record here.",
+    lead: "Majordomo is our highest helper title, open to every helper. It shows on your profile and search card, tells families you have a proven record here, and lowers your Poppynz fee to 12% on new contracts. You also get 200 hugs.",
     rows: [
-      { n: "01", text: "Approved Mom Helper with a complete profile" },
-      { n: "02", text: "A sustained record of completed written agreements" },
-      { n: "03", text: "Verified credentials where relevant (First Aid, ECE, PSW)" },
-      { n: "04", text: "Poppynz Review of your history, then the Majordomo title" },
+      { n: "01", text: "100 paid hours across at least 3 agreements, with no no-shows in 6 months" },
+      { n: "02", text: "90% or more thumbs up from families, over at least 10 ratings" },
+      { n: "03", text: "A verified credential (First Aid, ECE, PSW or Vulnerable Sector Check) and a video call with our team" },
+      { n: "04", text: "3 months on Poppynz (or skip the wait with 200 hugs), then apply from your dashboard" },
     ],
   },
   faq: {
@@ -232,12 +232,12 @@ const fr: HelpersContent = {
   major: {
     eyebrow: "Évoluez avec Poppynz",
     title: "Devenez", titleAccent: "Majordomo",
-    lead: "Le statut de Majordomo distingue les aides familiales au parcours soutenu sur Poppynz : ententes menées à terme, attestations vérifiées et historique de révision sans tache. Il apparaît sur votre profil et indique aux familles qu’elles s’adressent à quelqu’un qui a fait ses preuves ici.",
+    lead: "Majordomo est notre titre le plus élevé, ouvert à toutes nos aides. Il apparaît sur votre profil et dans les résultats de recherche, montre aux familles que vous avez fait vos preuves ici et réduit vos frais Poppynz à 12 % sur les nouveaux contrats. Vous recevez aussi 200 câlins.",
     rows: [
-      { n: "01", text: "Aide familiale approuvée avec un profil complet" },
-      { n: "02", text: "Un parcours soutenu d’ententes écrites menées à terme" },
-      { n: "03", text: "Attestations vérifiées lorsque pertinent (premiers soins, ÉPE, PSSP)" },
-      { n: "04", text: "Révision Poppynz de votre historique, puis le titre de Majordomo" },
+      { n: "01", text: "100 heures payées sur au moins 3 ententes, sans absence au cours des 6 derniers mois" },
+      { n: "02", text: "Au moins 90 % de 👍 des familles, sur au moins 10 évaluations" },
+      { n: "03", text: "Une attestation vérifiée (premiers soins, ÉPE, PSSP ou vérification du secteur vulnérable) et un appel vidéo avec notre équipe" },
+      { n: "04", text: "3 mois sur Poppynz (ou sautez l’attente avec 200 câlins), puis faites votre demande depuis votre tableau de bord" },
     ],
   },
   faq: {

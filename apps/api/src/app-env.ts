@@ -23,6 +23,8 @@ import type {
   DaycareWaitlistRepo,
   PointsRepo,
   AdminOnboardingRepo,
+  RatingRepo,
+  MajordomoRepo,
   PaymentRepo,
   PayoutAccountRepo,
   PlatformSettingsRepo,
@@ -77,6 +79,8 @@ export type AppServices =
   | DaycareWaitlistRepo
   | PointsRepo
   | AdminOnboardingRepo
+  | RatingRepo
+  | MajordomoRepo
   | ApprovalRepo
   | ApprovalRequestRepo
   | KycDocumentRepo

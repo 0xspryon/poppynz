@@ -26,6 +26,8 @@ import {
   KycDocumentTypeRepoDefault,
   OnboardingMailRepoDefault,
   PointsRepoDefault,
+  RatingRepoDefault,
+  MajordomoRepoDefault,
   PaymentRepoDefault,
   ProviderSearchOutboxRepo,
   ProviderSearchOutboxRepoDefault,
@@ -73,6 +75,7 @@ import {
 } from '@repo/queue';
 import { processApprovalExpiryNotifications } from './approval-expiry-processor';
 import { processPointsAward } from './points-processor';
+import { processMajordomoStanding } from './majordomo-processor';
 import { processFamilySearchJob } from './family-search-processor';
 import {
   processDocumentAcceptances,
@@ -115,6 +118,8 @@ const WorkerBaseLive = Layer.mergeAll(
   OnboardingMailRepoDefault,
   // Poppynz Points: the daily award sweep.
   PointsRepoDefault,
+  RatingRepoDefault,
+  MajordomoRepoDefault,
   ApprovalRequestRepoDefault,
   KycDocumentTypeRepoDefault,
   ServiceOfferedRepoDefault,
@@ -240,6 +245,9 @@ const pointsWorker = new Worker(
     console.log(
       `points sweep: ${summary.paidHours} paid-hours award(s), ${summary.referralBonuses} referral bonus(es)`
     );
+    // Majordomo standing runs after the hugs and ratings of the day.
+    const standing = await runtime.runPromise(processMajordomoStanding(new Date()));
+    console.log(`majordomo standing: ${standing.paused} paused, ${standing.resumed} resumed`);
   }),
   { connection, concurrency: 1 }
 );

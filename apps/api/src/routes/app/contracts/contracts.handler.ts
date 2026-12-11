@@ -1,4 +1,5 @@
 import type { SqlError } from '@effect/sql/SqlError';
+import { providerCommissionBpsFor } from '@/api/lib/majordomo';
 import {
   cardOnFile,
   contractBillingPolicy,
@@ -1287,7 +1288,11 @@ export const acceptContractProgram = (
       familyProvince,
       helperProvince,
       helperReady,
-      now: acceptedAt
+      now: acceptedAt,
+      // Frozen at acceptance: 12% while the helper is an active Majordomo.
+      providerCommissionBps: yield* providerCommissionBpsFor(contract.providerUserId).pipe(
+        (errors) => mapContractRepoError(errors)
+      )
     });
 
     // Supersede + accept + activate + the billing schedule run in one
@@ -1638,7 +1643,12 @@ export const getContractProgram = (userAndSession: UserAndSession, contractId: s
     const pricingInputs: PricingInputs = {
       snapshot,
       familyFeeBps: billingRow?.familyFeeBps ?? policy.familyCommissionBps,
-      providerCommissionBps: billingRow?.providerCommissionBps ?? policy.providerCommissionBps,
+      // Before acceptance, the rate the helper would get now (12% for a Majordomo).
+      providerCommissionBps:
+        billingRow?.providerCommissionBps ??
+        (yield* providerCommissionBpsFor(row.providerUserId).pipe((errors) =>
+          mapContractRepoError(errors)
+        )),
       familyProvince: billingRow
         ? (billingRow.familyProvince as ProvinceCode)
         : yield* profileProvince(row.familyUserId),
@@ -2173,7 +2183,9 @@ export const quoteTermsProgram = (
       {
         snapshot,
         familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps: policy.providerCommissionBps,
+        providerCommissionBps: yield* providerCommissionBpsFor(contract.providerUserId).pipe(
+          (errors) => mapContractRepoError(errors)
+        ),
         familyProvince: yield* profileProvince(contract.familyUserId),
         helperProvince: yield* profileProvince(contract.providerUserId),
         side: 'family',

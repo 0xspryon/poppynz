@@ -15,6 +15,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { SqlError } from '@effect/sql/SqlError';
+import { providerCommissionBpsFor } from '@/api/lib/majordomo';
 import {
   CYCLE_DAYS,
   END_NOTICE_DAYS,
@@ -393,6 +394,10 @@ export const renderContractAgreement = (input: {
       loadParty(input.contract.providerUserId)
     ]);
     const policy = yield* contractBillingPolicy;
+    // The helper's rate: 12% while they are an active Majordomo.
+    const providerCommissionBps = yield* providerCommissionBpsFor(
+      input.contract.providerUserId
+    ).pipe((errors) => mapAgreementRepoError(errors));
     const extra = yield* extraSessionPolicy;
     const snapshot = yield* loadTaxSnapshot.pipe((errors) => mapAgreementRepoError(errors));
     const pricing = agreementPricing(
@@ -401,7 +406,7 @@ export const renderContractAgreement = (input: {
       { family: family.province, helper: helper.province },
       {
         familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps: policy.providerCommissionBps
+        providerCommissionBps
       },
       input.today
     );
@@ -420,7 +425,7 @@ export const renderContractAgreement = (input: {
         helper,
         pricing,
         familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps: policy.providerCommissionBps,
+        providerCommissionBps,
         retryHours: policy.retryHours,
         holdLeadHours: holdLeadHoursOf(policy),
         extraSessions: {

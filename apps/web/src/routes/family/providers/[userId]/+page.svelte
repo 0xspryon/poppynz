@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatPlace } from '$lib/location';
+	import { complimentLabel } from '$lib/ratings';
 	/** Public provider profile as seen by a family (design 13f/13g). Location
 	 * is approximate only — a shaded circle, never an exact pin or address.
 	 * The Contact CTA opens the reach-out composer (design 16a); once a
@@ -293,6 +294,17 @@
 				<div class="min-w-0 flex-1">
 					<h1 class="font-display text-3xl font-bold text-base-content">{name}</h1>
 					<div class="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+						{#if provider.majordomo}
+							<span
+								class="inline-flex items-center gap-1 rounded-pill bg-secondary px-2.5 py-1 text-xs
+									font-bold text-secondary-content"
+								title={m.family_provider_majordomo_hint()}
+								data-testid="majordomo-badge"
+							>
+								<i class="las la-crown" aria-hidden="true"></i>
+								{m.family_provider_majordomo_badge()}
+							</span>
+						{/if}
 						<span
 							class="inline-flex items-center gap-1 rounded-pill bg-success-content px-2.5 py-1
 								text-xs font-bold text-success"
@@ -321,6 +333,43 @@
 							</span>
 						{/if}
 					</div>
+					<!-- Rating (like Uber Eats: shown from 10 ratings), top compliments and
+					     lifetime hugs. -->
+					<div
+						class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-sm lg:justify-start"
+						data-testid="provider-standing"
+					>
+						{#if provider.rating?.percentUp != null}
+							<span class="font-bold text-base-content">
+								{m.family_provider_rating({ percent: provider.rating.percentUp })}
+							</span>
+							<span class="text-base-content-muted">
+								{m.family_provider_rating_count({ count: provider.rating.count })}
+							</span>
+						{:else if provider.rating}
+							<span class="text-base-content-muted">
+								{m.family_provider_rating_new({ min: 10 })}
+							</span>
+						{/if}
+						{#if provider.lifetimeHugs}
+							<span
+								class="inline-flex items-center gap-1 text-[#a5106f]"
+								title={m.family_provider_hugs_hint()}
+							>
+								<i class="las la-heart" aria-hidden="true"></i>
+								{m.family_provider_hugs({ hugs: provider.lifetimeHugs.toLocaleString() })}
+							</span>
+						{/if}
+					</div>
+					{#if provider.rating?.compliments?.length}
+						<div class="mt-2 flex flex-wrap justify-center gap-1.5 lg:justify-start">
+							{#each provider.rating.compliments as compliment (compliment.key)}
+								<span class="badge badge-outline badge-sm">
+									{complimentLabel(compliment.key)} · {compliment.count}
+								</span>
+							{/each}
+						</div>
+					{/if}
 				</div>
 
 				<div class="hidden shrink-0 flex-col items-end gap-2 lg:flex">
@@ -468,6 +517,12 @@
 								<i class="las la-check-circle" aria-hidden="true"></i>
 								{m.family_provider_vetting_safety()}
 							</li>
+							{#if provider.majordomo}
+								<li class="flex items-start gap-1.5" data-testid="majordomo-what">
+									<i class="las la-crown mt-0.5" aria-hidden="true"></i>
+									{m.family_provider_majordomo_what()}
+								</li>
+							{/if}
 							{#if provider.vetting.vulnerableSectorCheck}
 								<li class="flex items-center gap-1.5">
 									<i class="las la-shield-alt" aria-hidden="true"></i>

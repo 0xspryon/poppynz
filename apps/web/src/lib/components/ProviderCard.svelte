@@ -67,6 +67,16 @@
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-1.5">
 				<span class="font-display text-[15px] font-bold text-base-content">{name}</span>
+				{#if 'majordomo' in provider && provider.majordomo}
+					<span
+						class="inline-flex items-center gap-1 rounded-pill bg-secondary px-2 py-0.5 text-[10px]
+							font-bold text-secondary-content"
+						data-testid="card-majordomo-badge"
+					>
+						<i class="las la-crown" aria-hidden="true"></i>
+						{m.family_provider_majordomo_badge()}
+					</span>
+				{/if}
 				<span
 					class="inline-flex items-center gap-1 rounded-pill bg-success-content px-2 py-0.5
 						text-[10px] font-bold text-success"

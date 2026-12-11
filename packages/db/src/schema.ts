@@ -3773,3 +3773,80 @@ export const onboardingOutreach = appDb.table(
     )
   ]
 );
+
+/**
+ * Session ratings (Kay, 2026-12-11), like Uber Eats: after a completed
+ * session the family gives an anonymous thumbs up or down. Thumbs up can carry
+ * compliments, shown on the helper's profile; thumbs down needs a reason,
+ * seen by the Poppynz team only. One rating per session; the family can
+ * change it. Migration 0063.
+ */
+export const sessionRating = appDb.table(
+  'session_ratings',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    sessionId: uuid('session_id')
+      .notNull()
+      .unique()
+      .references(() => contractSession.id, { onDelete: 'cascade' }),
+    raterUserId: text('rater_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    helperUserId: text('helper_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    thumbs: text('thumbs').notNull(),
+    compliments: text('compliments').array().notNull().default(sql`'{}'::text[]`),
+    // Thumbs down only; never shown on the profile.
+    reason: text('reason'),
+    note: text('note'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull()
+  },
+  (table) => [
+    index('session_ratings_helper_created_idx').on(table.helperUserId, table.createdAt),
+    check('session_ratings_thumbs_check', sql`${table.thumbs} in ('up', 'down')`),
+    check(
+      'session_ratings_reason_check',
+      sql`(${table.thumbs} = 'down') = (${table.reason} is not null)`
+    )
+  ]
+);
+
+/**
+ * Majordomo (Kay, 2026-12-11): the top helper title, for everyone. A helper
+ * who meets every rule applies (`applied`); an admin approves (`active`) or
+ * declines (`declined`; they can apply again). `active` shows the badge and
+ * gives new contracts the Majordomo commission; the nightly sweep pauses an
+ * active one that no longer meets the standing rules (and resumes it), and
+ * an admin can revoke. Migration 0063.
+ */
+export const majordomo = appDb.table(
+  'majordomos',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: text('status').notNull(),
+    pausedReason: text('paused_reason'),
+    appliedAt: timestamp('applied_at'),
+    approvedAt: timestamp('approved_at'),
+    approvedByUserId: text('approved_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    statusChangedAt: timestamp('status_changed_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [
+    check('majordomos_status_check', sql`${table.status} in ('applied', 'declined', 'active', 'paused', 'revoked')`),
+    check(
+      'majordomos_paused_reason_check',
+      sql`(${table.status} = 'paused') = (${table.pausedReason} is not null)`
+    )
+  ]
+);

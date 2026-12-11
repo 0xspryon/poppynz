@@ -22,6 +22,16 @@ export type HomeContent = {
   neighbourhood: { eyebrow: string; title: string; lead: string; next: string; note: string; alt: string; credit: string };
   cities: string[];
   helpers: { eyebrow: string; title: string; titleAccent: string; titleTail: string; lead: string; ctaPrimary: string; ctaSecondary: string; alt: string; credit: string };
+  club: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    perks: { icon: string; title: string; text: string }[];
+    waitlist: string;
+    waitlistLink: string;
+    join: string;
+    fine: string;
+  };
   cta: { title: string; text: string; find: string; become: string };
 };
 
@@ -74,6 +84,20 @@ const en: HomeContent = {
   neighbourhood: { eyebrow: "Poppynz in Your Neighbourhood", title: "Trusted Help, Right Around the Corner", lead: "We match you with Mom Helpers by distance, so the person watering your plants or walking your dog is usually just a few blocks away, a trusted neighbour, ready when you need them.", next: "Your city next?", note: "Data handled under Canada's privacy law (PIPEDA).", alt: "Front porch, residential Canadian street", credit: "Photo by Centre for Ageing Better on Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "For helpers", title: "Earn Flexibly.", titleAccent: "Support", titleTail: "Your Community.", lead: "Become a Mom Helper and earn income on your own schedule. Set your services and hourly rate in CAD, work when and where you choose, and keep 85% of what you earn. Experienced helpers can grow into Major-domo status.", ctaPrimary: "Become a helper", ctaSecondary: "See what’s required", alt: "Tutor and student at a kitchen table", credit: "Photo by Adam Winger on Unsplash" },
+  club: {
+    eyebrow: "The Eight Arms Club",
+    title: "Every Family Could Use an Extra Pair of Hands. Or Eight.",
+    lead: "Our octopus has eight arms for a reason. Everyone on Poppynz, families and helpers alike, is part of the Eight Arms Club: you collect hugs as you go and trade them for perks.",
+    perks: [
+      { icon: "la-heart", title: "Collect hugs", text: "Hugs add up as you use Poppynz, starting from the day you finish your profile." },
+      { icon: "la-user-friends", title: "Bring your people", text: "Invite the families and helpers you trust. The club grows, and so do your hugs." },
+      { icon: "la-gift", title: "Trade them for perks", text: "Turn hugs into treats, like time off a booking or help with a background check." }
+    ],
+    waitlist: "On our daycare waitlist? A welcome is waiting for you when you join.",
+    waitlistLink: "Join the daycare waitlist",
+    join: "Join the club",
+    fine: "Free for every member. Hugs have no cash value. Full details in the app."
+  },
   cta: { title: "Ready to Find Your Perfect Helper?", text: "Join Poppynz today and connect with verified Mom Helpers in your area. Sign in with a code sent to your email, no password needed.", find: "Find a helper", become: "Become a helper" },
 };
 
@@ -126,6 +150,20 @@ const fr: HomeContent = {
   neighbourhood: { eyebrow: "Poppynz dans votre quartier", title: "Une aide de confiance, tout près de chez vous", lead: "Nous vous jumelons avec des aides familiales selon la distance : la personne qui arrose vos plantes ou promène votre chien habite souvent à quelques rues, une voisine de confiance, prête quand vous en avez besoin.", next: "Votre ville ensuite?", note: "Données traitées selon la LPRPDE.", alt: "Perron d’une rue résidentielle canadienne", credit: "Photo de Centre for Ageing Better sur Unsplash" },
   cities: ["Mississauga", "Toronto", "Ottawa", "Calgary", "Vancouver"],
   helpers: { eyebrow: "Pour les aides", title: "Gagnez avec souplesse.", titleAccent: "Soutenez", titleTail: "votre communauté.", lead: "Devenez aide familiale et gagnez un revenu selon votre horaire. Définissez vos services et votre tarif horaire en CAD, travaillez quand et où vous le voulez, et conservez 85 % de vos gains. Les aides expérimentées peuvent accéder au statut de Major-domo.", ctaPrimary: "Devenir aide familiale", ctaSecondary: "Voir les conditions", alt: "Tutrice et élève à une table de cuisine", credit: "Photo de Adam Winger sur Unsplash" },
+  club: {
+    eyebrow: "Le Club des huit bras",
+    title: "Toute famille apprécierait une paire de mains en plus. Ou huit.",
+    lead: "Notre pieuvre a huit bras pour une bonne raison. Tout le monde sur Poppynz, familles comme aides, fait partie du Club des huit bras : vous récoltez des câlins au fil du temps et les échangez contre des avantages.",
+    perks: [
+      { icon: "la-heart", title: "Récoltez des câlins", text: "Les câlins s’accumulent à mesure que vous utilisez Poppynz, dès que votre profil est complété." },
+      { icon: "la-user-friends", title: "Invitez vos proches", text: "Invitez les familles et les aides en qui vous avez confiance. Le club grandit, et vos câlins aussi." },
+      { icon: "la-gift", title: "Échangez-les contre des avantages", text: "Transformez vos câlins en petites douceurs, comme du temps offert sur une réservation ou un coup de pouce pour une vérification d’antécédents." }
+    ],
+    waitlist: "Inscrit à notre liste d’attente garderie? Une surprise de bienvenue vous attend quand vous vous joindrez à nous.",
+    waitlistLink: "Rejoindre la liste d’attente garderie",
+    join: "Rejoindre le club",
+    fine: "Gratuit pour tous les membres. Les câlins n’ont aucune valeur en argent. Tous les détails dans l’application."
+  },
   cta: { title: "Prêt à trouver l’aide idéale?", text: "Rejoignez Poppynz dès aujourd’hui et entrez en contact avec des aides familiales vérifiées près de chez vous. Connexion par code reçu par courriel, sans mot de passe.", find: "Trouver une aide", become: "Devenir aide familiale" },
 };
 

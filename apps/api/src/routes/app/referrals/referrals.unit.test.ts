@@ -101,6 +101,7 @@ const makeLayer = (
       email: string;
       role: string;
       expiresAt: Date;
+      vouchRelationship?: string | null;
     }) => void;
     onCreateIntent?: (input: {
       email: string;
@@ -156,12 +157,14 @@ const makeLayer = (
           email: input.email,
           role: input.role,
           referrerUserId: input.referrerUserId,
-          expiresAt: input.expiresAt
+          expiresAt: input.expiresAt,
+          vouchRelationship: input.vouchRelationship ?? null
         });
       },
       listByReferrer: () => Effect.succeed(options.referrals ?? []),
       findPendingByReferrerAndEmail: () => Effect.succeed(options.pendingReferral ?? null),
-      markJoinedByEmail: () => Effect.succeed([])
+      markJoinedByEmail: () => Effect.succeed([]),
+      listVouchOffersFor: () => Effect.succeed([])
     }),
     makeMailerTest({
       sendReferralInvite: (mail) => {
@@ -218,6 +221,41 @@ describe('GET /referrals', () => {
 });
 
 describe('POST /referrals', () => {
+  it('keeps an offer to vouch for a helper and says so in the invite', async () => {
+    const created: Array<{ vouchRelationship?: string | null }> = [];
+    const mails: Array<ReferralInviteMail> = [];
+    const result = await Effect.runPromise(
+      createReferralRouteProgram(
+        contextWithJson({
+          email: 'rosa@example.com',
+          role: 'service-provider',
+          vouchRelationship: '  Our nanny for two years  '
+        }),
+        new Headers()
+      ).pipe(
+        Effect.provide(
+          makeLayer({
+            onCreateReferral: (input) => created.push(input),
+            onSendInvite: (mail) => mails.push(mail)
+          })
+        )
+      )
+    );
+    expect(created[0]?.vouchRelationship).toBe('Our nanny for two years');
+    expect(mails[0]?.vouching).toBe(true);
+    expect(result.offeredVouch).toBe(true);
+  });
+
+  it('refuses an offer to vouch for a family', async () => {
+    const exit = await Effect.runPromiseExit(
+      createReferralRouteProgram(
+        contextWithJson({ email: 'fam@example.com', role: 'family', vouchRelationship: 'Friend' }),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer()))
+    );
+    expect(exit._tag).toBe('Failure');
+  });
+
   it('creates a signup intent and referral, then sends the invite', async () => {
     const created: Array<{ email: string; role: string }> = [];
     const intents: Array<{ email: string; role: string; language: string }> = [];

@@ -1,8 +1,11 @@
 import { SqlError } from '@effect/sql/SqlError';
 import {
   DBNotFoundError,
+  dummyReferral,
   dummyVouch,
   makeApprovalRepoTest,
+  makeReferralRepoTest,
+  type Referral,
   makeSessionRepoTest,
   makeUserProfileRepoTest,
   makeUserRepoTest,
@@ -25,6 +28,7 @@ import { makeObjectStorageTest } from '@repo/objs';
 import { ConfigProvider } from 'effect';
 import { makeMailerTest, type VouchRequestMail } from '@/api/lib/mailer';
 import {
+  startOfferedVouchesProgram,
   adminVouchActionProgram,
   adminVouchActionRouteProgram,
   declineVouchProgram,
@@ -922,5 +926,68 @@ describe('vouch privacy and photos (UAT #35, #36)', () => {
       )
     );
     expect(result.requests[0]?.applicantImage).toBeNull();
+  });
+});
+
+describe('startOfferedVouchesProgram (an inviter offered to vouch)', () => {
+  const offer = (overrides: Partial<Referral> = {}): Referral => ({
+    ...dummyReferral,
+    referrerUserId: voucher.id,
+    email: applicant.email,
+    referredUserId: applicant.id,
+    joinedAt: new Date(),
+    vouchRelationship: 'She cared for our kids for two years',
+    ...overrides
+  });
+  const referrals = (offers: Array<Referral>) =>
+    makeReferralRepoTest({
+      create: () => Effect.die('not used'),
+      listByReferrer: () => Effect.die('not used'),
+      findPendingByReferrerAndEmail: () => Effect.die('not used'),
+      markJoinedByEmail: () => Effect.die('not used'),
+      listVouchOffersFor: () => Effect.succeed(offers)
+    });
+  const newHelper = { id: applicant.id, email: applicant.email, name: 'Hana Helper', role: 'service-provider' };
+  const run = (
+    offers: Array<Referral>,
+    options: Parameters<typeof makeLayer>[0] = {},
+    who: typeof newHelper = newHelper
+  ) =>
+    Effect.runPromise(
+      startOfferedVouchesProgram(who, ctx).pipe(
+        Effect.provide(Layer.merge(makeLayer(options), referrals(offers)))
+      )
+    );
+
+  it('asks the inviter to confirm, in their own words, when the helper joins', async () => {
+    const created: Array<unknown> = [];
+    const sent: Array<VouchRequestMail> = [];
+    const started = await run([offer()], { onCreate: (i) => created.push(i), sent });
+    expect(started).toBe(1);
+    expect(created[0]).toMatchObject({
+      applicantUserId: applicant.id,
+      voucherUserId: voucher.id,
+      voucherRole: 'family',
+      relationship: 'She cared for our kids for two years'
+    });
+    expect(sent[0]).toMatchObject({
+      email: voucher.email,
+      fromInvite: true,
+      link: 'http://localhost:5173/family/vouches'
+    });
+  });
+
+  it('skips quietly when the inviter cannot vouch yet or one is already open', async () => {
+    const created: Array<unknown> = [];
+    expect(await run([offer()], { approved: { [voucher.id]: false }, onCreate: (i) => created.push(i) })).toBe(0);
+    expect(await run([offer()], { openPair: dummyVouch, onCreate: (i) => created.push(i) })).toBe(0);
+    expect(created).toEqual([]);
+  });
+
+  it('does nothing for a family account or when nobody offered', async () => {
+    const created: Array<unknown> = [];
+    expect(await run([offer()], { onCreate: (i) => created.push(i) }, { ...newHelper, role: 'family' })).toBe(0);
+    expect(await run([], { onCreate: (i) => created.push(i) })).toBe(0);
+    expect(created).toEqual([]);
   });
 });

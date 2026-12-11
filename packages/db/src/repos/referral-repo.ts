@@ -7,6 +7,7 @@ import {
   gt,
   type InferInsertModel,
   type InferSelectModel,
+  isNotNull,
   isNull
 } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
@@ -33,6 +34,8 @@ export class ReferralRepo extends Context.Tag('@repo/db/ReferralRepo')<
       email: string;
       role: string;
       expiresAt: Date;
+      /** Set when the inviter offers to vouch for the helper they invite. */
+      vouchRelationship?: string | null;
     }) => Effect.Effect<Referral, SqlError>;
     listByReferrer: (
       referrerUserId: string
@@ -45,6 +48,9 @@ export class ReferralRepo extends Context.Tag('@repo/db/ReferralRepo')<
       email: string,
       referredUserId: string
     ) => Effect.Effect<Array<Referral>, SqlError>;
+    /** Joined helper invites where the inviter offered to vouch, for the
+     * person who joined. */
+    listVouchOffersFor: (referredUserId: string) => Effect.Effect<Array<Referral>, SqlError>;
   }
 >() {}
 
@@ -62,7 +68,8 @@ export const ReferralRepoLive = Layer.effect(
             referrerUserId: input.referrerUserId,
             email: input.email.toLowerCase(),
             role: input.role,
-            expiresAt: input.expiresAt
+            expiresAt: input.expiresAt,
+            vouchRelationship: input.vouchRelationship ?? null
           })
           .returning()
           .pipe(Effect.map((rows) => rows[0])),
@@ -131,7 +138,19 @@ export const ReferralRepoLive = Layer.effect(
               gt(referral.expiresAt, new Date())
             )
           )
-          .returning()
+          .returning(),
+      listVouchOffersFor: (referredUserId) =>
+        db
+          .select()
+          .from(referral)
+          .where(
+            and(
+              eq(referral.referredUserId, referredUserId),
+              eq(referral.role, 'service-provider'),
+              isNotNull(referral.vouchRelationship)
+            )
+          )
+          .orderBy(referral.createdAt)
     };
   })
 );
@@ -149,6 +168,7 @@ export const dummyReferral: Referral = {
   referredUserId: null,
   expiresAt: new Date('2026-07-01T00:00:00.000Z'),
   joinedAt: null,
+  vouchRelationship: null,
   createdAt: new Date('2026-06-12T00:00:00.000Z')
 };
 
@@ -156,5 +176,6 @@ export const EmptyReferralRepoTest = makeReferralRepoTest({
   create: () => Effect.succeed(dummyReferral),
   listByReferrer: () => Effect.succeed([]),
   findPendingByReferrerAndEmail: () => Effect.succeed(null),
-  markJoinedByEmail: () => Effect.succeed([])
+  markJoinedByEmail: () => Effect.succeed([]),
+  listVouchOffersFor: () => Effect.succeed([])
 });

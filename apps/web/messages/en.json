@@ -3778,5 +3778,15 @@
 	"welcome_intro_next_label": "What happens next:",
 	"welcome_intro_family_next": "tell us about your family and the help you need, then complete your safety check and send it in. We review it within {days} business days, and then you can contact helpers.",
 	"welcome_intro_helper_next": "build your profile, add your documents and safety check, then send it in. We review it within {days} business days, and then families can find you.",
-	"welcome_intro_dismiss": "Let’s get started"
+	"welcome_intro_dismiss": "Let’s get started",
+	"referrals_offer_vouch": "I know them well and I’ll vouch for them",
+	"referrals_offer_vouch_hint": "When they join, we ask you to confirm your vouch. Vouches help a helper get approved faster.",
+	"referrals_vouch_how_know": "How do you know them?",
+	"referrals_vouch_how_know_placeholder": "e.g. She cared for our kids for two years",
+	"referrals_invite_sent_vouching": "Invite sent to {email}. We’ll ask you to confirm your vouch when they join.",
+	"referrals_vouch_offered": "You’ll vouch",
+	"invite_nudge_title_helper": "Know another great helper?",
+	"invite_nudge_title_family": "Know a great helper or a family who needs one?",
+	"invite_nudge_body": "Invite them to Poppynz. You earn hugs when they join, and you can vouch for a helper you trust.",
+	"invite_nudge_button": "Invite someone"
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import Deco from '#lib/components/Deco.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import { SAFETY } from '#lib/content/safety.ts';
@@ -192,6 +193,7 @@
 
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:680px">
+		<Octo />
 		<h2 class="h2-cta">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">

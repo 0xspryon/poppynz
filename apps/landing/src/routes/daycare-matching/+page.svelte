@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import Deco from '#lib/components/Deco.svelte';
 	import DaycareWaitlist from '#lib/components/DaycareWaitlist.svelte';
 	import Video from '#lib/components/Video.svelte';
@@ -144,6 +145,7 @@
 
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner" style="max-width:720px">
+		<Octo />
 		<h2 style="font:var(--font-cta);letter-spacing:-.02em;color:#1A3375">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">

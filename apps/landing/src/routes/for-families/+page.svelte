@@ -1,7 +1,9 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import Deco from '#lib/components/Deco.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import Photo from '#lib/components/Photo.svelte';
+	import ServiceCards from '#lib/components/ServiceCards.svelte';
 	import Video from '#lib/components/Video.svelte';
 	import { FAMILIES } from '#lib/content/families.ts';
 	import { lang, pick } from '#lib/i18n.ts';
@@ -64,6 +66,9 @@
 		</div>
 	</div>
 </section>
+
+<!-- What a helper can do for you: the same eight cards as the home page. -->
+<ServiceCards plain />
 
 <section data-section="Helper profile" class="sec wrap grid-2-400">
 	<div class="stack-20">
@@ -185,6 +190,7 @@
 <Faq eyebrow={c.faq.eyebrow} title={c.faq.title} note={c.faq.lead} faqs={c.faq.items} />
 <section data-section="Final CTA" class="cta" style="border-top:1.5px solid #D6E2F2">
 	<div class="cta-inner" style="max-width:680px">
+		<Octo />
 		<h2 class="h2-cta">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<a href={APP.signUp} class="btn-primary">{c.cta.button}</a>

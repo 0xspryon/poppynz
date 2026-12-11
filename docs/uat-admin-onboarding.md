@@ -13,7 +13,7 @@ whose email inbox you can open. A `+` address on your own inbox works, e.g. `kay
       Family/Helper badge.
 - [ ] The stage line matches what they see on their own Getting started card. For example, a
       family that hasn't listed needs shows "Next: Needs · 1 of 5 done".
-- [ ] The coloured bars show each step: green = done, yellow = with us, magenta = theirs to do,
+- [ ] The coloured bars show each step: green = done, yellow = with us, blue = theirs to do,
       grey = locked. Hovering a bar names the step.
 - [ ] **Families / Helpers** tabs, the **stage** dropdown and the **search** box all narrow the list.
 

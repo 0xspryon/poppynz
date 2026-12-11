@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { isCriminalRecordCheck, resolveDocumentValidity } from './kyc-document-validity';
+import {
+  documentExpiredMessage,
+  isCriminalRecordCheck,
+  resolveDocumentValidity
+} from './kyc-document-validity';
 
-const criminal = { credibledCheckTypeValue: 'request_enhanced_criminal_record_check' as const };
-const international = {
-  credibledCheckTypeValue: 'request_international_criminal_record_check' as const
+const criminal = {
+  credibledCheckTypeValue: 'request_enhanced_criminal_record_check' as const,
+  validityMonths: null
 };
-const firstAid = { credibledCheckTypeValue: 'request_credential_verification' as const };
+const international = {
+  credibledCheckTypeValue: 'request_international_criminal_record_check' as const,
+  validityMonths: null
+};
+const firstAid = {
+  credibledCheckTypeValue: 'request_credential_verification' as const,
+  validityMonths: 36
+};
+const governmentId = { credibledCheckTypeValue: null, validityMonths: null };
 
 describe('isCriminalRecordCheck', () => {
   it('covers Canadian and international criminal checks only', () => {
@@ -24,6 +36,33 @@ describe('resolveDocumentValidity', () => {
     expect(
       resolveDocumentValidity({ ...base, type: firstAid, issuedOn: null, expiryDate: expiry })
     ).toEqual({ ok: true, expiryDate: expiry });
+    expect(
+      resolveDocumentValidity({
+        ...base,
+        type: governmentId,
+        issuedOn: '2026-01-01',
+        expiryDate: null
+      })
+    ).toEqual({ ok: true, expiryDate: null });
+  });
+
+  it('works out a First Aid expiry from its issue date: 3 years', () => {
+    expect(
+      resolveDocumentValidity({ ...base, type: firstAid, issuedOn: '2025-02-28', expiryDate: null })
+    ).toEqual({ ok: true, expiryDate: new Date('2028-02-28T00:00:00.000Z') });
+  });
+
+  it('keeps the expiry printed on the card when one is typed', () => {
+    const printed = new Date('2027-06-30T00:00:00.000Z');
+    expect(
+      resolveDocumentValidity({ ...base, type: firstAid, issuedOn: '2025-02-28', expiryDate: printed })
+    ).toEqual({ ok: true, expiryDate: printed });
+  });
+
+  it('refuses a First Aid certificate whose 3 years are up', () => {
+    expect(
+      resolveDocumentValidity({ ...base, type: firstAid, issuedOn: '2023-12-04', expiryDate: null })
+    ).toMatchObject({ ok: false, message: documentExpiredMessage });
   });
 
   it('requires an issue date for a criminal check', () => {

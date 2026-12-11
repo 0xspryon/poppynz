@@ -3754,5 +3754,14 @@
 	"admin_onboarding_error_send_failed": "The email could not be sent. Please try again.",
 	"admin_onboarding_error_invalid_contact": "Choose how you reached them. The note can be up to 2000 characters.",
 	"admin_onboarding_error_signed_out": "Please sign in again.",
-	"admin_onboarding_error_forbidden": "Your account can’t see onboarding."
+	"admin_onboarding_error_forbidden": "Your account can’t see onboarding.",
+	"verify_upload_valid_until_auto": "Valid until {date}: {period} from the issue date.",
+	"verify_upload_expires_auto": "Expires {date}: {period} from the issue date.",
+	"verify_upload_expiry_auto_pending": "Enter the issue date. The expiry is set {period} after it.",
+	"verify_period_months": "{count} months",
+	"verify_period_years": "{count} years",
+	"verify_upload_expiry_override": "My card shows a different expiry date",
+	"verify_upload_expiry_on_card": "Expiry date on the card · optional",
+	"admin_doctypes_validity_legend": "Valid for (months after the issue date) · optional",
+	"admin_doctypes_validity_hint": "For documents that last a set time, like First Aid (36). Applicants then give the issue date and the expiry is worked out for them. Leave empty if they should type the expiry printed on it."
 }

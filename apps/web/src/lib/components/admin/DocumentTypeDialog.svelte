@@ -26,6 +26,7 @@
 		appliesToRole: 'service-provider',
 		isOptional: false,
 		requiresExpiryDate: true,
+		validityMonths: null,
 		credibledCheckTypeValue: null,
 		credibledCostCents: null,
 		isSafetyGate: false,
@@ -35,6 +36,8 @@
 
 	/** The form edits dollars; the API stores cents. */
 	let costDollars = $state('');
+	/** Months after the issue date; empty = the applicant types the expiry. */
+	let validityText = $state('');
 
 	let draft: DocumentTypeDraft = $state(blankDraft());
 
@@ -46,6 +49,7 @@
 						appliesToRole: editing.appliesToRole === 'family' ? 'family' : 'service-provider',
 						isOptional: editing.isOptional,
 						requiresExpiryDate: editing.requiresExpiryDate,
+						validityMonths: editing.validityMonths ?? null,
 						credibledCheckTypeValue:
 							(editing.credibledCheckTypeValue as CredibledCheckTypeValue | null) ?? null,
 						credibledCostCents: editing.credibledCostCents ?? null,
@@ -59,6 +63,7 @@
 			// re-run it forever (effect_update_depth_exceeded).
 			costDollars =
 				editing?.credibledCostCents == null ? '' : (editing.credibledCostCents / 100).toFixed(2);
+			validityText = editing?.validityMonths == null ? '' : String(editing.validityMonths);
 		}
 	});
 
@@ -66,8 +71,15 @@
 		event.preventDefault();
 		if (busy || !draft.name.trim()) return;
 		const parsed = Number.parseFloat(costDollars);
+		const months = Number.parseInt(validityText, 10);
 		onsave({
 			...draft,
+			// Only meaningful for a document with an expiry; the safety gate uses
+			// the policy window instead.
+			validityMonths:
+				draft.requiresExpiryDate && !draft.isSafetyGate && Number.isInteger(months) && months > 0
+					? months
+					: null,
 			// Round at the boundary — 45.675 must not become 4567.4999 cents.
 			credibledCostCents:
 				draft.credibledCheckTypeValue === null || !Number.isFinite(parsed)
@@ -138,6 +150,20 @@
 				<p class="mt-1.5 text-xs text-base-content-muted">
 					{m.admin_doctypes_gate_hint()}
 				</p>
+			{:else if draft.requiresExpiryDate}
+				<fieldset class="fieldset mt-4">
+					<legend class="fieldset-legend">{m.admin_doctypes_validity_legend()}</legend>
+					<input
+						type="number"
+						class="input w-40"
+						min="1"
+						max="120"
+						step="1"
+						data-testid="validity-months"
+						bind:value={validityText}
+					/>
+					<p class="label text-xs whitespace-normal">{m.admin_doctypes_validity_hint()}</p>
+				</fieldset>
 			{/if}
 
 			<fieldset class="fieldset mt-4">

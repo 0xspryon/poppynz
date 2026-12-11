@@ -22,6 +22,9 @@ export interface DocumentTypeDraft {
 	appliesToRole: 'service-provider' | 'family';
 	isOptional: boolean;
 	requiresExpiryDate: boolean;
+	/** Months the document lasts after its issue date (First Aid: 36): the
+	 * applicant then gives the issue date and the expiry is worked out. */
+	validityMonths: number | null;
 	/** Credibled check type to order, or null for upload-only. */
 	credibledCheckTypeValue: CredibledCheckTypeValue | null;
 	/** Pre-tax price in cents. Required once a check type is set — Credibled

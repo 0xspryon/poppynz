@@ -159,7 +159,8 @@
 					issuingAuthority: input.issuingAuthority ?? '',
 					documentNumber: input.documentNumber ?? '',
 					issuedOn: input.issuedOn ?? '',
-					expiresOn: (input.expiryDate ?? '').slice(0, 10)
+					// Usually absent: the API works it out from the issue date.
+					...(input.expiryDate ? { expiresOn: input.expiryDate.slice(0, 10) } : {})
 				})
 			: await uploadKycDocument({
 					documentTypeId: uploadTarget.documentTypeId,

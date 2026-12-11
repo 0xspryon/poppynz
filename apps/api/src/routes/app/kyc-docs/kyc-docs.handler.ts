@@ -397,7 +397,12 @@ export const submitKycDocumentRouteProgram = (c: HonoContext<HonoEnv>, headers: 
     const expiryDate = yield* acceptableExpiry(
       documentType,
       issuedOn,
-      yield* parseFutureDate(input.expiryDate, documentType.requiresExpiryDate)
+      // A type with its own validity (First Aid) can take the issue date in
+      // place of the expiry: the expiry is then worked out from it.
+      yield* parseFutureDate(
+        input.expiryDate,
+        documentType.requiresExpiryDate && (documentType.validityMonths === null || !issuedOn)
+      )
     );
     const docRepo = yield* KycDocumentRepo;
     const doc = yield* mapKycRepoError(

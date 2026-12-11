@@ -72,6 +72,7 @@ const documentType = (overrides: Partial<KycDocumentType> = {}): KycDocumentType
   appliesToRole: 'service-provider',
   isOptional: false,
   requiresExpiryDate: true,
+  validityMonths: null,
   credibledCheckTypeValue: null,
   credibledCostCents: null,
   isSafetyGate: false,
@@ -1169,5 +1170,72 @@ describe('uploading a criminal record check you already hold', () => {
     );
     expect(submitted).toHaveLength(1);
     expect(removed).toEqual([]);
+  });
+});
+
+const firstAid = documentType({
+  id: 'first-aid-type',
+  name: 'First Aid Certification',
+  requiresExpiryDate: true,
+  validityMonths: 36
+});
+
+describe('First Aid: the expiry is worked out from the issue date', () => {
+  const body = {
+    documentTypeId: 'first-aid-type',
+    filename: 'first-aid.pdf',
+    fileKey: 'users/provider-1/kyc/first-aid-type/first-aid.pdf'
+  };
+  const submit = async (extra: Record<string, unknown>) => {
+    const submitted: Array<KycDocumentSubmitInput> = [];
+    const exit = await Effect.runPromise(
+      submitKycDocumentRouteProgram(contextWithJson({ ...body, ...extra }), new Headers()).pipe(
+        Effect.provide(makeLayer({ type: firstAid, onSubmit: (input) => submitted.push(input) })),
+        Effect.exit
+      )
+    );
+    return { exit, submitted };
+  };
+
+  it('accepts only the issue date and sets the expiry 3 years later', async () => {
+    const issuedOn = monthsAgo(2);
+    const { submitted } = await submit({ issuedOn });
+    const expected = new Date(`${issuedOn}T00:00:00.000Z`);
+    expected.setUTCMonth(expected.getUTCMonth() + 36);
+    expect(submitted[0]).toMatchObject({ issuedOn, expiryDate: expected });
+  });
+
+  it('keeps the expiry printed on the card when one is given', async () => {
+    const { submitted } = await submit({ issuedOn: monthsAgo(2), expiryDate: '2099-01-15' });
+    expect(submitted[0]?.expiryDate).toEqual(new Date('2099-01-15'));
+  });
+
+  it('refuses a certificate whose 3 years are up', async () => {
+    const { exit, submitted } = await submit({ issuedOn: monthsAgo(37) });
+    expect(getFailure(exit)).toMatchObject({
+      _tag: 'KycValidationError',
+      message: 'The document has already expired — submit a current one.'
+    });
+    expect(submitted).toEqual([]);
+  });
+
+  it('still needs one of the two dates', async () => {
+    const { exit } = await submit({});
+    expect(getFailure(exit)).toMatchObject({ message: 'Expiry date is required.' });
+  });
+
+  it('leaves a document without its own validity needing the typed expiry', async () => {
+    const exit = await Effect.runPromise(
+      submitKycDocumentRouteProgram(
+        contextWithJson({
+          documentTypeId: 'document-type-1',
+          filename: 'id.pdf',
+          fileKey: 'users/provider-1/kyc/document-type-1/id.pdf',
+          issuedOn: monthsAgo(2)
+        }),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer()), Effect.exit)
+    );
+    expect(getFailure(exit)).toMatchObject({ message: 'Expiry date is required.' });
   });
 });

@@ -40,7 +40,7 @@ import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { currentCredibledAdminFee } from '@/api/lib/credibled-admin-fee';
 import { mailDocumentRejected, storedRejectionReason } from '@/api/lib/document-rejection';
-import { documentValidityMonths } from '@/api/lib/kyc-document-validity';
+import { documentValidityMonths, validUntilFrom } from '@/api/lib/kyc-document-validity';
 import { checkAppliesTo, checkScopeOf } from '@/api/lib/onboarding-checklist';
 import { scheduleSearchReconcileFor } from '@/api/lib/search-jobs';
 import {
@@ -921,14 +921,21 @@ export const submitSafetyDocumentRouteProgram = (c: HonoContext<HonoEnv>, header
         new SafetyVerificationValidationError({ message: 'Issue date cannot be in the future.' })
       );
     }
-    if (input.expiresOn <= currentDate) {
+    // A vulnerable sector check prints no expiry: it counts for the policy
+    // window from its issue date, so the applicant only gives that date. An
+    // earlier valid-until they typed wins, never a later one.
+    const policy = yield* policyConfig;
+    const policyUntil = validUntilFrom(input.issuedOn, policy.validityMonths);
+    const expiresOn =
+      input.expiresOn !== undefined && input.expiresOn < policyUntil ? input.expiresOn : policyUntil;
+    if (expiresOn <= currentDate) {
       return yield* Effect.fail(
         new SafetyVerificationValidationError({
           message: 'The document has already expired — submit a current one.'
         })
       );
     }
-    if (input.expiresOn <= input.issuedOn) {
+    if (expiresOn <= input.issuedOn) {
       return yield* Effect.fail(
         new SafetyVerificationValidationError({
           message: 'Valid-until date must be after the issue date.'
@@ -938,7 +945,6 @@ export const submitSafetyDocumentRouteProgram = (c: HonoContext<HonoEnv>, header
 
     const repo = yield* SafetyVerificationRepo;
     const orders = yield* CheckOrderRepo;
-    const policy = yield* policyConfig;
     const [verification, openOrder] = yield* Effect.all(
       [mapRepoError(repo.findLive(userId, role)), mapRepoError(orders.findOpen(userId, role))],
       { concurrency: 'unbounded' }
@@ -983,7 +989,7 @@ export const submitSafetyDocumentRouteProgram = (c: HonoContext<HonoEnv>, header
         filename: input.filename,
         fileKey: input.fileKey,
         issuedOn: input.issuedOn,
-        expiresOn: input.expiresOn
+        expiresOn
       })
     );
 

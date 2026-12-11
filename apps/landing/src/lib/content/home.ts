@@ -87,7 +87,7 @@ const en: HomeContent = {
   club: {
     eyebrow: "The Eight Arms Club",
     title: "Every Family Could Use an Extra Pair of Hands. Or Eight.",
-    lead: "Our octopus has eight arms for a reason. Everyone on Poppynz, families and helpers alike, is part of the Eight Arms Club: you collect hugs as you go and trade them for perks.",
+    lead: "Fun fact: an octopus has three hearts, and most of its brainpower lives in its eight arms, so each arm can think for itself. That’s the Poppynz spirit: plenty of heart, and many capable hands. Everyone on Poppynz, families and helpers alike, is part of the Eight Arms Club: you collect hugs as you go and trade them for perks.",
     perks: [
       { icon: "la-heart", title: "Collect hugs", text: "Hugs add up as you use Poppynz, starting from the day you finish your profile." },
       { icon: "la-user-friends", title: "Bring your people", text: "Invite the families and helpers you trust. The club grows, and so do your hugs." },
@@ -153,7 +153,7 @@ const fr: HomeContent = {
   club: {
     eyebrow: "Le Club des huit bras",
     title: "Toute famille apprécierait une paire de mains en plus. Ou huit.",
-    lead: "Notre pieuvre a huit bras pour une bonne raison. Tout le monde sur Poppynz, familles comme aides, fait partie du Club des huit bras : vous récoltez des câlins au fil du temps et les échangez contre des avantages.",
+    lead: "Le saviez-vous? La pieuvre a trois cœurs, et la plus grande partie de ses neurones se trouve dans ses huit bras : chaque bras peut réfléchir par lui-même. C’est l’esprit Poppynz : beaucoup de cœur, et plein de mains habiles. Tout le monde sur Poppynz, familles comme aides, fait partie du Club des huit bras : vous récoltez des câlins au fil du temps et les échangez contre des avantages.",
     perks: [
       { icon: "la-heart", title: "Récoltez des câlins", text: "Les câlins s’accumulent à mesure que vous utilisez Poppynz, dès que votre profil est complété." },
       { icon: "la-user-friends", title: "Invitez vos proches", text: "Invitez les familles et les aides en qui vous avez confiance. Le club grandit, et vos câlins aussi." },

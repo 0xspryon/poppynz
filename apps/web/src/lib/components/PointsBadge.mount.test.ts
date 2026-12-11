@@ -34,7 +34,7 @@ describe('PointsBadge', () => {
 		await settle();
 		const badge = document.querySelector<HTMLAnchorElement>('[data-testid="points-badge"]')!;
 		expect(badge.getAttribute('href')).toBe('/family/points');
-		expect(badge.textContent?.replace(/\s+/g, ' ')).toMatch(/1[,\s ]?250 points/);
+		expect(badge.textContent?.replace(/\s+/g, ' ')).toMatch(/1[,\s ]?250 hugs/);
 
 		getPoints.mockResolvedValueOnce({ ok: true, data: { balance: 950 } });
 		navigated.forEach((callback) => callback());

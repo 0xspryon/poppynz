@@ -1,4 +1,8 @@
-# Poppynz Points
+# Eight Arms Club (Poppynz points)
+
+The members see the program as the **Eight Arms Club** (French: *Club des huit bras*) and its
+points as **hugs** (*câlins*), Kay's pick on 10 Dec 2026: the octopus logo, many hands. The
+code, database and admin tools still call them points; only the wording people see changed.
 
 Families and helpers earn points for paid care and for bringing people to Poppynz, and spend
 them on rewards. Points have no cash value. The rules are in one file,

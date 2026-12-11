@@ -50,6 +50,8 @@ export type ReferralInviteMail = {
   inviterName: string;
   role: MailRole;
   link: string;
+  /** The inviter offered to vouch for the helper they invite. */
+  vouching?: boolean;
   /** The recipient's language; English when unknown. */
   locale?: MailLocale;
 };
@@ -59,6 +61,9 @@ export type VouchRequestMail = {
   applicantName: string;
   relationship: string;
   link: string;
+  /** Started by itself when someone the voucher invited (offering to vouch)
+   * joined; `relationship` is then the voucher's own words. */
+  fromInvite?: boolean;
   /** The recipient's language; English when unknown. */
   locale?: MailLocale;
 };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import Deco from '#lib/components/Deco.svelte';
 	import Faq from '#lib/components/Faq.svelte';
 	import Video from '#lib/components/Video.svelte';
@@ -206,6 +207,7 @@
 <Faq eyebrow={c.faq.eyebrow} title={c.faq.title} note={c.faq.lead} faqs={c.faq.items} />
 <section data-section="Final CTA" class="cta" style="border-top:1.5px solid #D6E2F2">
 	<div class="cta-inner" style="max-width:680px">
+		<Octo />
 		<h2 class="h2-cta">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<a href={APP.signUp} class="btn-primary">{c.cta.button}</a>

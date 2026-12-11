@@ -19,6 +19,7 @@ import { impersonationRestore } from './impersonation-restore';
 import { impersonationConfig } from '@repo/env';
 import { resolveUiOrigin, trustedUiOrigins } from './ui-origin';
 import {
+  ApprovalRepoDefault,
   db,
   FamilySearchOutboxRepoDefault,
   ProviderSearchOutboxRepoDefault,
@@ -28,8 +29,10 @@ import {
   SignupIntentRepoDefault,
   UserProfileRepo,
   UserProfileRepoDefault,
-  UserRepoDefault
+  UserRepoDefault,
+  VouchRepoDefault
 } from '@repo/db';
+import { NotificationHubLive } from '@repo/notify';
 import { FamilySearchQueueLive, ProviderSearchQueueLive } from '@repo/queue';
 import { Cause, Data, Effect, Exit, Layer, ManagedRuntime, Option } from 'effect';
 import { Mailer, MailerLive, sendMailBestEffort } from './mailer';
@@ -51,7 +54,11 @@ const AuthHookLive = Layer.mergeAll(
   ProviderSearchQueueLive,
   FamilySearchOutboxRepoDefault,
   FamilySearchQueueLive,
-  MailerLive
+  MailerLive,
+  // Starting the vouch an inviter offered, when the helper they invited joins.
+  VouchRepoDefault,
+  ApprovalRepoDefault,
+  NotificationHubLive
 );
 const authHookRuntime = ManagedRuntime.make(Layer.merge(AuthHookLive, LeveledConsoleLogger));
 
@@ -322,6 +329,29 @@ export const auth = betterAuth({
           };
           await authHookRuntime.runPromise(
             sendWelcomeMailEffect(created, ctx?.headers ?? undefined)
+          );
+          // A helper whose inviter offered to vouch gets that vouch request
+          // started. Imported here, not at the top: the vouch routes import
+          // the auth module. Never blocks or fails the sign-up.
+          const { startOfferedVouchesProgram } = await import(
+            '@/api/routes/app/vouches/vouches.handler'
+          );
+          await authHookRuntime.runPromise(
+            startOfferedVouchesProgram(
+              {
+                id: created.id,
+                email: created.email,
+                name: created.name ?? created.email,
+                role: created.role ?? null
+              },
+              { uiOrigin: ctx?.headers ? resolveUiOrigin(ctx.headers) : trustedUiOrigins[0]! }
+            ).pipe(
+              Effect.catchAllCause((cause) =>
+                Effect.sync(() =>
+                  reportCause(cause, { tags: { hook: 'signup', failure: 'OfferedVouch' } })
+                )
+              )
+            )
           );
         }
       },

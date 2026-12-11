@@ -307,11 +307,16 @@ export const referral = appDb.table(
     referredUserId: text('referred_user_id').references(() => user.id, { onDelete: 'set null' }),
     expiresAt: timestamp('expires_at').notNull(),
     joinedAt: timestamp('joined_at'),
+    // A helper invite where the inviter offered to vouch: how they know the
+    // person, in the inviter's words. When that person joins, a vouch request
+    // to the inviter starts by itself. Null = no vouch offered.
+    vouchRelationship: text('vouch_relationship'),
     createdAt: timestamp('created_at').defaultNow().notNull()
   },
   (table) => [
     index('referral_referrer_user_id_idx').on(table.referrerUserId),
-    index('referral_email_idx').on(table.email)
+    index('referral_email_idx').on(table.email),
+    index('referral_referred_user_id_idx').on(table.referredUserId)
   ]
 );
 

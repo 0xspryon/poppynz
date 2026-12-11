@@ -1,5 +1,7 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import Deco from '#lib/components/Deco.svelte';
+	import ServiceCards from '#lib/components/ServiceCards.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import Video from '#lib/components/Video.svelte';
 	import { HOME } from '#lib/content/home.ts';
@@ -9,17 +11,6 @@
 
 	const c = $derived(pick(HOME));
 
-	/** Natural sizes of the service illustrations in static/assets/services. */
-	const ART: Record<string, [number, number]> = {
-		childcare: [400, 396],
-		tutoring: [400, 400],
-		'elderly-check-in': [326, 400],
-		'pet-minding': [400, 360],
-		'meal-preparation': [390, 400],
-		'light-housekeeping': [211, 400],
-		'yard-help': [395, 400],
-		packages: [400, 368]
-	};
 	const QUOTE_TILT = ['-1.2deg', '0.8deg', '-0.6deg'];
 </script>
 
@@ -157,39 +148,7 @@
 	</div>
 </section>
 
-<section data-section="Services" class="band">
-	<div class="sec wrap">
-		<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px 40px;margin-bottom:40px">
-			<div class="stack-16" style="max-width:620px">
-				<p class="eyebrow">{c.servicesHeader.eyebrow}</p>
-				<h2 class="h2" style="text-wrap:initial">
-					{c.servicesHeader.title}
-					<i
-						class="las la-smile-wink"
-						style="display:inline-block;color:#37B5FF;animation:wiggle 2.5s ease-in-out infinite"
-					></i>
-				</h2>
-			</div>
-			<p class="body-16" style="max-width:380px">{c.servicesHeader.lead}</p>
-		</div>
-		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px">
-			{#each c.services as svc, i (svc.file)}
-				<a href={APP.signUp} class={['svc', (i + Math.floor(i / 4)) % 2 && 'pink']} use:reveal={(i % 4) * 90}>
-					<span class="t">{svc.name}</span>
-					<span class="d">{svc.text}</span>
-					<img
-						class="art"
-						src="/assets/services/{svc.file}.webp"
-						width={ART[svc.file]?.[0]}
-						height={ART[svc.file]?.[1]}
-						alt=""
-						loading="lazy"
-					/>
-				</a>
-			{/each}
-		</div>
-	</div>
-</section>
+<ServiceCards />
 
 <section data-section="Testimonials" class="wrap" style="padding:clamp(56px,8vw,96px) clamp(24px,5vw,96px) 48px">
 	<div class="stack-24" style="margin-bottom:40px;max-width:760px">
@@ -263,8 +222,39 @@
 	</div>
 </section>
 
+<section data-section="Eight Arms Club" class="band">
+	<div class="sec wrap stack-40">
+		<div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px 32px">
+			<span style="flex:none"><Octo size={96} /></span>
+			<div class="stack-16" style="flex:1;min-width:min(100%,320px);max-width:760px">
+				<p class="eyebrow"><span class="dash"></span>{c.club.eyebrow}</p>
+				<h2 class="h2">{c.club.title}</h2>
+				<p class="lead">{c.club.lead}</p>
+			</div>
+		</div>
+		<div class="grid-cards">
+			{#each c.club.perks as perk, i (perk.icon)}
+				<div class={['card-white card-shadow', i % 2 ? 'card-lift-r' : 'card-lift']} use:reveal={i * 120}>
+					<span class="bubble bubble-48"><i class="las {perk.icon}" aria-hidden="true"></i></span>
+					<h3 class="h3-lg">{perk.title}</h3>
+					<p class="body-15">{perk.text}</p>
+				</div>
+			{/each}
+		</div>
+		<div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px">
+			<a href={APP.signUp} class="btn-primary-14">{c.club.join}</a>
+			<p class="body-15" style="margin:0">
+				{c.club.waitlist}
+				<a href={pageUrl('daycare', lang())} class="accent-pink" style="font-weight:600">{c.club.waitlistLink}</a>
+			</p>
+		</div>
+		<p class="muted-14">{c.club.fine}</p>
+	</div>
+</section>
+
 <section data-section="Final CTA" class="cta band-top">
 	<div class="cta-inner">
+		<Octo />
 		<h2 class="h2-cta">{c.cta.title}</h2>
 		<p>{c.cta.text}</p>
 		<div class="btn-row-center">
@@ -349,68 +339,6 @@
 		color: #005782;
 		display: inline-block;
 		transform: rotate(6deg);
-	}
-	.svc {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		min-height: 320px;
-		padding: 24px 24px 0;
-		border-radius: 12px;
-		border: 1.5px solid #cbe6ff;
-		background: #e1f0ff;
-		overflow: hidden;
-	}
-	.svc.pink {
-		background: #fce3f4;
-		border-color: #f5c9e4;
-	}
-	.svc:hover {
-		border-color: #8fcdff;
-		transform: translateY(-4px) rotate(0.6deg);
-	}
-	.svc.pink:hover {
-		border-color: #ea42b9;
-	}
-	.svc:nth-child(even):hover {
-		transform: translateY(-4px) rotate(-0.6deg);
-	}
-	.svc .t {
-		font: 700 21px 'Hanken Grotesk',sans-serif;
-		letter-spacing: -0.01em;
-		color: #1a3375;
-	}
-	.svc .d {
-		font: 400 14px/1.5 'Inter',sans-serif;
-		color: #444650;
-		max-width: 30ch;
-	}
-	.svc .art {
-		display: block;
-		align-self: flex-end;
-		margin: auto -4px -6px 0;
-		height: 160px;
-		width: auto;
-		object-fit: contain;
-		filter: drop-shadow(0 6px 10px rgba(0, 29, 90, 0.12));
-		transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-	/* Idle bob, staggered across the grid; it animates translate, so the hover transform still applies. */
-	.svc .art {
-		animation: idle-bob 4.5s ease-in-out infinite;
-	}
-	.svc:nth-child(4n + 2) .art {
-		animation-delay: -1.1s;
-	}
-	.svc:nth-child(4n + 3) .art {
-		animation-delay: -2.2s;
-	}
-	.svc:nth-child(4n + 4) .art {
-		animation-delay: -3.3s;
-	}
-	.svc:hover .art {
-		transform: translateY(-4px) scale(1.06) rotate(-1deg);
 	}
 	.quote {
 		display: flex;

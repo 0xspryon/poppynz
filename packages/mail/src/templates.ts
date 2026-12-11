@@ -403,6 +403,7 @@ const referralInviteCopy: Record<
   {
     subject: (inviter: string) => string;
     invited: (inviter: string, role: MailRole) => string;
+    vouching: (inviter: string) => string;
     button: string;
     ignore: string;
   }
@@ -414,6 +415,8 @@ const referralInviteCopy: Record<
         family: `${inviter} invited you to join Poppynz as a family.`,
         'service-provider': `${inviter} invited you to join Poppynz as a service provider.`
       }),
+    vouching: (inviter) =>
+      `${inviter} has also offered to vouch for you, which helps your application.`,
     button: 'Accept your invite',
     ignore: "If you weren't expecting this invitation, you can safely ignore it."
   },
@@ -424,6 +427,8 @@ const referralInviteCopy: Record<
         family: `${inviter} vous invite à vous joindre à Poppynz en tant que famille.`,
         'service-provider': `${inviter} vous invite à vous joindre à Poppynz en tant qu’aidant(e).`
       }),
+    vouching: (inviter) =>
+      `${inviter} propose aussi de vous recommander, ce qui aide votre candidature.`,
     button: 'Accepter l’invitation',
     ignore: 'Si vous ne vous attendiez pas à cette invitation, vous pouvez simplement l’ignorer.'
   }
@@ -433,16 +438,19 @@ export const referralInviteMail = (mail: {
   inviterName: string;
   role: MailRole;
   link: string;
+  vouching?: boolean;
   locale?: MailLocale;
 }): MailContent => {
   const locale = mail.locale ?? defaultMailLocale;
   const copy = referralInviteCopy[locale];
+  const vouching = mail.vouching === true && mail.role === 'service-provider';
   const greeting = greetings[locale](null);
   return {
     subject: copy.subject(mail.inviterName),
     html: layout(
       paragraph(greeting) +
         paragraph(copy.invited(escapeHtml(mail.inviterName), mail.role)) +
+        (vouching ? paragraph(copy.vouching(escapeHtml(mail.inviterName))) : '') +
         button(mail.link, copy.button) +
         paragraph(copy.ignore),
       locale
@@ -451,6 +459,7 @@ export const referralInviteMail = (mail: {
       greeting,
       '',
       copy.invited(mail.inviterName, mail.role),
+      ...(vouching ? ['', copy.vouching(mail.inviterName)] : []),
       '',
       labelled[locale](copy.button, mail.link),
       '',
@@ -497,14 +506,41 @@ const vouchRequestCopy: Record<
   }
 };
 
+/** When someone the voucher invited (offering to vouch) joins: the same
+ * request, reminding them they offered and quoting their own words. */
+const vouchFromInviteCopy: Record<
+  MailLocale,
+  Pick<(typeof vouchRequestCopy)['en'], 'subject' | 'askedHtml' | 'askedText' | 'relationship'>
+> = {
+  en: {
+    subject: (applicant) => `${applicant} joined Poppynz: finish your vouch`,
+    askedHtml: (applicant, relationship) =>
+      `${applicant} joined Poppynz from your invite. When you invited them, you offered to vouch for them and described how you know them as: <i>${relationship}</i>.`,
+    askedText: (applicant) =>
+      `${applicant} joined Poppynz from your invite, and you offered to vouch for them.`,
+    relationship: 'How you know them'
+  },
+  fr: {
+    subject: (applicant) => `${applicant} s’est inscrit(e) sur Poppynz : terminez votre recommandation`,
+    askedHtml: (applicant, relationship) =>
+      `${applicant} s’est inscrit(e) sur Poppynz grâce à votre invitation. En l’invitant, vous avez proposé de le ou la recommander et décrit votre relation ainsi : <i>${relationship}</i>.`,
+    askedText: (applicant) =>
+      `${applicant} s’est inscrit(e) sur Poppynz grâce à votre invitation, et vous avez proposé de le ou la recommander.`,
+    relationship: 'Votre relation, selon vous'
+  }
+};
+
 export const vouchRequestMail = (mail: {
   applicantName: string;
   relationship: string;
   link: string;
+  fromInvite?: boolean;
   locale?: MailLocale;
 }): MailContent => {
   const locale = mail.locale ?? defaultMailLocale;
-  const copy = vouchRequestCopy[locale];
+  const copy = mail.fromInvite
+    ? { ...vouchRequestCopy[locale], ...vouchFromInviteCopy[locale] }
+    : vouchRequestCopy[locale];
   const greeting = greetings[locale](null);
   return {
     subject: copy.subject(mail.applicantName),

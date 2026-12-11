@@ -6,6 +6,7 @@
 	import { submitApprovalRequest, type SubmitApprovalRequestError } from '$lib/api/onboarding';
 	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
 	import WelcomeIntro from '$lib/components/WelcomeIntro.svelte';
+	import InviteNudge from '$lib/components/InviteNudge.svelte';
 	import type { ApprovalBlocker } from '$lib/components/verification/error-messages';
 	import SubmitBlockersDialog from '$lib/components/verification/SubmitBlockersDialog.svelte';
 	import { onboarding } from '$lib/onboarding.svelte';
@@ -117,6 +118,10 @@
 				<GettingStartedCard role="service-provider" state={hub} onhide={() => onboarding.hide()} />
 			</div>
 		{/if}
+
+		<div class="mt-6">
+			<InviteNudge href={resolve('/service-provider/referrals')} role="service-provider" />
+		</div>
 
 		<!-- Submit lives in a quiet footer until the essentials are done. -->
 		<div

@@ -17,6 +17,13 @@
 	} from '$lib/points';
 	import { toast } from '$lib/toast.svelte';
 
+	interface Props {
+		/** The invite screen: inviting people is how most hugs are earned. */
+		inviteHref?: string;
+	}
+
+	let { inviteHref }: Props = $props();
+
 	let data = $state<PointsSummary | null>(null);
 	let loading = $state(true);
 	let loadFailed = $state(false);
@@ -122,6 +129,12 @@
 					{m.points_rule_waitlist({ points: data.rules.waitlistSignupPoints })}
 				</li>
 			</ul>
+			{#if inviteHref}
+				<a href={inviteHref} class="btn btn-primary btn-sm mt-4" data-testid="points-invite">
+					<i class="las la-user-friends" aria-hidden="true"></i>
+					{m.invite_nudge_button()}
+				</a>
+			{/if}
 			<p class="mt-3 text-xs text-outline">{m.points_terms_note()}</p>
 		</div>
 

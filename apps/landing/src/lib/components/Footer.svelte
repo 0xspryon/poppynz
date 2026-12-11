@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Octo from '#lib/components/Octo.svelte';
 	import { FOOTER } from '#lib/content/footer.ts';
 	import { contact } from '#lib/contact.svelte.ts';
 	import { lang, pick } from '#lib/i18n.ts';
@@ -47,7 +48,7 @@
 		<span class="ftr-legal">
 			<span>{c.copyright}</span>
 			<span style="display:inline-flex;align-items:center;gap:6px"
-				>{c.madeWith} <i class="las la-heart heart"></i></span
+				>{c.madeWith} <i class="las la-heart heart"></i> <Octo size={28} /></span
 			>
 		</span>
 		<LangSwitch />

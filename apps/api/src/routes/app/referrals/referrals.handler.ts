@@ -50,7 +50,8 @@ const toReferralResponse = (referral: ReferralWithReferred, now: Date) => {
     name: name || null,
     verified: referral.referredVerified,
     invitedAt: referral.createdAt.toISOString(),
-    joinedAt: referral.joinedAt?.toISOString() ?? null
+    joinedAt: referral.joinedAt?.toISOString() ?? null,
+    offeredVouch: referral.vouchRelationship !== null
   };
 };
 
@@ -75,7 +76,11 @@ export const listReferralsProgram = (userAndSession: UserAndSession) =>
 
 export const createReferralProgram = (
   userAndSession: UserAndSession,
-  input: { email: string; role: 'family' | 'service-provider' },
+  input: {
+    email: string;
+    role: 'family' | 'service-provider';
+    vouchRelationship?: string | null;
+  },
   context: { language: string; uiOrigin: string }
 ) =>
   Effect.gen(function* () {
@@ -114,7 +119,8 @@ export const createReferralProgram = (
         referrerUserId: userAndSession.user.id,
         email: input.email,
         role: input.role,
-        expiresAt
+        expiresAt,
+        vouchRelationship: input.role === 'service-provider' ? (input.vouchRelationship ?? null) : null
       })
       .pipe(Effect.mapError((cause) => new ReferralRepoError({ cause })));
 
@@ -139,6 +145,7 @@ export const createReferralProgram = (
       inviterName,
       role: input.role,
       link,
+      vouching: referral.vouchRelationship !== null,
       locale: toMailLocale(context.language)
     });
 

@@ -22,6 +22,9 @@
 
 	let email = $state('');
 	let role: Role = $state('service-provider');
+	/** Inviting a helper you know: a vouch request to you starts when they join. */
+	let offerVouch = $state(false);
+	let vouchRelationship = $state('');
 	let sending = $state(false);
 	let formError = $state('');
 
@@ -43,17 +46,30 @@
 		void load();
 	});
 
-	const canSend = $derived(email.includes('@') && !sending);
+	const vouching = $derived(role === 'service-provider' && offerVouch);
+	const canSend = $derived(
+		email.includes('@') && !sending && (!vouching || vouchRelationship.trim() !== '')
+	);
 
 	async function send(event: SubmitEvent) {
 		event.preventDefault();
 		if (!canSend) return;
 		sending = true;
 		formError = '';
-		const result = await sendReferralInvite({ email, role });
+		const result = await sendReferralInvite({
+			email,
+			role,
+			vouchRelationship: vouching ? vouchRelationship.trim() : null
+		});
 		if (result.ok) {
-			toast.success(m.referrals_invite_sent({ email: result.data.email }));
+			toast.success(
+				vouching
+					? m.referrals_invite_sent_vouching({ email: result.data.email })
+					: m.referrals_invite_sent({ email: result.data.email })
+			);
 			email = '';
+			offerVouch = false;
+			vouchRelationship = '';
 			await load();
 		} else {
 			const message: string = matchError(result.error, {
@@ -149,6 +165,34 @@
 				{m.referrals_send()}
 			</button>
 		</div>
+		{#if role === 'service-provider'}
+			<label class="mt-3 flex cursor-pointer items-start gap-2.5">
+				<input
+					type="checkbox"
+					class="checkbox checkbox-sm checkbox-primary mt-0.5"
+					bind:checked={offerVouch}
+					data-testid="offer-vouch"
+				/>
+				<span class="text-sm text-base-content">
+					{m.referrals_offer_vouch()}
+					<span class="block text-xs text-base-content-muted">{m.referrals_offer_vouch_hint()}</span>
+				</span>
+			</label>
+			{#if offerVouch}
+				<label class="mt-2 block">
+					<span class="text-xs font-semibold text-base-content">{m.referrals_vouch_how_know()}</span>
+					<input
+						type="text"
+						class="input mt-1 w-full"
+						maxlength="200"
+						required
+						placeholder={m.referrals_vouch_how_know_placeholder()}
+						bind:value={vouchRelationship}
+						data-testid="vouch-relationship"
+					/>
+				</label>
+			{/if}
+		{/if}
 		<p class="mt-2.5 text-xs text-outline">
 			{m.referrals_note()}
 		</p>
@@ -208,6 +252,12 @@
 							</div>
 							<div class="truncate text-[11.5px] text-outline">{entry.email}</div>
 						</div>
+						{#if entry.offeredVouch}
+							<span
+								class="hidden rounded-[5px] bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary sm:block"
+								>{m.referrals_vouch_offered()}</span
+							>
+						{/if}
 						<span class="hidden text-xs text-base-content-muted sm:block">{detailText(entry)}</span>
 						<span
 							class="rounded-[5px] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap

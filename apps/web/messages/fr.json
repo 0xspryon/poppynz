@@ -3778,5 +3778,15 @@
 	"welcome_intro_next_label": "Les prochaines étapes :",
 	"welcome_intro_family_next": "parlez-nous de votre famille et de l’aide dont vous avez besoin, puis faites votre vérification de sécurité et envoyez le tout. Nous l’examinons en {days} jours ouvrables, puis vous pourrez contacter des aides.",
 	"welcome_intro_helper_next": "créez votre profil, ajoutez vos documents et votre vérification de sécurité, puis envoyez le tout. Nous l’examinons en {days} jours ouvrables, puis les familles pourront vous trouver.",
-	"welcome_intro_dismiss": "Commençons"
+	"welcome_intro_dismiss": "Commençons",
+	"referrals_offer_vouch": "Je connais bien cette personne et je la recommande",
+	"referrals_offer_vouch_hint": "À son inscription, nous vous demanderons de confirmer votre recommandation. Les recommandations aident une aide à être approuvée plus vite.",
+	"referrals_vouch_how_know": "Comment connaissez-vous cette personne?",
+	"referrals_vouch_how_know_placeholder": "p. ex. Elle a gardé nos enfants pendant deux ans",
+	"referrals_invite_sent_vouching": "Invitation envoyée à {email}. Nous vous demanderons de confirmer votre recommandation à son inscription.",
+	"referrals_vouch_offered": "Vous recommandez",
+	"invite_nudge_title_helper": "Vous connaissez une autre excellente aide?",
+	"invite_nudge_title_family": "Vous connaissez une excellente aide, ou une famille qui en cherche une?",
+	"invite_nudge_body": "Invitez cette personne sur Poppynz. Vous gagnez des câlins à son inscription, et vous pouvez recommander une aide en qui vous avez confiance.",
+	"invite_nudge_button": "Inviter quelqu’un"
 }

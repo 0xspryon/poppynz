@@ -1,6 +1,7 @@
 import type { SqlError } from '@effect/sql/SqlError';
 import {
   ApprovalRepo,
+  ReferralRepo,
   UserProfileRepo,
   UserRepo,
   VouchRepo,
@@ -202,9 +203,11 @@ const recordUndeliveredRequest = (applicantUserId: string, input: VouchRequestIn
   });
 
 const deliverVouchRequest = (
-  applicant: UserAndSession['user'],
+  applicant: Pick<UserAndSession['user'], 'id' | 'email' | 'name'>,
   input: VouchRequestInput,
-  context: { uiOrigin: string }
+  context: { uiOrigin: string },
+  /** Started by itself from an invite where the voucher offered to vouch. */
+  fromInvite = false
 ) =>
   Effect.gen(function* () {
     const vouchRepo = yield* VouchRepo;
@@ -273,6 +276,7 @@ const deliverVouchRequest = (
         email: voucher.email,
         applicantName,
         relationship: input.relationship,
+        fromInvite,
         link: new URL(
           voucherRole === 'family' ? '/family/vouches' : '/service-provider/vouches',
           context.uiOrigin
@@ -298,6 +302,50 @@ const deliverVouchRequest = (
       },
       now
     );
+  });
+
+/**
+ * Starts the vouch requests that inviters offered when they invited this
+ * helper (referrals with a vouch offer). Runs once, right after sign-up.
+ * An offer that can't be delivered (the inviter can't vouch yet, the pair is
+ * closed, one is already open) is skipped quietly: the helper can still ask
+ * by hand. Returns how many requests were started.
+ */
+export const startOfferedVouchesProgram = (
+  applicant: { id: string; email: string; name: string; role: string | null },
+  context: { uiOrigin: string }
+) =>
+  Effect.gen(function* () {
+    if (applicant.role !== 'service-provider') return 0;
+    const offers = yield* ReferralRepo.pipe(
+      Effect.flatMap((repo) => repo.listVouchOffersFor(applicant.id)),
+      Effect.mapError(repoError)
+    );
+    const userRepo = yield* UserRepo;
+    let started = 0;
+    for (const offer of offers) {
+      const inviter = yield* userRepo.findById(offer.referrerUserId).pipe(
+        Effect.map((user) => user as { email: string } | null),
+        Effect.catchTags({
+          DBNotFoundError: () => Effect.succeed(null),
+          SqlError: (cause) => Effect.fail(repoError(cause))
+        })
+      );
+      if (!inviter || !offer.vouchRelationship) continue;
+      started += yield* deliverVouchRequest(
+        applicant,
+        { email: inviter.email.toLowerCase(), relationship: offer.vouchRelationship },
+        context,
+        true
+      ).pipe(
+        Effect.as(1),
+        Effect.catchTags({
+          VoucherUnavailableError: () => Effect.succeed(0),
+          VouchAlreadyRequestedError: () => Effect.succeed(0)
+        })
+      );
+    }
+    return started;
   });
 
 export const listMyVouchesProgram = (userAndSession: UserAndSession) =>

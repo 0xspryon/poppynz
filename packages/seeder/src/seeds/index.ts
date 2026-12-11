@@ -11,6 +11,7 @@ import { serviceAgreementV2 } from './0008_service_agreement_v2';
 import { termsOfServiceV2 } from './0009_terms_of_service_v2';
 import { serviceAgreementV3 } from './0010_service_agreement_v3';
 import { removeReviewNotes } from './0011_remove_review_notes';
+import { removeReviewWording } from './0012_remove_review_wording';
 // <seed:new-imports> — `bun run seed:new` inserts above; keep this marker.
 
 /**
@@ -31,6 +32,7 @@ export const seeds: ReadonlyArray<Seed> = [
   serviceAgreementV2,
   termsOfServiceV2,
   serviceAgreementV3,
-  removeReviewNotes
+  removeReviewNotes,
+  removeReviewWording
   // <seed:new-entries> — `bun run seed:new` inserts above; keep this marker.
 ];

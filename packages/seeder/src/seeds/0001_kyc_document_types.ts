@@ -80,7 +80,9 @@ export const kycDocumentTypes: Seed = {
       {
         name: label('request_enhanced_criminal_record_check'),
         appliesToRole: 'service-provider',
-        isOptional: true,
+        // Required for everyone (Kay, 2026-12-11): ordered through Credibled
+        // or uploaded and approved. The VSC above stays optional.
+        isOptional: false,
         requiresExpiryDate: false,
         credibledCheckTypeValue: 'request_enhanced_criminal_record_check',
         credibledCostCents: CHECK_PRICE_CENTS

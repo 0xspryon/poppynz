@@ -21,7 +21,12 @@ import { makeProviderSearchIndexTest, type ProviderSearchDocument } from '@repo/
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
-import { familyFacingVetting, getProviderRouteProgram, searchProvidersRouteProgram } from './providers.handler';
+import {
+  familyFacingVetting,
+  getProviderRouteProgram,
+  hasVerifiedVulnerableSectorCheck,
+  searchProvidersRouteProgram
+} from './providers.handler';
 
 const user = (overrides: Partial<User> = {}): User => ({
   id: 'family-1',
@@ -608,6 +613,7 @@ describe('provider profile route program: what families see about vetting', () =
     );
     expect(result.vetting).toEqual({
       safetyVerified: true,
+      vulnerableSectorCheck: false,
       interviewedByPoppynz: true,
       vouchCount: 2
     });
@@ -621,6 +627,7 @@ describe('provider profile route program: what families see about vetting', () =
     );
     expect(result.vetting).toEqual({
       safetyVerified: true,
+      vulnerableSectorCheck: false,
       interviewedByPoppynz: false,
       vouchCount: 0
     });
@@ -638,6 +645,34 @@ describe('familyFacingVetting', () => {
         satisfied: true,
         via: 'vouches'
       })
-    ).toEqual({ safetyVerified: true, interviewedByPoppynz: false, vouchCount: 4 });
+    ).toEqual({
+      safetyVerified: true,
+      vulnerableSectorCheck: false,
+      interviewedByPoppynz: false,
+      vouchCount: 4
+    });
+  });
+});
+
+describe('hasVerifiedVulnerableSectorCheck (the VSC badge)', () => {
+  const today = '2026-12-11';
+  it('shows for a current, verified uploaded VSC', () => {
+    expect(
+      hasVerifiedVulnerableSectorCheck(
+        { status: 'verified', expiresOn: '2027-06-01', route: 'uploaded_document' },
+        today
+      )
+    ).toBe(true);
+  });
+
+  it('does not show for a Credibled criminal check, one under review, or a lapsed VSC', () => {
+    for (const verdict of [
+      { status: 'verified', expiresOn: '2027-06-01', route: 'credibled' },
+      { status: 'review_required', expiresOn: '2027-06-01', route: 'uploaded_document' },
+      { status: 'verified', expiresOn: '2026-12-01', route: 'uploaded_document' }
+    ] as const) {
+      expect(hasVerifiedVulnerableSectorCheck(verdict as never, today)).toBe(false);
+    }
+    expect(hasVerifiedVulnerableSectorCheck(null, today)).toBe(false);
   });
 });

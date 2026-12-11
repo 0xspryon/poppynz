@@ -56,7 +56,7 @@ const en: HomeContent = {
   safety: {
     eyebrow: "Trusted Care, Both Ways",
     title: "Peace of mind for families, and dignity for helpers. Every Mom Helper is verified before you can find them, and every family is verified before helpers can find you.",
-    helpers: { title: "Verified Helpers", checks: ["Government photo ID", "Vulnerable Sector Check", "Enhanced criminal record check"], optional: "Optional: First Aid, ECE, PSW credentials", credibled: "Record checks fetched through our partner <strong>Credibled</strong>" },
+    helpers: { title: "Verified Helpers", checks: ["Government photo ID", "Enhanced criminal record check"], optional: "Optional: Vulnerable Sector Check (shown as a badge), First Aid, ECE, PSW credentials", credibled: "Record checks fetched through our partner <strong>Credibled</strong>" },
     reviewed: { title: "Reviewed by Real People", p1: "Before a helper appears in search, a member of the Poppynz team personally reviews their documents. Automated checks help us along, but a real person makes the call.", p2: "Know someone who’d make a great Mom Helper? Members can refer them, and referrals go through the very same review.", note: "End-to-end encrypted messaging" },
     families: { title: "Verified Families", text: "Before a helper can see your profile, you’ll complete a short safety check. That way, helpers only ever hear from verified families.", link: "Learn about our safety checks" },
   },
@@ -122,7 +122,7 @@ const fr: HomeContent = {
   safety: {
     eyebrow: "Une confiance réciproque",
     title: "La tranquillité d’esprit pour les familles, la dignité pour les aides. Chaque aide familiale est vérifiée avant d’apparaître dans vos résultats, et chaque famille est vérifiée avant que les aides puissent la trouver.",
-    helpers: { title: "Aides vérifiées", checks: ["Pièce d’identité gouvernementale avec photo", "Vérification du secteur vulnérable", "Vérification approfondie du casier judiciaire"], optional: "Facultatif : premiers soins, ÉPE, PSSP", credibled: "Vérifications obtenues auprès de notre partenaire <strong>Credibled</strong>" },
+    helpers: { title: "Aides vérifiées", checks: ["Pièce d’identité gouvernementale avec photo", "Vérification approfondie du casier judiciaire"], optional: "Facultatif : vérification du secteur vulnérable (affichée en badge), premiers soins, ÉPE, PSSP", credibled: "Vérifications obtenues auprès de notre partenaire <strong>Credibled</strong>" },
     reviewed: { title: "Révisé par de vraies personnes", p1: "Avant qu’une aide apparaisse dans la recherche, un membre de l’équipe Poppynz examine personnellement ses documents. Les vérifications automatisées nous aident, mais c’est une personne qui décide.", p2: "Vous connaissez quelqu’un qui ferait une excellente aide familiale? Les membres peuvent le recommander, et les recommandations passent par la même révision.", note: "Messagerie chiffrée de bout en bout" },
     families: { title: "Familles vérifiées", text: "Avant qu’une aide puisse voir votre profil, vous effectuez une courte vérification de sécurité. Ainsi, les aides n’entendent parler que de familles vérifiées.", link: "En savoir plus sur nos vérifications" },
   },

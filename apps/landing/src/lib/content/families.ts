@@ -44,7 +44,7 @@ const en: FamiliesContent = {
     eyebrow: "Why Families Love Poppynz",
     title: "Everything You Need for Peace of Mind",
     cards: [
-      { file: "shield-family.webp", title: "Verified Before You Meet", text: "Government ID, Vulnerable Sector Check and an enhanced criminal record check, reviewed by a human admin." },
+      { file: "shield-family.webp", title: "Verified Before You Meet", text: "Government ID and an enhanced criminal record check, reviewed by a human admin. Look for the Vulnerable Sector Check badge too." },
       { file: "search.webp", title: "Right in Your Neighbourhood", text: "We sort by distance, so your helper is usually a few streets away rather than across the city." },
       { file: "rates-family.png", title: "Transparent Rates", text: "Every service on a profile has its hourly rate right next to it, in CAD. No quotes to chase, no bidding." },
       { file: "agreement.png", title: "Clear Agreements", text: "Hours, rate and expectations go into a simple written agreement before anyone comes over." },
@@ -83,7 +83,7 @@ const en: FamiliesContent = {
     title: "Every Helper Passes", titleAccent: "Four Steps", titleTail: "Before You Meet Them",
     steps: [
       { n: "01", title: "Identity confirmed", text: "A government photo ID is matched to the person and the profile." },
-      { n: "02", title: "Records checked", text: "Vulnerable Sector Check and enhanced criminal record check, fetched through Credibled." },
+      { n: "02", title: "Records checked", text: "An enhanced criminal record check through Credibled, or uploaded and reviewed by an admin. Helpers with a Vulnerable Sector Check show a badge." },
       { n: "03", title: "Credentials verified", text: "First Aid, ECE or PSW certificates are checked when a helper lists them." },
       { n: "04", title: "A human approves", text: "A Poppynz admin reviews the full file. Only then does the Vetted badge appear." },
     ],
@@ -138,7 +138,7 @@ const fr: FamiliesContent = {
     eyebrow: "Pourquoi les familles aiment Poppynz",
     title: "Tout ce qu’il faut pour avoir l’esprit tranquille",
     cards: [
-      { file: "shield-family.webp", title: "Vérifiée avant votre rencontre", text: "Pièce d’identité gouvernementale, vérification du secteur vulnérable et vérification approfondie du casier judiciaire, révisées par un membre de l’équipe." },
+      { file: "shield-family.webp", title: "Vérifiée avant votre rencontre", text: "Pièce d’identité gouvernementale et vérification approfondie du casier judiciaire, révisées par un membre de l’équipe." },
       { file: "search.webp", title: "Tout près de chez vous", text: "Nous trions par distance : votre aide habite généralement à quelques rues plutôt qu’à l’autre bout de la ville." },
       { file: "rates-family.png", title: "Des tarifs transparents", text: "Chaque service d’un profil affiche son tarif horaire juste à côté, en CAD. Aucun devis à courir après, aucune enchère." },
       { file: "agreement.png", title: "Des ententes claires", text: "Les heures, le tarif et les attentes sont consignés dans une entente écrite simple avant que quiconque se présente." },
@@ -177,7 +177,7 @@ const fr: FamiliesContent = {
     title: "Chaque aide franchit", titleAccent: "quatre étapes", titleTail: "avant votre rencontre",
     steps: [
       { n: "01", title: "Identité confirmée", text: "Une pièce d’identité gouvernementale avec photo est associée à la personne et au profil." },
-      { n: "02", title: "Antécédents vérifiés", text: "Vérification du secteur vulnérable et vérification approfondie du casier judiciaire, obtenues auprès de Credibled." },
+      { n: "02", title: "Antécédents vérifiés", text: "Vérification approfondie du casier judiciaire auprès de Credibled, ou téléversée et examinée par un admin. Les aides qui ont une vérification du secteur vulnérable affichent un badge." },
       { n: "03", title: "Attestations validées", text: "Les certificats de premiers soins, d’ÉPE ou de PSSP sont vérifiés lorsqu’une aide les indique." },
       { n: "04", title: "Une personne approuve", text: "Un membre de l’équipe Poppynz examine le dossier complet. Ce n’est qu’ensuite que le badge Vérifiée apparaît." },
     ],

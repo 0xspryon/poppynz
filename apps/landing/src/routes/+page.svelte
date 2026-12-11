@@ -222,7 +222,7 @@
 	</div>
 </section>
 
-<section data-section="Eight Arms Club" class="band">
+<section id="eight-arms-club" data-section="Eight Arms Club" class="band" style="scroll-margin-top:96px">
 	<div class="sec wrap stack-40">
 		<div style="display:flex;flex-wrap:wrap;align-items:center;gap:24px 32px">
 			<span style="flex:none"><Octo size={96} /></span>

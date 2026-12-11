@@ -3,7 +3,8 @@ import type { Localized } from "./types";
 
 export type HeaderContent = {
   brand: string;
-  nav: { page: PageKey; label: string; badge?: string }[];
+  /** `hash` points at a section of the page, e.g. the home page's Eight Arms Club. */
+  nav: { page: PageKey; label: string; badge?: string; hash?: string }[];
   signIn: string;
   getStarted: string;
   langLabels: { en: string; fr: string };
@@ -18,6 +19,7 @@ export const HEADER: Localized<HeaderContent> = {
       { page: "safety", label: "Safety & trust" },
       { page: "daycare", label: "Daycare waitlist", badge: "Coming soon" },
       { page: "blog", label: "Blog" },
+      { page: "home", hash: "eight-arms-club", label: "Eight Arms Club" },
     ],
     signIn: "Sign in",
     getStarted: "Get started",
@@ -31,6 +33,7 @@ export const HEADER: Localized<HeaderContent> = {
       { page: "safety", label: "Sécurité et confiance" },
       { page: "daycare", label: "Liste d'attente garderie", badge: "Bientôt" },
       { page: "blog", label: "Blogue" },
+      { page: "home", hash: "eight-arms-club", label: "Club des huit bras" },
     ],
     signIn: "Connexion",
     getStarted: "Commencer",

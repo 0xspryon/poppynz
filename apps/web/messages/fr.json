@@ -3763,5 +3763,20 @@
 	"verify_upload_expiry_override": "Ma carte indique une autre date d’expiration",
 	"verify_upload_expiry_on_card": "Date d’expiration sur la carte · facultatif",
 	"admin_doctypes_validity_legend": "Valide pendant (mois après la date de délivrance) · facultatif",
-	"admin_doctypes_validity_hint": "Pour les documents qui durent un temps fixe, comme le secourisme (36). La personne indique la date de délivrance et l’expiration est calculée pour elle. Laissez vide si elle doit saisir la date d’expiration inscrite sur le document."
+	"admin_doctypes_validity_hint": "Pour les documents qui durent un temps fixe, comme le secourisme (36). La personne indique la date de délivrance et l’expiration est calculée pour elle. Laissez vide si elle doit saisir la date d’expiration inscrite sur le document.",
+	"points_rule_profile": "{points} points quand votre profil est approuvé, et {fast} de plus si vous l’envoyez dans les {days} jours suivant votre inscription.",
+	"points_rule_referral_signup": "{points} points pour chaque personne invitée qui crée un compte (jusqu’à {limit} personnes).",
+	"points_entry_referral_signup": "Une personne que vous avez invitée s’est inscrite",
+	"points_entry_profile_approved": "Profil approuvé",
+	"points_entry_profile_fast": "Profil envoyé rapidement",
+	"points_badge_label": "points",
+	"points_badge_aria": "Vous avez {points} points. Ouvrir Points.",
+	"welcome_intro_title": "Bienvenue chez Poppynz",
+	"welcome_intro_family_story": "Poppynz met en relation les familles avec des aides bienveillantes près de chez elles, dont les antécédents ont été vérifiés. Notre équipe examine chaque aide, et chaque famille aussi, pour que chacun sache qui il accueille.",
+	"welcome_intro_helper_story": "Poppynz vous met en relation avec des familles près de chez vous qui ont besoin d’un coup de main. Vous choisissez vos services et vos tarifs, les familles vous trouvent, et les contrats et paiements passent par Poppynz pour que vous soyez payé à temps.",
+	"welcome_intro_octopus": "Pourquoi une pieuvre? Toute famille apprécierait une paire de mains en plus, ou huit.",
+	"welcome_intro_next_label": "Les prochaines étapes :",
+	"welcome_intro_family_next": "parlez-nous de votre famille et de l’aide dont vous avez besoin, puis faites votre vérification de sécurité et envoyez le tout. Nous l’examinons en {days} jours ouvrables, puis vous pourrez contacter des aides.",
+	"welcome_intro_helper_next": "créez votre profil, ajoutez vos documents et votre vérification de sécurité, puis envoyez le tout. Nous l’examinons en {days} jours ouvrables, puis les familles pourront vous trouver.",
+	"welcome_intro_dismiss": "Commençons"
 }

@@ -3763,5 +3763,20 @@
 	"verify_upload_expiry_override": "My card shows a different expiry date",
 	"verify_upload_expiry_on_card": "Expiry date on the card · optional",
 	"admin_doctypes_validity_legend": "Valid for (months after the issue date) · optional",
-	"admin_doctypes_validity_hint": "For documents that last a set time, like First Aid (36). Applicants then give the issue date and the expiry is worked out for them. Leave empty if they should type the expiry printed on it."
+	"admin_doctypes_validity_hint": "For documents that last a set time, like First Aid (36). Applicants then give the issue date and the expiry is worked out for them. Leave empty if they should type the expiry printed on it.",
+	"points_rule_profile": "{points} points when your profile is approved, plus {fast} more if you send it in within {days} days of signing up.",
+	"points_rule_referral_signup": "{points} points for each person you invite who makes an account (up to {limit} people).",
+	"points_entry_referral_signup": "Someone you invited joined",
+	"points_entry_profile_approved": "Profile approved",
+	"points_entry_profile_fast": "Profile sent in quickly",
+	"points_badge_label": "points",
+	"points_badge_aria": "You have {points} points. Open Points.",
+	"welcome_intro_title": "Welcome to Poppynz",
+	"welcome_intro_family_story": "Poppynz connects families with caring, background-checked helpers nearby. Our team reviews every helper, and every family too, so both sides know who they are welcoming in.",
+	"welcome_intro_helper_story": "Poppynz connects you with families nearby who need a hand. You choose your services and rates, families find you, and contracts and payments run through Poppynz so you get paid on time.",
+	"welcome_intro_octopus": "Why an octopus? Every family could use an extra pair of hands, or eight.",
+	"welcome_intro_next_label": "What happens next:",
+	"welcome_intro_family_next": "tell us about your family and the help you need, then complete your safety check and send it in. We review it within {days} business days, and then you can contact helpers.",
+	"welcome_intro_helper_next": "build your profile, add your documents and safety check, then send it in. We review it within {days} business days, and then families can find you.",
+	"welcome_intro_dismiss": "Let’s get started"
 }

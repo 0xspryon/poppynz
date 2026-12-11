@@ -8,6 +8,7 @@
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import ImpersonationBanner from '$lib/components/ImpersonationBanner.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
+	import PointsBadge from '$lib/components/PointsBadge.svelte';
 	import RealtimeNotifications from '$lib/components/RealtimeNotifications.svelte';
 	import SidebarNav, { type SidebarItem } from '$lib/components/SidebarNav.svelte';
 	import TcGate from '$lib/components/TcGate.svelte';
@@ -194,18 +195,26 @@
 					py-3 lg:hidden"
 			>
 				<BrandMark />
-				<button
-					type="button"
-					class="flex size-8 items-center justify-center rounded-full bg-secondary text-sm
+				<div class="flex items-center gap-2">
+					<PointsBadge href={resolve('/service-provider/points')} compact />
+					<button
+						type="button"
+						class="flex size-8 items-center justify-center rounded-full bg-secondary text-sm
 						font-bold text-secondary-content"
-					aria-label={m.nav_open()}
-					onclick={() => (drawerOpen = true)}
-				>
-					{initial}
-				</button>
+						aria-label={m.nav_open()}
+						onclick={() => (drawerOpen = true)}
+					>
+						{initial}
+					</button>
+				</div>
 			</header>
 
-			<main class="min-w-0 flex-1 p-gutter lg:px-10 lg:py-8">
+			<!-- Desktop: the points count sits at the top right of every page. -->
+			<div class="hidden justify-end px-10 pt-5 lg:flex">
+				<PointsBadge href={resolve('/service-provider/points')} />
+			</div>
+
+			<main class="min-w-0 flex-1 p-gutter lg:px-10 lg:pt-2 lg:pb-8">
 				{@render children()}
 			</main>
 		</div>

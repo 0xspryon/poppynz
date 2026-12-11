@@ -73,7 +73,10 @@
 	{:else if loadFailed || !data}
 		<p class="text-sm text-base-content-muted">{m.points_load_failed()}</p>
 	{:else}
-		<div class="mb-5 rounded-xl border border-card-border bg-base-100 p-5 lg:p-6" data-testid="points-balance">
+		<div
+			class="mb-5 rounded-xl border border-card-border bg-base-100 p-5 lg:p-6"
+			data-testid="points-balance"
+		>
 			<div class="text-[11px] font-semibold tracking-[0.1em] text-neutral uppercase">
 				{m.points_balance_label()}
 			</div>
@@ -86,6 +89,14 @@
 			<div class="mb-2 text-[15px] font-bold text-base-content">{m.points_how_to_earn()}</div>
 			<ul class="flex flex-col gap-1.5 text-sm text-base-content-muted">
 				<li>
+					<i class="las la-id-card text-primary" aria-hidden="true"></i>
+					{m.points_rule_profile({
+						points: data.rules.profileApprovedPoints,
+						fast: data.rules.profileFastPoints,
+						days: data.rules.profileFastDays
+					})}
+				</li>
+				<li>
 					<i class="las la-clock text-primary" aria-hidden="true"></i>
 					{m.points_rule_hours({
 						points: data.rules.pointsPerPaidHour,
@@ -97,6 +108,13 @@
 					{m.points_rule_referral({
 						points: data.rules.referralBonusPoints,
 						hours: data.rules.referralQualifyingHours
+					})}
+				</li>
+				<li>
+					<i class="las la-user-check text-primary" aria-hidden="true"></i>
+					{m.points_rule_referral_signup({
+						points: data.rules.referralSignupPoints,
+						limit: data.rules.referralSignupLimit
 					})}
 				</li>
 				<li>
@@ -119,7 +137,9 @@
 						data-testid="points-reward"
 					>
 						<div class="min-w-48 flex-1">
-							<div class="text-[14px] font-semibold text-base-content">{rewardLabel(reward.key)}</div>
+							<div class="text-[14px] font-semibold text-base-content">
+								{rewardLabel(reward.key)}
+							</div>
 							<div class="text-[12px] text-base-content-muted">{rewardDescription(reward.key)}</div>
 						</div>
 						<span class="text-sm font-semibold text-secondary whitespace-nowrap">
@@ -146,7 +166,9 @@
 			</div>
 			<div class="mb-5 flex flex-col gap-2">
 				{#each data.redemptions as redemption (redemption.id)}
-					<div class="flex items-center gap-3 rounded-[10px] border border-card-border bg-base-100 px-4 py-3">
+					<div
+						class="flex items-center gap-3 rounded-[10px] border border-card-border bg-base-100 px-4 py-3"
+					>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-[13.5px] font-semibold text-base-content">
 								{rewardLabel(redemption.rewardKey)}
@@ -171,22 +193,30 @@
 			{m.points_history_heading()}
 		</div>
 		{#if data.entries.length === 0}
-			<p class="rounded-xl border border-card-border bg-base-100 p-8 text-center text-sm text-base-content-muted">
+			<p
+				class="rounded-xl border border-card-border bg-base-100 p-8 text-center text-sm text-base-content-muted"
+			>
 				{m.points_history_empty()}
 			</p>
 		{:else}
 			<ul class="flex flex-col gap-2" data-testid="points-history">
 				{#each data.entries as entry (entry.id)}
-					<li class="flex items-center gap-3 rounded-[10px] border border-card-border bg-base-100 px-4 py-3">
+					<li
+						class="flex items-center gap-3 rounded-[10px] border border-card-border bg-base-100 px-4 py-3"
+					>
 						<div class="min-w-0 flex-1">
-							<div class="truncate text-[13.5px] font-semibold text-base-content">{entryLabel(entry.kind)}</div>
+							<div class="truncate text-[13.5px] font-semibold text-base-content">
+								{entryLabel(entry.kind)}
+							</div>
 							<div class="truncate text-[11.5px] text-outline">
 								{formatDate(entry.createdAt)}
 								{#if entry.note}· {entry.note}{/if}
 							</div>
 						</div>
 						<span
-							class="text-sm font-bold whitespace-nowrap {entry.points > 0 ? 'text-success' : 'text-base-content-muted'}"
+							class="text-sm font-bold whitespace-nowrap {entry.points > 0
+								? 'text-success'
+								: 'text-base-content-muted'}"
 						>
 							{signedPoints(entry.points)}
 						</span>
@@ -207,15 +237,30 @@
 				{m.points_confirm_body({ points: formatPoints(confirming.points) })}
 			</p>
 			<div class="modal-action">
-				<button type="button" class="btn btn-ghost" disabled={redeeming} onclick={() => (confirming = null)}>
+				<button
+					type="button"
+					class="btn btn-ghost"
+					disabled={redeeming}
+					onclick={() => (confirming = null)}
+				>
 					{m.common_cancel()}
 				</button>
-				<button type="button" class="btn btn-primary" disabled={redeeming} onclick={() => void redeem()}>
+				<button
+					type="button"
+					class="btn btn-primary"
+					disabled={redeeming}
+					onclick={() => void redeem()}
+				>
 					{#if redeeming}<span class="loading loading-spinner loading-xs"></span>{/if}
 					{m.points_redeem()}
 				</button>
 			</div>
 		</div>
-		<button type="button" class="modal-backdrop" aria-label={m.common_close()} onclick={() => (confirming = null)}></button>
+		<button
+			type="button"
+			class="modal-backdrop"
+			aria-label={m.common_close()}
+			onclick={() => (confirming = null)}
+		></button>
 	</dialog>
 {/if}

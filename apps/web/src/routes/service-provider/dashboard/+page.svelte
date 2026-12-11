@@ -5,6 +5,7 @@
 	import { onMount, tick } from 'svelte';
 	import { submitApprovalRequest, type SubmitApprovalRequestError } from '$lib/api/onboarding';
 	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
+	import WelcomeIntro from '$lib/components/WelcomeIntro.svelte';
 	import type { ApprovalBlocker } from '$lib/components/verification/error-messages';
 	import SubmitBlockersDialog from '$lib/components/verification/SubmitBlockersDialog.svelte';
 	import { onboarding } from '$lib/onboarding.svelte';
@@ -106,6 +107,10 @@
 		<p class="mt-1.5 text-sm text-base-content-muted">
 			{m.provider_dashboard_intro()}
 		</p>
+
+		<div class="mt-6">
+			<WelcomeIntro role="service-provider" />
+		</div>
 
 		{#if showCard && hub}
 			<div class="mt-7">

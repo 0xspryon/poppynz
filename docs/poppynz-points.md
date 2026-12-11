@@ -11,6 +11,9 @@ them on rewards. Points have no cash value. The rules are in one file,
 | Paid care | 10 per hour, to the family **and** the helper | 7 days after the session ends |
 | Referral | 200, to the person who sent the invite | When the person they invited reaches 10 paid hours |
 | Waitlist welcome | 100, once | When someone who joined the daycare waitlist makes a family or helper account with the same email (verified), after joining the list |
+| Invited sign-up | 75, to the first person who sent the invite; at most 10 people each | When the person they invited makes a verified family or helper account. 4 sign-ups = a helper's $10 check credit before their first check |
+| Profile approved | 50 | When their profile is approved (not on submit, so an empty profile sent in for points earns nothing) |
+| Fast profile bonus | 50 more | If that profile was first submitted within 3 days of signing up |
 
 - "Paid" means the session was completed and its money was collected: its billing cycle was
   captured, or (an extra session charged on its own) its charge went through. Disputed,

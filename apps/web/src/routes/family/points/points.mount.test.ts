@@ -37,7 +37,7 @@ const summary = (balance: number) => ({
 		],
 		redemptions: [],
 		rewards: [{ key: 'care-hour', points: 500 }],
-		rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10, waitlistSignupPoints: 100 }
+		rules: { pointsPerPaidHour: 10, settleDays: 7, referralBonusPoints: 200, referralQualifyingHours: 10, waitlistSignupPoints: 100, referralSignupPoints: 75, referralSignupLimit: 10, profileApprovedPoints: 50, profileFastPoints: 50, profileFastDays: 3 }
 	}
 });
 
@@ -56,9 +56,9 @@ describe('family points page', () => {
 		unmount(app);
 
 		expect(shown).toContain('120');
-		expect(shown).toContain('10 points for every paid hour of care, added 7 days after the session.');
-		expect(shown).toContain('200 bonus points when someone you invited reaches 10 paid hours of care.');
-		expect(shown).toContain('100 welcome points if you joined the daycare waitlist before making your account.');
+		expect(shown).toContain('10 hugs for every paid hour of care, added 7 days after the session.');
+		expect(shown).toContain('200 bonus hugs when someone you invited reaches 10 paid hours of care.');
+		expect(shown).toContain('100 welcome hugs if you joined the daycare waitlist before making your account.');
 		expect(shown).toContain('1 hour of care');
 		expect(shown).toContain('Paid care');
 		expect(shown).toContain('+20');
@@ -81,7 +81,7 @@ describe('family points page', () => {
 		unmount(app);
 
 		expect(dialog).toContain('Redeem 1 hour of care?');
-		expect(dialog).toContain('This uses 500 points.');
+		expect(dialog).toContain('This uses 500 hugs.');
 		expect(redeemPoints).toHaveBeenCalledWith('care-hour');
 		expect(toastSuccess).toHaveBeenCalledWith('Requested: 1 hour of care. We’ll be in touch.');
 		expect(getPoints).toHaveBeenCalledTimes(2);

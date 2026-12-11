@@ -63,74 +63,121 @@
 	const email = $derived(session?.email ?? m.nav_email_fallback_admin());
 	const initial = $derived(email.charAt(0).toUpperCase());
 
+	// Kay, 2026-12-11: related pages together instead of one long list.
+	const groupPeople = m.nav_group_people();
+	const groupSafety = m.nav_group_safety();
+	const groupMoney = m.nav_group_money();
+	const groupContent = m.nav_group_content();
 	const baseItems: Array<SidebarItem> = [
 		{
 			href: resolve('/admin/approval-requests'),
 			label: m.nav_admin_approval_queue(),
-			icon: 'la-user-check'
+			icon: 'la-user-check',
+			group: groupPeople
+		},
+		{
+			href: resolve('/admin/onboarding'),
+			label: m.nav_admin_onboarding(),
+			icon: 'la-route',
+			group: groupPeople
+		},
+		{
+			href: resolve('/admin/users'),
+			label: m.nav_admin_users(),
+			icon: 'la-users',
+			group: groupPeople
+		},
+		{
+			href: resolve('/admin/user-searches'),
+			label: m.nav_admin_user_searches(),
+			icon: 'la-search',
+			group: groupPeople
 		},
 		{
 			href: resolve('/admin/safety-verifications'),
 			label: m.nav_admin_safety_verifications(),
-			icon: 'la-shield-alt'
-		},
-		{ href: resolve('/admin/users'), label: m.nav_admin_users(), icon: 'la-users' },
-		{ href: resolve('/admin/onboarding'), label: m.nav_admin_onboarding(), icon: 'la-route' },
-		{
-			href: resolve('/admin/user-searches'),
-			label: m.nav_admin_user_searches(),
-			icon: 'la-search'
+			icon: 'la-shield-alt',
+			group: groupSafety
 		},
 		{
 			href: resolve('/admin/document-types'),
 			label: m.nav_admin_document_types(),
-			icon: 'la-file-alt'
+			icon: 'la-file-alt',
+			group: groupSafety
+		},
+		{
+			href: resolve('/admin/session-disputes'),
+			label: m.nav_admin_session_disputes(),
+			icon: 'la-balance-scale',
+			group: groupMoney
+		},
+		{
+			href: resolve('/admin/payouts'),
+			label: m.nav_admin_payouts(),
+			icon: 'la-hand-holding-usd',
+			group: groupMoney
+		},
+		{
+			href: resolve('/admin/refunds'),
+			label: m.nav_admin_refunds(),
+			icon: 'la-undo-alt',
+			group: groupMoney
+		},
+		{
+			href: resolve('/admin/card-disputes'),
+			label: m.nav_admin_card_disputes(),
+			icon: 'la-exclamation-triangle',
+			group: groupMoney
+		},
+		{
+			href: resolve('/admin/points'),
+			label: m.nav_admin_points(),
+			icon: 'la-star',
+			group: groupMoney
 		},
 		{
 			href: resolve('/admin/service-catalogue'),
 			label: m.nav_admin_service_catalogue(),
-			icon: 'la-heart'
+			icon: 'la-heart',
+			group: groupContent
 		},
 		{
 			href: resolve('/admin/custom-services'),
 			label: m.nav_admin_custom_services(),
-			icon: 'la-clipboard-check'
+			icon: 'la-clipboard-check',
+			group: groupContent
 		},
-		{ href: resolve('/admin/tcs'), label: m.nav_admin_tcs(), icon: 'la-file-contract' },
 		{
-			href: resolve('/admin/session-disputes'),
-			label: m.nav_admin_session_disputes(),
-			icon: 'la-balance-scale'
-		},
-		// Tier 3 step 2: the money queues.
-		{
-			href: resolve('/admin/payouts'),
-			label: m.nav_admin_payouts(),
-			icon: 'la-hand-holding-usd'
-		},
-		{ href: resolve('/admin/refunds'), label: m.nav_admin_refunds(), icon: 'la-undo-alt' },
-		{ href: resolve('/admin/points'), label: m.nav_admin_points(), icon: 'la-star' },
-		// Tier 3 step 4: card disputes (chargebacks).
-		{
-			href: resolve('/admin/card-disputes'),
-			label: m.nav_admin_card_disputes(),
-			icon: 'la-exclamation-triangle'
+			href: resolve('/admin/tcs'),
+			label: m.nav_admin_tcs(),
+			icon: 'la-file-contract',
+			group: groupContent
 		}
 	];
+	// Optional tools join the money group, so they sit with the money queues.
 	const items = $derived<Array<SidebarItem>>([
-		...baseItems,
+		...baseItems.slice(0, 11),
 		...(billingClock
 			? [
 					{
 						href: resolve('/admin/billing-clock'),
 						label: m.nav_admin_billing_clock(),
-						icon: 'la-forward'
+						icon: 'la-forward',
+						group: groupMoney
 					}
 				]
 			: []),
 		...(taxAccess
-			? [{ href: resolve('/accountant'), label: m.nav_accountant(), icon: 'la-calculator' }]
-			: [])
+			? [
+					{
+						href: resolve('/accountant'),
+						label: m.nav_accountant(),
+						icon: 'la-calculator',
+						group: groupMoney
+					}
+				]
+			: []),
+		...baseItems.slice(11)
 	]);
 </script>
 

@@ -281,22 +281,29 @@ interface NavItem {
 export function withGettingStarted<T extends NavItem>(
 	role: ApplicantRole,
 	items: Array<T>,
-	journey: Journey | null
+	journey: Journey | null,
+	/** The menu group the entry opens (the first item of that group follows it).
+	 * Without one it goes first, in the first item's group. */
+	group?: string
 ): Array<T | NavItem> {
 	if (journey === null || journey.complete) return items;
 	const nextHref = journey.nextStep ? stepNavHref(role, journey.nextStep) : null;
 	const marked = items.map((item) =>
 		item.href === nextHref && !item.badge ? { ...item, badge: m.nav_badge_todo() } : item
 	);
-	return [
-		{
-			href: gettingStartedHref(role),
-			label: m.nav_getting_started(),
-			icon: 'la-tasks',
-			badge: `${journey.completed}/${journey.total}`,
-			// Sits in the first item's group, so it doesn't open a section of its own.
-			group: items[0]?.group
-		},
-		...marked
-	];
+	const at = group
+		? Math.max(
+				0,
+				marked.findIndex((item) => item.group === group)
+			)
+		: 0;
+	const entry: NavItem = {
+		href: gettingStartedHref(role),
+		label: m.nav_getting_started(),
+		icon: 'la-tasks',
+		badge: `${journey.completed}/${journey.total}`,
+		// Sits in an existing group, so it doesn't open a section of its own.
+		group: group ?? items[0]?.group
+	};
+	return [...marked.slice(0, at), entry, ...marked.slice(at)];
 }

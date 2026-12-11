@@ -9,6 +9,7 @@
 	import ImpersonationBanner from '$lib/components/ImpersonationBanner.svelte';
 	import MobileNavDrawer from '$lib/components/MobileNavDrawer.svelte';
 	import PointsBadge from '$lib/components/PointsBadge.svelte';
+	import OnboardingGuide from '$lib/components/OnboardingGuide.svelte';
 	import RealtimeNotifications from '$lib/components/RealtimeNotifications.svelte';
 	import SidebarNav, { type SidebarItem } from '$lib/components/SidebarNav.svelte';
 	import TcGate from '$lib/components/TcGate.svelte';
@@ -82,23 +83,32 @@
 	const impersonated = $derived(session?.impersonatedBy != null);
 	const initial = $derived(email.charAt(0).toUpperCase());
 
-	// Grouped so a brand-new helper sees the onboarding pages first; Documents,
-	// Safety verification and Approval live together under Verification.
+	// Kay, 2026-12-11: Account first so it's easy to find (home, profile and
+	// payouts), then the getting-started pages, then everyday work, then the
+	// community pages. Documents, safety check and approval live on Verification.
+	const groupAccount = m.nav_group_account();
 	const groupGetStarted = m.nav_group_get_started();
 	const groupYourPoppynz = m.nav_group_your_poppynz();
-	const groupMore = m.nav_group_more();
+	const groupCommunity = m.nav_group_community();
 	const baseItems: Array<SidebarItem> = $derived([
 		{
 			href: resolve('/service-provider/dashboard'),
 			label: m.nav_home(),
 			icon: 'la-home',
-			group: groupGetStarted
+			group: groupAccount
 		},
 		{
 			href: resolve('/service-provider/profile'),
 			label: m.nav_profile(),
 			icon: 'la-user',
-			group: groupGetStarted
+			group: groupAccount
+		},
+		{
+			href: resolve('/service-provider/payouts'),
+			label: m.nav_payouts(),
+			icon: 'la-wallet',
+			badge: payoutsBadge.needsSetup ? '!' : undefined,
+			group: groupAccount
 		},
 		{
 			href: resolve('/service-provider/services'),
@@ -134,33 +144,28 @@
 			group: groupYourPoppynz
 		},
 		{
-			href: resolve('/service-provider/payouts'),
-			label: m.nav_payouts(),
-			icon: 'la-wallet',
-			badge: payoutsBadge.needsSetup ? '!' : undefined,
-			group: groupYourPoppynz
+			href: resolve('/service-provider/points'),
+			label: m.nav_points(),
+			icon: 'la-star',
+			group: groupCommunity
 		},
 		{
 			href: resolve('/service-provider/referrals'),
 			label: m.nav_referrals(),
 			icon: 'la-user-plus',
-			group: groupMore
-		},
-		{
-			href: resolve('/service-provider/points'),
-			label: m.nav_points(),
-			icon: 'la-star',
-			group: groupMore
+			group: groupCommunity
 		},
 		{
 			href: resolve('/service-provider/vouches'),
 			label: m.nav_vouch_requests(),
 			icon: 'la-handshake',
-			group: groupMore
+			group: groupCommunity
 		}
 	]);
 	// Getting started entry and "To do" badge until onboarding is finished.
-	const items = $derived(withGettingStarted('service-provider', baseItems, onboarding.journey));
+	const items = $derived(
+		withGettingStarted('service-provider', baseItems, onboarding.journey, groupGetStarted)
+	);
 </script>
 
 {#if authorized}
@@ -215,6 +220,7 @@
 			</div>
 
 			<main class="min-w-0 flex-1 p-gutter lg:px-10 lg:pt-2 lg:pb-8">
+				<OnboardingGuide role="service-provider" />
 				{@render children()}
 			</main>
 		</div>

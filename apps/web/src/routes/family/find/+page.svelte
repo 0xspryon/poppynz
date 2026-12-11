@@ -19,6 +19,7 @@
 	import { listLiveCatalogue } from '$lib/api/service-catalogue';
 	import { reportUserSearch } from '$lib/api/user-searches';
 	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
+	import WelcomeIntro from '$lib/components/WelcomeIntro.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
 	import ProviderCard from '$lib/components/ProviderCard.svelte';
 	import RequestSearchHelpModal from '$lib/components/RequestSearchHelpModal.svelte';
@@ -569,6 +570,7 @@
 {/snippet}
 
 <div class="mx-auto flex max-w-6xl flex-col gap-5">
+	<WelcomeIntro role="family" />
 	{#if showCard && onboarding.family}
 		<GettingStartedCard role="family" state={onboarding.family} onhide={() => onboarding.hide()} />
 	{/if}

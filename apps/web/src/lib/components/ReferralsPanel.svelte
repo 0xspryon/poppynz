@@ -13,6 +13,11 @@
 	import { toast } from '$lib/toast.svelte';
 	import { intlLocale } from '$lib/locale';
 	import { m } from '$lib/paraglide/messages';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import ReferralOrVouch from '$lib/components/ReferralOrVouch.svelte';
+
+	const isFamily = $derived(page.url.pathname.startsWith(resolve('/family')));
 
 	const RETRY_MESSAGE = m.common_error_generic();
 
@@ -141,6 +146,11 @@
 	<p class="mt-1 mb-5 text-sm text-base-content-muted">
 		{m.referrals_intro()}
 	</p>
+	<ReferralOrVouch
+		current="referrals"
+		referralsHref={isFamily ? resolve('/family/referrals') : resolve('/service-provider/referrals')}
+		vouchesHref={isFamily ? resolve('/family/vouches') : resolve('/service-provider/vouches')}
+	/>
 
 	<form class="mb-5 rounded-xl border border-card-border bg-base-100 p-5 lg:p-6" onsubmit={send}>
 		<div class="mb-3 text-[15px] font-bold text-base-content">{m.referrals_invite_by_email()}</div>
@@ -175,12 +185,14 @@
 				/>
 				<span class="text-sm text-base-content">
 					{m.referrals_offer_vouch()}
-					<span class="block text-xs text-base-content-muted">{m.referrals_offer_vouch_hint()}</span>
+					<span class="block text-xs text-base-content-muted">{m.referrals_offer_vouch_hint()}</span
+					>
 				</span>
 			</label>
 			{#if offerVouch}
 				<label class="mt-2 block">
-					<span class="text-xs font-semibold text-base-content">{m.referrals_vouch_how_know()}</span>
+					<span class="text-xs font-semibold text-base-content">{m.referrals_vouch_how_know()}</span
+					>
 					<input
 						type="text"
 						class="input mt-1 w-full"

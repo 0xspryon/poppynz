@@ -64,6 +64,23 @@ export type AwardWaitlistSignupsInput = {
   points: number;
 };
 
+export type AwardReferralSignupsInput = {
+  /** Accounts made before this time earn nothing. */
+  programStart: Date;
+  points: number;
+  /** Most sign-ups one inviter is paid for, so made-up accounts can't farm points. */
+  limitPerInviter: number;
+};
+
+export type AwardProfileApprovalsInput = {
+  /** Profiles first submitted before this time earn nothing. */
+  programStart: Date;
+  points: number;
+  /** Extra, when the profile was submitted within `fastDays` of signing up. */
+  fastPoints: number;
+  fastDays: number;
+};
+
 export class PointsRepo extends Context.Tag('@repo/db/PointsRepo')<
   PointsRepo,
   {
@@ -109,6 +126,12 @@ export class PointsRepo extends Context.Tag('@repo/db/PointsRepo')<
      * family or helper account with that verified email. Once per person;
      * safe to run any number of times. */
     awardWaitlistSignups: (input: AwardWaitlistSignupsInput) => Effect.Effect<number, SqlError>;
+    /** Pays the first inviter when someone they invited makes a verified
+     * family or helper account, up to a limit per inviter. Safe to re-run. */
+    awardReferralSignups: (input: AwardReferralSignupsInput) => Effect.Effect<number, SqlError>;
+    /** Pays a family or helper once their profile is approved, plus a bonus
+     * when they submitted it quickly after signing up. Safe to re-run. */
+    awardProfileApprovals: (input: AwardProfileApprovalsInput) => Effect.Effect<number, SqlError>;
   }
 >() {}
 
@@ -207,6 +230,75 @@ export const awardWaitlistSignupsSql = `with joined as (
                     insert into app_db.points_ledger (user_id, points, kind, source_key)
                     select user_id, $2::int, 'waitlist_signup', 'waitlist:' || user_id
                       from joined
+                    on conflict (source_key) do nothing
+                    returning 1
+                  )
+             select count(*)::int as inserted from inserted`;
+
+/** $1 program start (ISO string), $2 points, $3 limit per inviter. Only the
+ * first person who invited someone is paid, and only for real accounts:
+ * verified, not banned, a family or a helper. */
+export const awardReferralSignupsSql = `with first_referral as (
+                    select distinct on (r.referred_user_id) r.referred_user_id, r.referrer_user_id
+                      from app_db.referral r
+                     where r.referred_user_id is not null
+                       and r.referred_user_id <> r.referrer_user_id
+                     order by r.referred_user_id, r.created_at, r.id
+                  ),
+                  ranked as (
+                    select f.referrer_user_id, u.id as referred_user_id,
+                           row_number() over (
+                             partition by f.referrer_user_id order by u.created_at, u.id
+                           ) as n
+                      from first_referral f
+                      join app_db."user" u on u.id = f.referred_user_id
+                      join app_db."user" inviter on inviter.id = f.referrer_user_id
+                     where u.email_verified
+                       and coalesce(u.banned, false) = false
+                       and u.role in ('family', 'service-provider')
+                       and u.created_at >= ($1::timestamptz at time zone 'UTC')
+                       and coalesce(inviter.banned, false) = false
+                  ),
+                  inserted as (
+                    insert into app_db.points_ledger (user_id, points, kind, source_key)
+                    select referrer_user_id, $2::int, 'referral_signup', 'referral-signup:' || referred_user_id
+                      from ranked
+                     where n <= $3
+                    on conflict (source_key) do nothing
+                    returning 1
+                  )
+             select count(*)::int as inserted from inserted`;
+
+/** $1 program start (ISO string), $2 points, $3 fast bonus, $4 fast days.
+ * Paid on approval, so an empty profile sent in to collect points earns
+ * nothing; "fast" is measured from sign-up to the first submission. */
+export const awardProfileApprovalsSql = `with approved as (
+                    select u.id as user_id, u.created_at as signed_up_at,
+                           (select min(r.created_at) from app_db.approval_requests r
+                             where r.user_id = u.id) as submitted_at
+                      from app_db."user" u
+                     where coalesce(u.banned, false) = false
+                       and u.role in ('family', 'service-provider')
+                       and exists (
+                         select 1 from app_db.approvals a
+                          where a.user_id = u.id and a.status = 'approved')
+                  ),
+                  eligible as (
+                    select * from approved
+                     where submitted_at >= ($1::timestamptz at time zone 'UTC')
+                  ),
+                  earned as (
+                    select user_id, $2::int as points, 'profile_approved' as kind,
+                           'profile:' || user_id as source_key
+                      from eligible
+                    union all
+                    select user_id, $3::int, 'profile_fast', 'profile-fast:' || user_id
+                      from eligible
+                     where submitted_at <= signed_up_at + make_interval(days => $4::int)
+                  ),
+                  inserted as (
+                    insert into app_db.points_ledger (user_id, points, kind, source_key)
+                    select user_id, points, kind, source_key from earned
                     on conflict (source_key) do nothing
                     returning 1
                   )
@@ -392,6 +484,23 @@ export const PointsRepoLive = Layer.effect(
       awardWaitlistSignups: ({ programStart, points }) =>
         sqlClient
           .unsafe<{ inserted: number }>(awardWaitlistSignupsSql, [programStart.toISOString(), points])
+          .pipe(Effect.map((rows) => Number(rows[0]?.inserted ?? 0))),
+      awardReferralSignups: ({ programStart, points, limitPerInviter }) =>
+        sqlClient
+          .unsafe<{ inserted: number }>(awardReferralSignupsSql, [
+            programStart.toISOString(),
+            points,
+            limitPerInviter
+          ])
+          .pipe(Effect.map((rows) => Number(rows[0]?.inserted ?? 0))),
+      awardProfileApprovals: ({ programStart, points, fastPoints, fastDays }) =>
+        sqlClient
+          .unsafe<{ inserted: number }>(awardProfileApprovalsSql, [
+            programStart.toISOString(),
+            points,
+            fastPoints,
+            fastDays
+          ])
           .pipe(Effect.map((rows) => Number(rows[0]?.inserted ?? 0)))
     };
   })
@@ -411,5 +520,7 @@ export const makePointsRepoTest = (implementation: Partial<Context.Tag.Service<P
     awardPaidHours: () => Effect.succeed(0),
     awardReferralBonuses: () => Effect.succeed(0),
     awardWaitlistSignups: () => Effect.succeed(0),
+    awardReferralSignups: () => Effect.succeed(0),
+    awardProfileApprovals: () => Effect.succeed(0),
     ...implementation
   });

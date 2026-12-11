@@ -56,6 +56,12 @@ export function entryLabel(kind: string): string {
 			return m.points_entry_referral_bonus();
 		case 'waitlist_signup':
 			return m.points_entry_waitlist_signup();
+		case 'referral_signup':
+			return m.points_entry_referral_signup();
+		case 'profile_approved':
+			return m.points_entry_profile_approved();
+		case 'profile_fast':
+			return m.points_entry_profile_fast();
 		case 'redemption':
 			return m.points_entry_redemption();
 		case 'redemption_refund':

@@ -30,6 +30,20 @@ export const REFERRAL_QUALIFYING_MINUTES = 10 * 60;
  * made a family or helper account with the same (verified) email. */
 export const WAITLIST_SIGNUP_POINTS = 100;
 
+/** For each person someone invited who makes a verified family or helper
+ * account (first inviter only). Four sign-ups cover a helper's $10 check
+ * credit before their first check. Capped per inviter so made-up accounts
+ * can't farm points. */
+export const REFERRAL_SIGNUP_POINTS = 75;
+export const REFERRAL_SIGNUP_LIMIT = 10;
+
+/** Once a family's or helper's profile is approved, plus a bonus when they
+ * submitted it within PROFILE_FAST_DAYS of signing up. Paid on approval, so
+ * an empty profile sent in for points earns nothing. */
+export const PROFILE_APPROVED_POINTS = 50;
+export const PROFILE_FAST_POINTS = 50;
+export const PROFILE_FAST_DAYS = 3;
+
 /** Whole points for a paid session's minutes, rounded down. */
 export const pointsForMinutes = (minutes: number) =>
   minutes > 0 ? Math.floor((minutes * POINTS_PER_PAID_HOUR) / 60) : 0;
@@ -66,6 +80,9 @@ export type PointsEntryKind =
   | 'paid_hours'
   | 'referral_bonus'
   | 'waitlist_signup'
+  | 'referral_signup'
+  | 'profile_approved'
+  | 'profile_fast'
   | 'redemption'
   | 'redemption_refund'
   | 'adjustment';

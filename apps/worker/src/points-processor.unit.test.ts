@@ -23,13 +23,33 @@ describe('processPointsAward', () => {
             awardWaitlistSignups: (input) => {
               calls.push({ kind: 'waitlist', input: input as never });
               return Effect.succeed(2);
+            },
+            awardReferralSignups: (input) => {
+              calls.push({ kind: 'signups', input: input as never });
+              return Effect.succeed(3);
+            },
+            awardProfileApprovals: (input) => {
+              calls.push({ kind: 'profiles', input: input as never });
+              return Effect.succeed(5);
             }
           })
         )
       )
     );
-    expect(summary).toEqual({ paidHours: 4, referralBonuses: 1, waitlistSignups: 2 });
-    expect(calls.map((call) => call.kind)).toEqual(['hours', 'referral', 'waitlist']);
+    expect(summary).toEqual({
+      paidHours: 4,
+      referralBonuses: 1,
+      waitlistSignups: 2,
+      referralSignups: 3,
+      profileApprovals: 5
+    });
+    expect(calls.map((call) => call.kind)).toEqual([
+      'hours',
+      'referral',
+      'waitlist',
+      'signups',
+      'profiles'
+    ]);
     expect(calls[0]!.input).toEqual({
       endedBy: new Date('2026-12-13T03:15:00Z'),
       programStart: POINTS_PROGRAM_START,
@@ -37,5 +57,16 @@ describe('processPointsAward', () => {
     });
     expect(calls[1]!.input).toMatchObject({ bonusPoints: 200, qualifyingMinutes: 600 });
     expect(calls[2]!.input).toEqual({ programStart: POINTS_PROGRAM_START, points: 100 });
+    expect(calls[3]!.input).toEqual({
+      programStart: POINTS_PROGRAM_START,
+      points: 75,
+      limitPerInviter: 10
+    });
+    expect(calls[4]!.input).toEqual({
+      programStart: POINTS_PROGRAM_START,
+      points: 50,
+      fastPoints: 50,
+      fastDays: 3
+    });
   });
 });

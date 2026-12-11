@@ -3728,3 +3728,33 @@ export const pointsRedemption = appDb.table(
     )
   ]
 );
+
+/** Each time an admin reached out to an applicant about onboarding: a
+ * reminder mail sent from the admin page, or a call, text or email logged by
+ * hand. Never deleted: it is the record of who was contacted and when. */
+export const onboardingOutreach = appDb.table(
+  'onboarding_outreach',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    adminUserId: text('admin_user_id').references(() => user.id, { onDelete: 'set null' }),
+    // 'reminder_email' (sent by the app) or 'logged' (the admin's own contact).
+    kind: text('kind').notNull(),
+    // For 'logged': 'phone', 'text', 'email' or 'other'.
+    method: text('method'),
+    note: text('note'),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [
+    index('onboarding_outreach_user_id_idx').on(table.userId, table.createdAt),
+    check('onboarding_outreach_kind_check', sql`${table.kind} in ('reminder_email', 'logged')`),
+    check(
+      'onboarding_outreach_method_check',
+      sql`${table.method} is null or ${table.method} in ('phone', 'text', 'email', 'other')`
+    )
+  ]
+);

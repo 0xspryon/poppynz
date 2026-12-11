@@ -9,10 +9,10 @@ import {
   offerFloorCents,
   ProviderSearchRepo,
   SafetyVerificationRepo,
-  UserProfileRepo,
-  type SafetyVerification
+  UserProfileRepo
 } from '@repo/db';
-import { isVerified, toDateOnly } from '@/api/lib/safety-verification';
+import { hasVerifiedVulnerableSectorCheck, toDateOnly } from '@/api/lib/safety-verification';
+import { activeMajordomosAmong, loadPublicStanding } from '@/api/lib/majordomo';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import {
@@ -232,6 +232,15 @@ export const searchProvidersRouteProgram = (
         ),
       { concurrency: 5 }
     );
+    // The Majordomo badge on each card is a nicety: if it can't be read,
+    // the results still show, just without it.
+    const majordomoIds = yield* activeMajordomosAmong(
+      pageOfProviders.map((provider) => provider.userId)
+    ).pipe(Effect.catchAll(() => Effect.succeed(new Set<string>())));
+    const providersWithBadges = providers.map((provider) => ({
+      ...provider,
+      majordomo: majordomoIds.has(provider.userId)
+    }));
 
     // City facet options for the filter dropdown, respecting the other active
     // filters (q/service/rate/radius) but not city itself.
@@ -256,7 +265,7 @@ export const searchProvidersRouteProgram = (
     );
 
     return {
-      providers,
+      providers: providersWithBadges,
       pagination: { page: input.page, perPage: input.perPage, total },
       facets: { city: cityFacets }
     };
@@ -281,26 +290,18 @@ export const getProviderRouteProgram = (headers: Headers, userId: string) =>
     const verdict = yield* SafetyVerificationRepo.pipe(
       Effect.flatMap((verdicts) => verdicts.findLive(userId, 'service-provider'))
     );
+    const standing = yield* loadPublicStanding(userId);
     return {
       ...provider,
       vetting: familyFacingVetting(
         vetting,
         hasVerifiedVulnerableSectorCheck(verdict, toDateOnly(new Date()))
-      )
+      ),
+      ...standing
     };
   });
 
-/**
- * Kay, 2026-12-11: a badge when the helper holds a current, approved
- * Vulnerable Sector Check. For helpers the safety-gate document is the VSC,
- * which only ever arrives as an upload (Credibled can't provide one), so a
- * verified `uploaded_document` verdict is exactly that. A verdict from a
- * Credibled criminal record check earns no VSC badge.
- */
-export const hasVerifiedVulnerableSectorCheck = (
-  verdict: Pick<SafetyVerification, 'status' | 'expiresOn' | 'route'> | null,
-  today: string
-) => verdict !== null && verdict.route === 'uploaded_document' && isVerified(verdict, today);
+export { hasVerifiedVulnerableSectorCheck };
 
 /**
  * What a family is told about how a helper was vetted. Every listed helper

@@ -313,6 +313,9 @@ const basisPoints = (name: string, fallback: number) =>
 export const contractBillingConfig = Config.all({
   familyCommissionBps: basisPoints('CONTRACT_FAMILY_COMMISSION_BPS', 500),
   providerCommissionBps: basisPoints('CONTRACT_PROVIDER_COMMISSION_BPS', 1500),
+  // A Majordomo's commission (Kay, 2026-12-11): frozen like the others, so
+  // it applies to contracts accepted while the helper is an active Majordomo.
+  majordomoCommissionBps: basisPoints('CONTRACT_MAJORDOMO_COMMISSION_BPS', 1200),
   // How often a declined hold is retried during its grace period (it is also
   // retried at once whenever the family replaces the card).
   retryHours: Config.integer('CONTRACT_BILLING_RETRY_HOURS').pipe(

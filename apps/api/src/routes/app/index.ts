@@ -28,6 +28,8 @@ import { adminServiceCatalogueRoute } from './admin/service-catalogue';
 import { adminServicesOfferedRoute } from './admin/services-offered';
 import { adminUsersRoute } from './admin/users';
 import { adminOnboardingRoute } from './admin/onboarding';
+import { adminMajordomoRoute, majordomoRoute } from './majordomo/majordomo';
+import { ratingsRoute } from './ratings/ratings';
 import { adminUserSearchesRoute } from './admin/user-searches';
 import { userSearchesRoute } from './user-searches/user-searches';
 import { adminCredibledSettingsRoute } from './admin/credibled-settings';
@@ -75,6 +77,9 @@ export const appRoutes = new Hono<HonoEnv>()
   .route('/admin/services-offered', adminServicesOfferedRoute)
   .route('/admin/users', adminUsersRoute)
   .route('/admin/onboarding', adminOnboardingRoute)
+  .route('/admin/majordomo', adminMajordomoRoute)
+  .route('/majordomo', majordomoRoute)
+  .route('/ratings', ratingsRoute)
   .route('/admin/user-searches', adminUserSearchesRoute)
   .route('/user-searches', userSearchesRoute)
   .route('/safety-verification', safetyVerificationRoute)

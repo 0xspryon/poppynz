@@ -83,6 +83,8 @@ export type PointsEntryKind =
   | 'referral_signup'
   | 'profile_approved'
   | 'profile_fast'
+  | 'majordomo_welcome'
+  | 'majordomo_fast_track'
   | 'redemption'
   | 'redemption_refund'
   | 'adjustment';

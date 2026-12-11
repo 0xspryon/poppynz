@@ -2381,13 +2381,15 @@ export const newContractBilling = (input: {
   helperProvince: ProvinceCode;
   helperReady: boolean;
   now: Date;
+  /** The helper's rate when it isn't the standard one (a Majordomo's). */
+  providerCommissionBps?: number;
 }) =>
   contractBillingPolicy.pipe(
     Effect.map(
       (policy): Omit<ContractBillingInsert, 'contractId' | 'acceptedVersionId'> => ({
         status: input.helperReady ? 'scheduled' : 'awaiting_payment_readiness',
         familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps: policy.providerCommissionBps,
+        providerCommissionBps: input.providerCommissionBps ?? policy.providerCommissionBps,
         familyProvince: input.familyProvince,
         helperProvince: input.helperProvince,
         timeZone: input.timeZone,

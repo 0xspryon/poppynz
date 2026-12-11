@@ -84,6 +84,18 @@ export const isVerified = (
   today: string
 ): boolean => record !== null && presentedStatus(record, today) === 'verified';
 
+/**
+ * Kay, 2026-12-11: whether the helper holds a current, approved Vulnerable
+ * Sector Check (a badge for families, and a Majordomo credential). For
+ * helpers the safety-gate document is the VSC, which only ever arrives as an
+ * upload (Credibled can't provide one), so a verified `uploaded_document`
+ * verdict is exactly that. A Credibled criminal record check is not a VSC.
+ */
+export const hasVerifiedVulnerableSectorCheck = (
+  verdict: Pick<SafetyVerification, 'status' | 'expiresOn' | 'route'> | null,
+  today: string
+) => verdict !== null && verdict.route === 'uploaded_document' && isVerified(verdict, today);
+
 export const isTerminalStatus = (status: SafetyVerificationStatus): boolean =>
   status === 'verified' || status === 'rejected' || status === 'expired';
 

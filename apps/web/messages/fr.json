@@ -3938,5 +3938,11 @@
 	"admin_majordomo_decline": "Refuser",
 	"admin_majordomo_declined": "Demande refusée. La personne peut refaire une demande.",
 	"admin_majordomo_no_longer_eligible": "Ne respecte plus toutes les règles : {items}",
-	"family_provider_majordomo_what": "Majordomo est le titre le plus élevé chez Poppynz, obtenu grâce à un parcours éprouvé, d’excellentes évaluations et des attestations vérifiées."
+	"family_provider_majordomo_what": "Majordomo est le titre le plus élevé chez Poppynz, obtenu grâce à un parcours éprouvé, d’excellentes évaluations et des attestations vérifiées.",
+	"vsc_links_title": "Obtenez votre vérification du secteur vulnérable en ligne",
+	"vsc_links_body": "Seul votre service de police local peut la délivrer. Faites la demande sur son site, puis téléversez le résultat ici.",
+	"vsc_link_toronto": "Service de police de Toronto",
+	"vsc_link_peel": "Police régionale de Peel (Mississauga, Brampton)",
+	"vsc_link_york": "Police régionale de York",
+	"vsc_links_free_tip": "Vous habitez ailleurs? Faites la demande auprès de votre service de police. Astuce : elle est parfois gratuite si vous faites du bénévolat dans une école ou une église; demandez-leur une lettre."
 }

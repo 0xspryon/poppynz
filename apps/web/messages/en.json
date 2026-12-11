@@ -3938,5 +3938,11 @@
 	"admin_majordomo_decline": "Decline",
 	"admin_majordomo_declined": "Application declined. They can apply again.",
 	"admin_majordomo_no_longer_eligible": "They no longer meet every rule: {items}",
-	"family_provider_majordomo_what": "Majordomo is Poppynz’s highest helper title, earned with a proven record, great ratings and verified credentials."
+	"family_provider_majordomo_what": "Majordomo is Poppynz’s highest helper title, earned with a proven record, great ratings and verified credentials.",
+	"vsc_links_title": "Get your Vulnerable Sector Check online",
+	"vsc_links_body": "Only your local police service issues one. Apply on their site, then upload the result here.",
+	"vsc_link_toronto": "Toronto Police Service",
+	"vsc_link_peel": "Peel Regional Police (Mississauga, Brampton)",
+	"vsc_link_york": "York Regional Police",
+	"vsc_links_free_tip": "Live elsewhere? Apply with your own police service. Tip: it’s sometimes free if you volunteer at a school or church; ask them for a letter."
 }

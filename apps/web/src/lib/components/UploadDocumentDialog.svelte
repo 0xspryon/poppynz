@@ -10,6 +10,7 @@
 		todayInputValue
 	} from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
+	import VscPoliceLinks from '$lib/components/VscPoliceLinks.svelte';
 
 	const ACCEPTED_TYPES = 'application/pdf,image/jpeg,image/png,image/webp';
 
@@ -92,7 +93,9 @@
 		);
 	});
 	/** A type whose expiry is worked out from the issue date. */
-	const autoExpiryType = $derived(target?.requiresExpiryDate === true && expiresAfterMonths !== null);
+	const autoExpiryType = $derived(
+		target?.requiresExpiryDate === true && expiresAfterMonths !== null
+	);
 
 	const canSubmit = $derived(
 		file !== null &&
@@ -151,6 +154,7 @@
 			</fieldset>
 
 			{#if needsIssuingDetails}
+				<div class="mt-2"><VscPoliceLinks /></div>
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">{m.verify_upload_issuing_authority()}</legend>
 					<input

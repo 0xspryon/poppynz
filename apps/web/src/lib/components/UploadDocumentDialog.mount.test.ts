@@ -103,6 +103,21 @@ describe('UploadDocumentDialog: expiry from the issue date', () => {
 		unmount(app);
 	});
 
+	it('links to the police portals for a Vulnerable Sector Check, and not for other documents', () => {
+		const app = render(policeCheck);
+		const links = [...document.querySelectorAll('[data-testid="vsc-police-links"] a')];
+		expect(links.map((link) => link.getAttribute('href'))).toEqual([
+			'https://www.tps.ca/services/police-record-checks/',
+			'https://rec-check.peelpolice.ca/',
+			'https://www.yrp.ca/reports-and-services/police-record-checks/vulnerable-sector-check'
+		]);
+		expect(links.every((link) => link.getAttribute('target') === '_blank')).toBe(true);
+		unmount(app);
+		const other = render(governmentId);
+		expect(document.querySelector('[data-testid="vsc-police-links"]')).toBeNull();
+		unmount(other);
+	});
+
 	it('a government ID still asks for the printed expiry', () => {
 		const app = render(governmentId);
 		expect(text()).toContain('Expiry date');

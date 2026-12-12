@@ -256,7 +256,12 @@ export const loadChecklist = (userId: string, role: SafetyVerificationRole) =>
 // Variant for callers that iterate many applicants: fetch the type list once
 // and reuse it per user.
 export const loadChecklistWithTypes =
-  (types: Array<KycDocumentType>, role: SafetyVerificationRole) => (userId: string) =>
+  (types: Array<KycDocumentType>, role: SafetyVerificationRole) =>
+  (
+    userId: string,
+    /** The profile, when the caller has already read it. */
+    knownProfile?: Pick<UserProfile, 'country' | 'stateProvince' | 'livedAbroadCountries'>
+  ) =>
     Effect.gen(function* () {
       const docRepo = yield* KycDocumentRepo;
       const serviceRepo = yield* ServiceOfferedRepo;
@@ -267,9 +272,11 @@ export const loadChecklistWithTypes =
           docRepo.findByUserId(userId),
           serviceRepo.listByUserId(userId),
           safetyRepo.findLive(userId, role),
-          profileRepo
-            .findByUserId(userId)
-            .pipe(Effect.catchTag('DBNotFoundError', () => Effect.succeed(null)))
+          knownProfile
+            ? Effect.succeed(knownProfile)
+            : profileRepo
+                .findByUserId(userId)
+                .pipe(Effect.catchTag('DBNotFoundError', () => Effect.succeed(null)))
         ],
         { concurrency: 'unbounded' }
       );

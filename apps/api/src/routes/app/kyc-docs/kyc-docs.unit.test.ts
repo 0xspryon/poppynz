@@ -426,7 +426,7 @@ describe('KYC route programs', () => {
           documentTypeId: 'document-type-1',
           filename: 'a.pdf',
           fileKey: 'users/provider-1/a.pdf',
-          expiryDate: '2099-01-01T00:00:00.000Z'
+          expiryDate: '2030-01-01T00:00:00.000Z'
         }),
         new Headers()
       ).pipe(
@@ -451,7 +451,7 @@ describe('KYC route programs', () => {
           documentTypeId: 'document-type-1',
           filename: 'a.pdf',
           fileKey: 'users/provider-1/a.pdf',
-          expiryDate: '2099-01-01T00:00:00.000Z'
+          expiryDate: '2030-01-01T00:00:00.000Z'
         }),
         new Headers()
       ).pipe(
@@ -765,7 +765,7 @@ describe('KYC route programs', () => {
           documentTypeId: 'document-type-1',
           filename: 'a.pdf',
           fileKey: 'users/family-1/a.pdf',
-          expiryDate: '2099-01-01T00:00:00.000Z'
+          expiryDate: '2030-01-01T00:00:00.000Z'
         }),
         new Headers()
       ).pipe(
@@ -1057,7 +1057,7 @@ describe('document issue date (UAT #31)', () => {
     documentTypeId: 'document-type-1',
     filename: 'government-id.pdf',
     fileKey: 'users/provider-1/kyc/document-type-1/government-id.pdf',
-    expiryDate: '2099-01-15'
+    expiryDate: '2030-01-15'
   };
 
   it('stores the issue date as a plain date', async () => {
@@ -1206,8 +1206,24 @@ describe('First Aid: the expiry is worked out from the issue date', () => {
   });
 
   it('keeps the expiry printed on the card when one is given', async () => {
-    const { submitted } = await submit({ issuedOn: monthsAgo(2), expiryDate: '2099-01-15' });
-    expect(submitted[0]?.expiryDate).toEqual(new Date('2099-01-15'));
+    const printed = monthsAgo(-12);
+    const { submitted } = await submit({ issuedOn: monthsAgo(2), expiryDate: printed });
+    expect(submitted[0]?.expiryDate).toEqual(new Date(printed));
+  });
+
+  it('refuses a typed expiry beyond 3 years from the issue date', async () => {
+    const { exit, submitted } = await submit({ issuedOn: monthsAgo(2), expiryDate: monthsAgo(-36) });
+    expect(getFailure(exit)).toMatchObject({ _tag: 'KycValidationError' });
+    expect(submitted).toHaveLength(0);
+  });
+
+  it('refuses an expiry absurdly far in the future', async () => {
+    const { exit, submitted } = await submit({ expiryDate: '2206-01-15' });
+    expect(getFailure(exit)).toMatchObject({
+      _tag: 'KycValidationError',
+      message: 'Expiry date is too far in the future.'
+    });
+    expect(submitted).toHaveLength(0);
   });
 
   it('refuses a certificate whose 3 years are up', async () => {

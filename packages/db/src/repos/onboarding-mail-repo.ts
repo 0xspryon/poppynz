@@ -100,6 +100,7 @@ export const OnboardingMailRepoLive = Layer.effect(
         lt(onboardingReminder.lastActiveAt, inactiveSince),
         isNull(onboardingReminder.unsubscribedAt),
         isNull(onboardingReminder.bouncedAt),
+        isNull(onboardingReminder.automaticOffAt),
         notExists(
           db
             .select({ one: sql`1` })
@@ -172,7 +173,12 @@ export const OnboardingMailRepoLive = Layer.effect(
         db
           .insert(onboardingReminder)
           .values({ userId, lastActiveAt: at })
-          .onConflictDoUpdate({ target: onboardingReminder.userId, set: { lastActiveAt: at } })
+          // Coming back on their own puts them on the automatic reminders,
+          // like anyone whose first request creates the row.
+          .onConflictDoUpdate({
+            target: onboardingReminder.userId,
+            set: { lastActiveAt: at, automaticOffAt: null }
+          })
           .pipe(Effect.asVoid),
 
       listReminderCandidates: (now, inactiveSince) =>

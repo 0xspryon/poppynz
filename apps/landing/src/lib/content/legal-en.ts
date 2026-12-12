@@ -310,7 +310,7 @@ export const termsEn: LegalDoc = {
       title: "Cancellations, no-shows and refunds",
       items: [
         "10.1 Client cancellation at least 24 hours before the scheduled start: the Client receives a full refund of the Caregiver Charges and Family Service Fee for the cancelled session, with taxes adjusted.",
-        "10.2 Client cancellation less than 24 hours before the scheduled start: the Client receives a refund of 80% of the Caregiver Charges and 80% of the related Family Service Fee, with taxes adjusted. The remaining 20% is a late-cancellation charge that may compensate the Mom Helper and cover Platform costs.",
+        "10.2 Client cancellation less than 24 hours before the scheduled start: the Client receives a refund of 75% of the Caregiver Charges and the full related Family Service Fee, with taxes adjusted. The remaining 25% of the Caregiver Charges is a late-cancellation charge paid to the Mom Helper as compensation.",
         "10.3 Mom Helper cancellation or no-show: the Client receives a full refund of the Caregiver Charges and Family Service Fee, with taxes adjusted. Poppynz may help the Client find another Mom Helper but does not guarantee a replacement.",
         "10.4 Client no-show or failure to provide access at the scheduled time: the session is generally non-refundable, but Poppynz may review exceptional circumstances.",
         "10.5 Incomplete, materially deficient or disputed Services are reviewed under section 11. A refund is not automatic just because a User is dissatisfied, but nothing in these Terms limits a refund or remedy the law requires.",

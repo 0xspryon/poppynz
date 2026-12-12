@@ -48,6 +48,18 @@ export async function applyMajordomo() {
 	return call(applyEndpoint());
 }
 
+const thumbsDownEndpoint = apiClient.admin.majordomo[':userId']['thumbs-down'].$get;
+
+export type HelperThumbsDown = Extract<
+	Awaited<ReturnType<typeof listHelperThumbsDown>>,
+	{ ok: true }
+>['data']['thumbsDown'][number];
+
+/** Admins: a helper's thumbs down with the reasons (never shown to the helper). */
+export async function listHelperThumbsDown(userId: string) {
+	return call(thumbsDownEndpoint({ param: { userId } }));
+}
+
 export async function declineMajordomo(userId: string) {
 	return call(declineEndpoint({ param: { userId } }));
 }

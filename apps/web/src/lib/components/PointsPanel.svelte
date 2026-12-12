@@ -7,6 +7,7 @@
 	import { formatDate } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
 	import {
+		announceBalance,
 		entryLabel,
 		formatPoints,
 		pointsErrorMessage,
@@ -37,6 +38,8 @@
 		if (result.ok) {
 			data = result.data;
 			loadFailed = false;
+			// The header badge shows the same number at once.
+			announceBalance(result.data.balance);
 		} else {
 			loadFailed = true;
 			toast.error(pointsErrorMessage(result.error));
@@ -236,6 +239,11 @@
 					</li>
 				{/each}
 			</ul>
+			{#if data.entriesTruncated}
+				<p class="mt-2 text-xs text-outline" data-testid="points-history-truncated">
+					{m.points_history_truncated({ count: data.entries.length })}
+				</p>
+			{/if}
 		{/if}
 	{/if}
 </div>

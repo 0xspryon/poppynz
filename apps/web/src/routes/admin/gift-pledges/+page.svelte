@@ -35,9 +35,16 @@
 		});
 	});
 
-	async function changeStatus(gift: AdminGift, status: AdminGift['status']) {
+	async function changeStatus(gift: AdminGift, select: HTMLSelectElement) {
+		const status = select.value as AdminGift['status'];
+		// One save per gift at a time, so the select never shows a status the
+		// server doesn't have.
+		select.disabled = true;
 		const result = await setGiftStatus(gift.id, status);
+		select.disabled = false;
 		if (!result.ok) {
+			// Nothing was saved: the select goes back to the status it still has.
+			select.value = gift.status;
 			toast.error(m.admin_gifts_error());
 			return;
 		}
@@ -93,6 +100,10 @@
 							<div class="mt-1 text-xs text-base-content-muted">
 								{#if gift.deliveredAt}
 									{m.admin_gifts_sent({ date: formatDate(gift.deliveredAt) })}
+								{:else if gift.deliveryFailedAt}
+									<span class="font-semibold text-error" data-testid="gift-delivery-failed"
+										>{m.admin_gifts_delivery_failed()}</span
+									>
 								{:else if gift.deliverOn}
 									{m.admin_gifts_sends({ date: formatDate(`${gift.deliverOn}T12:00:00`) })}
 								{:else}
@@ -104,8 +115,7 @@
 							class="select w-auto select-sm"
 							aria-label={m.admin_gifts_status_label({ name: gift.recipientName })}
 							value={gift.status}
-							onchange={(event) =>
-								void changeStatus(gift, event.currentTarget.value as AdminGift['status'])}
+							onchange={(event) => void changeStatus(gift, event.currentTarget)}
 						>
 							{#each Object.entries(STATUS) as [value, label] (value)}
 								<option {value}>{label()}</option>

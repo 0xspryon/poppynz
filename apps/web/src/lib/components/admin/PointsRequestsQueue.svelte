@@ -12,7 +12,13 @@
 	} from '$lib/api/points';
 	import { formatDateTime } from '$lib/date';
 	import { m } from '$lib/paraglide/messages';
-	import { formatPoints, pointsErrorMessage, redemptionStatusLabel, rewardLabel } from '$lib/points';
+	import {
+		adjustmentProblem,
+		formatPoints,
+		pointsErrorMessage,
+		redemptionStatusLabel,
+		rewardLabel
+	} from '$lib/points';
 	import { toast } from '$lib/toast.svelte';
 
 	let status = $state<PointsRedemptionStatus>('requested');
@@ -73,8 +79,11 @@
 		event.preventDefault();
 		if (busy) return;
 		const points = Number(adjustPointsValue);
-		if (!Number.isInteger(points) || points === 0 || adjustNote.trim().length < 3 || !adjustEmail.includes('@')) {
-			toast.error(m.points_error_invalid_adjustment());
+		const problem = adjustEmail.includes('@')
+			? adjustmentProblem(points, adjustNote)
+			: m.points_error_invalid_adjustment();
+		if (problem) {
+			toast.error(problem);
 			return;
 		}
 		busy = true;

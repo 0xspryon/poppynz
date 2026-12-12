@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
 	path: '/family/needs',
 	active: true,
+	owner: 'ana@x.test' as string | null,
 	steps: [] as Array<{ key: string; status: string; title: string; href: string }>
 }));
 const toastSuccess = vi.hoisted(() => vi.fn());
@@ -20,6 +21,9 @@ vi.mock('$lib/onboarding.svelte', () => ({
 	onboarding: {
 		get active() {
 			return state.active;
+		},
+		get owner() {
+			return state.owner;
 		},
 		get current() {
 			return { journey: {} };
@@ -58,6 +62,7 @@ describe('OnboardingGuide', () => {
 		document.body.innerHTML = '';
 		state.path = '/family/needs';
 		state.active = true;
+		state.owner = 'ana@x.test';
 		toastSuccess.mockReset();
 	});
 
@@ -100,6 +105,18 @@ describe('OnboardingGuide', () => {
 		const second = render();
 		expect(toastSuccess).toHaveBeenCalledTimes(1);
 		expect(toastSuccess.mock.calls[0]?.[1]).toMatchObject({ title: 'Nice! What you need: done' });
+		unmount(second);
+	});
+
+	it('does not cheer someone else signing in on the same browser', () => {
+		state.steps = familySteps('todo');
+		const first = render();
+		unmount(first);
+		// Another account, whose step was already done.
+		state.owner = 'ben@x.test';
+		state.steps = familySteps('done');
+		const second = render();
+		expect(toastSuccess).not.toHaveBeenCalled();
 		unmount(second);
 	});
 });

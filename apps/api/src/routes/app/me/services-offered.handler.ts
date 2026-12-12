@@ -11,7 +11,8 @@ import {
   type ServiceCatalogueItem,
   type ServiceOffered,
   type ServiceOfferedForReview,
-  ServiceOfferedRepo
+  ServiceOfferedRepo,
+  UserRepo
 } from '@repo/db';
 import { servicesOfferedConfig } from '@repo/env';
 import { Cause, Data, Effect, Exit, Option } from 'effect';
@@ -29,6 +30,7 @@ import {
   serviceOfferedJsonError,
   serviceOfferedReviewJsonError,
   validateRespiteClaimInput,
+  validateRespiteClaimUserId,
   validateServiceOfferedCreateInput,
   validateServiceOfferedReviewInput,
   validateServiceOfferedUpdateInput
@@ -147,6 +149,11 @@ const ensureCredentialApproved = (userId: string, item: ServiceCatalogueItem) =>
 
 export class RespiteExperienceRequiredError extends Data.TaggedError(
   'RespiteExperienceRequiredError'
+)<{}> {}
+
+/** The claim route's `:userId` names nobody: malformed, or no such user. */
+export class RespiteHelperNotFoundError extends Data.TaggedError(
+  'RespiteHelperNotFoundError'
 )<{}> {}
 
 const ensureRespiteExperience = (description: string | null | undefined) =>
@@ -300,6 +307,19 @@ export const updateServiceOfferedRouteProgram = (
         input.currency ?? existing.currency
       );
     }
+    // The service's type decides what an edit may touch, whatever fields were
+    // sent: a PATCH of only the name or currency loads no item above, and
+    // would otherwise clear a respite service's experience text as if it were
+    // a plain linked one.
+    const respite =
+      linkedItem !== null
+        ? linkedItem.serviceType === 'respite'
+        : effectiveLink != null
+          ? yield* findCatalogueItemIncludingDeleted(effectiveLink).pipe(
+              Effect.map((item) => item.serviceType === 'respite'),
+              Effect.catchTag('ServiceCatalogueItemNotFoundError', () => Effect.succeed(false))
+            )
+          : false;
     const service = yield* repo.updateByIdForUser(
       serviceId,
       userAndSession.user.id,
@@ -311,7 +331,7 @@ export const updateServiceOfferedRouteProgram = (
         input.hourlyRateCents !== undefined || input.catalogueServiceId !== undefined
           ? (linkedItem?.name ?? null)
           : null,
-        linkedItem?.serviceType === 'respite'
+        respite
       )
     );
     yield* scheduleProviderSearchReconcile(service.userId);
@@ -484,16 +504,29 @@ export const setRespiteClaimRouteProgram = (
     const admin = yield* requirePermissions(headers, { serviceOffered: ['review'] })(
       authenticated
     );
+    // A malformed id or one that names nobody is "not found", before any
+    // write: an unknown user would otherwise fail the insert (500) or be
+    // silently "removed".
+    const helperId = yield* validateRespiteClaimUserId(userId).pipe(
+      Effect.catchTag('RequestValidationError', () =>
+        Effect.fail(new RespiteHelperNotFoundError())
+      )
+    );
+    yield* (yield* UserRepo)
+      .findById(helperId)
+      .pipe(
+        Effect.catchTag('DBNotFoundError', () => Effect.fail(new RespiteHelperNotFoundError()))
+      );
     const repo = yield* RespiteRepo;
     if (input.verified) {
       yield* repo.verifyClaim({
-        userId,
+        userId: helperId,
         claim: input.claim,
         note: input.note || null,
         verifiedByUserId: admin.user.id
       });
-    } else yield* repo.removeClaim(userId, input.claim);
-    const live = yield* repo.listCredentials([userId]);
+    } else yield* repo.removeClaim(helperId, input.claim);
+    const live = yield* repo.listCredentials([helperId]);
     return { verifiedClaims: live.map((row) => row.claim) };
   });
 
@@ -618,6 +651,16 @@ const serviceOfferedErrorToResponse = (
           }
         },
         422
+      );
+    case 'RespiteHelperNotFoundError':
+      return c.json(
+        {
+          error: {
+            code: 'RESPITE_HELPER_NOT_FOUND' as const,
+            message: 'That helper was not found.'
+          }
+        },
+        404
       );
     case 'ServiceReviewReasonRequiredError':
       return c.json(

@@ -42,7 +42,20 @@ COPY packages/ui/package.json packages/ui/
 RUN bun install --frozen-lockfile --filter landing
 COPY apps/landing apps/landing
 WORKDIR /usr/src/app/apps/landing
-RUN npx --no-install vite build
+# The fees the copy quotes and the origin share links use are fixed at build time, from the same
+# variables the api runs with (src/lib/policy-env.ts; compose.dokploy.yml passes them). Unset or
+# empty means the default; a malformed value fails the build.
+ARG CONTRACT_FAMILY_COMMISSION_BPS=
+ARG CONTRACT_PROVIDER_COMMISSION_BPS=
+ARG CONTRACT_MAJORDOMO_COMMISSION_BPS=
+ARG CONTRACT_RESPITE_FAMILY_COMMISSION_BPS=
+ARG SITE_ORIGIN=
+RUN CONTRACT_FAMILY_COMMISSION_BPS="$CONTRACT_FAMILY_COMMISSION_BPS" \
+    CONTRACT_PROVIDER_COMMISSION_BPS="$CONTRACT_PROVIDER_COMMISSION_BPS" \
+    CONTRACT_MAJORDOMO_COMMISSION_BPS="$CONTRACT_MAJORDOMO_COMMISSION_BPS" \
+    CONTRACT_RESPITE_FAMILY_COMMISSION_BPS="$CONTRACT_RESPITE_FAMILY_COMMISSION_BPS" \
+    SITE_ORIGIN="$SITE_ORIGIN" \
+    npx --no-install vite build
 
 FROM caddy:2-alpine
 COPY apps/landing/Caddyfile /etc/caddy/Caddyfile

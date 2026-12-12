@@ -21,7 +21,9 @@
 			toast.error(
 				result.error.code === 'GIFT_PLEDGE_NOT_FOUND'
 					? m.gift_link_invalid()
-					: m.common_error_generic()
+					: result.error.code === 'GIFT_PLEDGE_CLOSED'
+						? m.gift_link_closed()
+						: m.common_error_generic()
 			);
 		}
 	}

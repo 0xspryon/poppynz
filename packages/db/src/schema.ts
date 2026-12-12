@@ -286,6 +286,9 @@ export const onboardingReminder = appDb.table('onboarding_reminders', {
   unsubscribedAt: timestamp('unsubscribed_at'),
   // A mail to them bounced or was marked as spam.
   bouncedAt: timestamp('bounced_at'),
+  // Set when an admin's reminder made this row for someone who had none: they
+  // get no automatic reminders until they use the app themselves.
+  automaticOffAt: timestamp('automatic_off_at'),
   // Random (v4): it is the only credential in an unsubscribe link.
   unsubscribeToken: uuid('unsubscribe_token')
     .default(sql`gen_random_uuid()`)
@@ -2029,6 +2032,10 @@ export const contractAgreementSignature = appDb.table(
       { onDelete: 'restrict' }
     ),
     cancellationPolicyVersion: integer('cancellation_policy_version'),
+    // The helper's commission the signed text states (12% for a Majordomo).
+    // The helper's copy and the contract's billing take the family's figure,
+    // so both copies say the same. Null on signatures before migration 0068.
+    providerCommissionBps: integer('provider_commission_bps'),
     signedAt: timestamp('signed_at').defaultNow().notNull(),
     voidedAt: timestamp('voided_at')
   },
@@ -3662,7 +3669,8 @@ export const invitationRelations = relations(invitation, ({ one }) => ({
 // Daycare waitlist (Kay, 2026-12-10): families looking for a daycare spot and
 // daycares with openings sign up on the public landing page while matching is
 // still being built. No account is needed, so there is no user reference; one
-// live row per role and email, and signing up again updates it.
+// live row per role and email. Nobody has proved the address is theirs, so a
+// second sign-up with it changes nothing: the first one stands.
 export const daycareWaitlist = appDb.table(
   'daycare_waitlist',
   {
@@ -3698,6 +3706,23 @@ export const daycareWaitlist = appDb.table(
 );
 
 /**
+ * One row per accepted waitlist submission, repeats included (migration
+ * 0066): what the form's rate limits count. A limit has to recognise an
+ * address, not read it, so only its SHA-256 is kept.
+ */
+export const daycareWaitlistSubmission = appDb.table(
+  'daycare_waitlist_submissions',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    emailHash: text('email_hash').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [index('daycare_waitlist_submissions_created_idx').on(table.createdAt)]
+);
+
+/**
  * Gift pledges (migration 0065; Kay, 2026-12-11): "Gift Now, Pay When Booked".
  * A promise towards a loved one's help. No money is held or owed, so nothing
  * here belongs to billing. Both tokens are the credentials in emailed links.
@@ -3726,6 +3751,10 @@ export const giftPledge = appDb.table(
     /** Nothing is sent to the recipient until the giver confirms their email. */
     confirmedAt: timestamp('confirmed_at'),
     deliveredAt: timestamp('delivered_at'),
+    /** Certificate emails that failed (migration 0066). After the last
+     * allowed try `deliveryFailedAt` is set and the worker stops trying. */
+    deliveryAttempts: integer('delivery_attempts').default(0).notNull(),
+    deliveryFailedAt: timestamp('delivery_failed_at'),
     // The recipient's answers.
     postalCode: text('postal_code'),
     needs: text('needs').array(),
@@ -3744,6 +3773,8 @@ export const giftPledge = appDb.table(
     ),
     uniqueIndex('gift_pledges_giver_token_uidx').on(table.giverToken),
     uniqueIndex('gift_pledges_recipient_token_uidx').on(table.recipientToken),
+    // The rate limits count recent pledges.
+    index('gift_pledges_created_idx').on(table.createdAt),
     index('gift_pledges_undelivered_idx')
       .on(table.confirmedAt)
       .where(sql`${table.deliveredAt} is null and ${table.deletedAt} is null`)
@@ -3766,7 +3797,10 @@ export const pointsLedger = appDb.table(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     points: integer('points').notNull(),
-    // 'paid_hours' | 'referral_bonus' | 'redemption' | 'redemption_refund' | 'adjustment'
+    // On a 'paid_hours' award only (0067): the paid minutes it was given
+    // for, so a later reversal is worked out at the rate of the award.
+    minutes: integer('minutes'),
+    // 'paid_hours' | 'paid_hours_reversal' | 'paid_hours_restored' | 'referral_bonus' | 'redemption' | 'redemption_refund' | 'adjustment' | …
     kind: text('kind').notNull(),
     sourceKey: text('source_key').notNull(),
     note: text('note'),

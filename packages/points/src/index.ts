@@ -14,7 +14,8 @@ export type PointsRole = 'family' | 'service-provider';
 export const POINTS_PER_PAID_HOUR = 10;
 
 /** A session earns points only this long after it ends, so a dispute or a
- * refund in that window can still stop it. */
+ * refund in that window can still stop it. One that comes later takes the
+ * points back (`paid_hours_reversal`). */
 export const POINTS_SETTLE_DAYS = 7;
 
 /** Sessions that ended before this date earn nothing. */
@@ -78,6 +79,11 @@ export const findReward = (key: string, role: PointsRole) =>
 /** How a ledger line came about. */
 export type PointsEntryKind =
   | 'paid_hours'
+  /** Taken back: the session was later cancelled, reduced, refunded, charged
+   * back or decided against. */
+  | 'paid_hours_reversal'
+  /** Given back: that was undone. */
+  | 'paid_hours_restored'
   | 'referral_bonus'
   | 'waitlist_signup'
   | 'referral_signup'

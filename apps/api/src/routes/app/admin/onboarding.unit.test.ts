@@ -1,5 +1,18 @@
+import { SqlError } from '@effect/sql/SqlError';
 import {
+  DBNotFoundError,
+  EmptyApplicantInterviewRepoTest,
+  EmptyApprovalRepoTest,
+  EmptyApprovalRequestRepoTest,
+  EmptyCheckOrderRepoTest,
+  EmptyKycDocumentRepoTest,
+  EmptySafetyVerificationRepoTest,
+  EmptyServiceNeededRepoTest,
+  EmptyServiceOfferedRepoTest,
+  EmptyVouchRepoTest,
   makeAdminOnboardingRepoTest,
+  makeKycDocumentTypeRepoTest,
+  makeUserProfileRepoTest,
   type OnboardingApplicantRow,
   type OnboardingReminderTarget
 } from '@repo/db';
@@ -7,11 +20,13 @@ import { Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { MailerError, makeMailerTest, type OnboardingReminderMail } from '@/api/lib/mailer';
 import {
+  applicantProgram,
   leadTimes,
   listOnboardingProgram,
   listOutreachProgram,
   logContactProgram,
   sendReminderProgram,
+  stagesOf,
   type ApplicantStage
 } from './onboarding.handler';
 
@@ -30,6 +45,7 @@ const row = (overrides: Partial<OnboardingApplicantRow>): OnboardingApplicantRow
   lastActiveAt: null,
   submittedAt: null,
   approvedAt: null,
+  revokedAt: null,
   firstCareAt: null,
   remindersSent: 0,
   lastReminderAt: null,
@@ -67,7 +83,8 @@ const progress = {
   done: 1,
   total: 5,
   remainingToSubmit: 2,
-  readyToSubmit: false
+  readyToSubmit: false,
+  approved: false
 };
 
 const run = <A, E>(effect: Effect.Effect<A, E, never>) => Effect.runPromiseExit(effect);
@@ -115,14 +132,16 @@ describe('listOnboardingProgram', () => {
       complete: false
     };
     const exit = await run(
-      listOnboardingProgram(day(12), (applicant) =>
-        Effect.succeed(applicant.userId === 'u1' ? stage : null)
+      listOnboardingProgram(day(12), (applicants) =>
+        Effect.succeed(applicants.map((applicant) => (applicant.userId === 'u1' ? stage : null)))
       ).pipe(
         Effect.provide(
           makeAdminOnboardingRepoTest({
             listApplicants: () =>
               Effect.succeed([
                 row({ firstName: 'Ana', lastName: 'B', submittedAt: day(3), remindersSent: 2, unsubscribedAt: day(4) }),
+                // Approved on day 5, revoked on day 8: the first approval stays.
+                row({ userId: 'u3', approvedAt: day(5), revokedAt: day(8) }),
                 row({ userId: 'u2', role: 'service-provider', name: '', email: 'h@x.test', outreachCount: 1, lastOutreachAt: day(9) })
               ])
           })
@@ -131,11 +150,20 @@ describe('listOnboardingProgram', () => {
     );
     expect(Exit.isSuccess(exit)).toBe(true);
     if (!Exit.isSuccess(exit)) return;
-    const [ana, helper] = exit.value.applicants;
+    const [ana, revoked, helper] = exit.value.applicants;
+    expect(revoked?.dates).toMatchObject({
+      approved: day(5).toISOString(),
+      revoked: day(8).toISOString()
+    });
     expect(ana).toMatchObject({
       name: 'Ana B',
       stage,
-      dates: { signedUp: day(1).toISOString(), submitted: day(3).toISOString(), approved: null },
+      dates: {
+        signedUp: day(1).toISOString(),
+        submitted: day(3).toISOString(),
+        approved: null,
+        revoked: null
+      },
       reminders: { sent: 2, unsubscribed: true, bounced: false }
     });
     // No profile name or account name: the email stands in.
@@ -145,11 +173,61 @@ describe('listOnboardingProgram', () => {
 
   it('reports a database failure as unavailable', async () => {
     const exit = await run(
-      listOnboardingProgram(day(12), () => Effect.succeed(null)).pipe(
+      listOnboardingProgram(day(12), () => Effect.succeed([])).pipe(
         Effect.provide(makeAdminOnboardingRepoTest({ listApplicants: () => Effect.fail(new Error('down') as never) }))
       )
     );
     expect(failureTag(exit)).toBe('AdminOnboardingRepoError');
+  });
+});
+
+describe('stagesOf', () => {
+  it('reads the document types once for everyone, and each profile once', async () => {
+    let typeReads = 0;
+    const profileReads: Array<string> = [];
+    const notUsed = () => Effect.fail(new DBNotFoundError({ entity: 'x', value: '' }));
+    const layer = Layer.mergeAll(
+      makeKycDocumentTypeRepoTest({
+        listActive: () => {
+          typeReads += 1;
+          return Effect.succeed([]);
+        },
+        findActiveById: notUsed,
+        create: () => notUsed() as never,
+        update: notUsed,
+        softDelete: notUsed
+      }),
+      makeUserProfileRepoTest({
+        create: () => Effect.die('not used'),
+        findByUserId: (userId) => {
+          profileReads.push(userId);
+          // u3 has no profile yet: listed with no stage.
+          return userId === 'u3'
+            ? Effect.fail(new DBNotFoundError({ entity: 'userProfile', value: userId }))
+            : Effect.succeed({ userId, latitude: 45.5, longitude: -73.6 } as never);
+        },
+        updateByUserId: () => Effect.die('not used'),
+        updateLocationByUserId: () => Effect.die('not used')
+      }),
+      EmptyApprovalRepoTest,
+      EmptyApprovalRequestRepoTest,
+      EmptyKycDocumentRepoTest,
+      EmptyServiceOfferedRepoTest,
+      EmptyServiceNeededRepoTest,
+      EmptySafetyVerificationRepoTest,
+      EmptyCheckOrderRepoTest,
+      EmptyVouchRepoTest,
+      EmptyApplicantInterviewRepoTest
+    );
+    const stages = await Effect.runPromise(
+      stagesOf([row({}), row({ userId: 'u2' }), row({ userId: 'u3' })]).pipe(
+        Effect.provide(layer as never)
+      ) as Effect.Effect<ReadonlyArray<ApplicantStage>>
+    );
+    expect(stages.map((stage) => stage?.nextStep ?? null)).toEqual(['needs', 'needs', null]);
+    expect(stages[2]).toBeNull();
+    expect(typeReads).toBe(1);
+    expect(profileReads.sort()).toEqual(['u1', 'u2', 'u3']);
   });
 });
 
@@ -161,9 +239,14 @@ describe('sendReminderProgram', () => {
   }) => {
     const sent: Array<OnboardingReminderMail> = [];
     const recorded: Array<unknown> = [];
+    const tokensMade: Array<string> = [];
     const layer = Layer.mergeAll(
       makeAdminOnboardingRepoTest({
         findReminderTarget: () => Effect.succeed(input.target === undefined ? target() : input.target),
+        ensureUnsubscribeToken: (userId) => {
+          tokensMade.push(userId);
+          return Effect.succeed('token-new');
+        },
         recordOutreach: (outreach) => {
           recorded.push(outreach);
           return Effect.succeed(entry);
@@ -185,7 +268,7 @@ describe('sendReminderProgram', () => {
           ? Effect.fail({ _tag: 'DBNotFoundError' as const })
           : Effect.succeed(input.progress ?? progress)
     }).pipe(Effect.provide(layer));
-    return { program, sent, recorded };
+    return { program, sent, recorded, tokensMade };
   };
 
   it('sends the mail about their next step, in their language, and records it', async () => {
@@ -204,8 +287,22 @@ describe('sendReminderProgram', () => {
       step: { key: 'needs' },
       locale: 'fr',
       unsubscribeLink: 'https://app.poppynz.com/unsubscribe/token-1',
-      idempotencyKey: 'onboarding-admin-reminder-outreach-1'
+      idempotencyKey: expect.stringMatching(/^onboarding-admin-reminder-/)
     });
+  });
+
+  it('gives someone with no reminder row an unsubscribe link without enrolling them', async () => {
+    // The repo makes that row with the automatic reminders off.
+    const { program, sent, tokensMade } = setup({ target: target({ unsubscribeToken: null }) });
+    expect(Exit.isSuccess(await run(program))).toBe(true);
+    expect(tokensMade).toEqual(['u1']);
+    expect(sent[0]?.unsubscribeLink).toBe('https://app.poppynz.com/unsubscribe/token-new');
+  });
+
+  it('makes no reminder row for someone who already has one', async () => {
+    const { program, tokensMade } = setup({});
+    await run(program);
+    expect(tokensMade).toEqual([]);
   });
 
   it('sends the "ready to submit" mail when submitting is all that is left', async () => {
@@ -219,7 +316,9 @@ describe('sendReminderProgram', () => {
     ['someone who unsubscribed', { target: target({ unsubscribedAt: day(2) }) }, 'OnboardingUnsubscribedError'],
     ['an address that bounced', { target: target({ bouncedAt: day(2) }) }, 'OnboardingBouncedError'],
     ['someone waiting on our team', { progress: { ...progress, next: null } as never }, 'OnboardingNothingToRemindError'],
-    ['someone with no profile yet', { progress: 'no_profile' as const }, 'OnboardingNothingToRemindError']
+    ['someone with no profile yet', { progress: 'no_profile' as const }, 'OnboardingNothingToRemindError'],
+    // Approved before a check became required: told in the app, not by this mail.
+    ['someone already approved', { progress: { ...progress, approved: true } }, 'OnboardingAlreadyApprovedError']
   ])('never mails %s', async (_label, input, tag) => {
     const { program, sent, recorded } = setup(input);
     const exit = await run(program);
@@ -228,9 +327,12 @@ describe('sendReminderProgram', () => {
     expect(recorded).toHaveLength(0);
   });
 
-  it('reports a failed send', async () => {
-    const { program } = setup({ send: () => Effect.fail(new MailerError({ cause: 'resend down' } as never)) });
+  it('reports a failed send and logs no outreach for it', async () => {
+    const { program, recorded } = setup({
+      send: () => Effect.fail(new MailerError({ cause: 'resend down' } as never))
+    });
     expect(failureTag(await run(program))).toBe('OnboardingReminderSendError');
+    expect(recorded).toHaveLength(0);
   });
 
   it('refuses a malformed id without touching anything', async () => {
@@ -283,6 +385,26 @@ describe('logContactProgram', () => {
     expect(recorded).toHaveLength(0);
   });
 
+  it('logs a contact for someone with no reminder row without making one', async () => {
+    // `ensureUnsubscribeToken` is not stubbed here: calling it would fail the run.
+    const recorded: Array<unknown> = [];
+    const exit = await run(
+      logContactProgram({ adminUserId: 'admin-1', userId: 'u1', body: { method: 'phone' } }).pipe(
+        Effect.provide(
+          makeAdminOnboardingRepoTest({
+            findReminderTarget: () => Effect.succeed(target({ unsubscribeToken: null })),
+            recordOutreach: () => {
+              recorded.push('logged');
+              return Effect.succeed({ ...entry, kind: 'logged' });
+            }
+          })
+        )
+      )
+    );
+    expect(Exit.isSuccess(exit)).toBe(true);
+    expect(recorded).toHaveLength(1);
+  });
+
   it('refuses someone who is not a family or helper', async () => {
     const exit = await run(
       logContactProgram({ adminUserId: 'admin-1', userId: 'u1', body: { method: 'email' } }).pipe(
@@ -303,5 +425,69 @@ describe('listOutreachProgram', () => {
     expect(Exit.isSuccess(exit) && exit.value).toEqual({
       outreach: [{ ...entry, createdAt: day(10).toISOString() }]
     });
+  });
+});
+
+describe('applicantProgram', () => {
+  const stage: ApplicantStage = {
+    steps: [],
+    nextStep: 'needs',
+    completed: 1,
+    total: 5,
+    complete: false
+  };
+
+  it('returns one person as the list shows them, with their contact history', async () => {
+    const asked: Array<string> = [];
+    const exit = await run(
+      applicantProgram('u1', () => Effect.succeed(stage)).pipe(
+        Effect.provide(
+          makeAdminOnboardingRepoTest({
+            findApplicant: (userId) => {
+              asked.push(userId);
+              return Effect.succeed(
+                row({ firstName: 'Ana', lastName: 'Roy', submittedAt: day(3), remindersSent: 2 })
+              );
+            },
+            listOutreach: () => Effect.succeed([entry])
+          })
+        )
+      )
+    );
+    expect(asked).toEqual(['u1']);
+    expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
+      applicant: {
+        userId: 'u1',
+        name: 'Ana Roy',
+        stage,
+        dates: { signedUp: day(1).toISOString(), submitted: day(3).toISOString(), approved: null },
+        reminders: { sent: 2, unsubscribed: false, bounced: false }
+      },
+      outreach: [{ ...entry, createdAt: day(10).toISOString() }]
+    });
+  });
+
+  it('finds nobody for an admin, an unknown id or a malformed one', async () => {
+    for (const userId of ['admin-1', 'nope', '../etc', '']) {
+      const exit = await run(
+        applicantProgram(userId, () => Effect.succeed(stage)).pipe(
+          Effect.provide(makeAdminOnboardingRepoTest({}))
+        )
+      );
+      expect(failureTag(exit)).toBe('OnboardingApplicantNotFoundError');
+    }
+  });
+
+  it('reports a database failure as unavailable', async () => {
+    const exit = await run(
+      applicantProgram('u1', () => Effect.succeed(stage)).pipe(
+        Effect.provide(
+          makeAdminOnboardingRepoTest({
+            findApplicant: () => Effect.fail(new SqlError({ cause: 'down', message: 'down' }))
+          })
+        )
+      )
+    );
+    expect(failureTag(exit)).toBe('AdminOnboardingRepoError');
   });
 });

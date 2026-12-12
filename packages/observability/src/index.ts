@@ -106,6 +106,25 @@ export const reportError = (error: unknown, context: ReportContext = {}): void =
 };
 
 /**
+ * Reports a condition that needs someone's attention but is not a failure of
+ * the code (a setting that disagrees with a published document, say): a
+ * warning-level issue in Rustrak. `tags.check` names the condition and is
+ * its fingerprint, so repeated reports count up on one issue instead of
+ * opening a new one whenever the details in the message or `extra` change.
+ */
+export const reportProblem = (
+  message: string,
+  context: ReportContext & { readonly tags: { readonly check: string } }
+): void => {
+  Sentry.captureMessage(message, {
+    level: 'warning',
+    tags: context.tags,
+    extra: context.extra,
+    fingerprint: ['problem', context.tags.check]
+  });
+};
+
+/**
  * Reports an Effect failure. The squashed cause becomes the issue (its stack
  * and message), the full pretty-printed cause rides along as `cause`.
  */

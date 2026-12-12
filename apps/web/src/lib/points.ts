@@ -52,6 +52,10 @@ export function entryLabel(kind: string): string {
 	switch (kind) {
 		case 'paid_hours':
 			return m.points_entry_paid_hours();
+		case 'paid_hours_reversal':
+			return m.points_entry_paid_hours_reversal();
+		case 'paid_hours_restored':
+			return m.points_entry_paid_hours_restored();
 		case 'referral_bonus':
 			return m.points_entry_referral_bonus();
 		case 'waitlist_signup':
@@ -84,6 +88,36 @@ export function redemptionStatusLabel(status: string): string {
 		default:
 			return m.points_status_requested();
 	}
+}
+
+/** Largest single admin adjustment, either way: the API's limit
+ * (MAX_ADJUSTMENT_POINTS in @repo/points, which the web app can't import). */
+export const MAX_ADJUSTMENT_POINTS = 10_000;
+
+/** Why the admin's adjustment can't be sent, or null when it can. */
+export function adjustmentProblem(points: number, note: string): string | null {
+	if (!Number.isInteger(points) || points === 0 || note.trim().length < 3) {
+		return m.points_error_invalid_adjustment();
+	}
+	if (Math.abs(points) > MAX_ADJUSTMENT_POINTS) {
+		return m.points_error_adjustment_too_large({ max: formatPoints(MAX_ADJUSTMENT_POINTS) });
+	}
+	return null;
+}
+
+const balanceListeners = new Set<(balance: number) => void>();
+
+/** The header badge listens here, so a balance read anywhere else (the
+ * Points page after a reward is requested) shows there without a navigation. */
+export function onBalanceRead(listener: (balance: number) => void) {
+	balanceListeners.add(listener);
+	return () => {
+		balanceListeners.delete(listener);
+	};
+}
+
+export function announceBalance(balance: number) {
+	for (const listener of balanceListeners) listener(balance);
 }
 
 /** A points amount in the reader's language: "1,250" / "1 250". */

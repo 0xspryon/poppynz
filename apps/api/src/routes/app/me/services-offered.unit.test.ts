@@ -161,6 +161,8 @@ const makeLayer = (
     pendingReview?: Array<ServiceOffered>;
     kycError?: SqlError;
     hasPermission?: boolean;
+    /** Other users the user repo knows (a helper an admin acts on). */
+    otherUserIds?: Array<string>;
     onReview?: (id: string, input: { status: string; reason: string | null }) => void;
     createError?: SqlError;
     onCreate?: (input: {
@@ -229,7 +231,9 @@ const makeLayer = (
       findById: (id) =>
         id === currentUser.id
           ? Effect.succeed(currentUser)
-          : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
+          : (options.otherUserIds ?? []).includes(id)
+            ? Effect.succeed(user({ id }))
+            : Effect.fail(new DBNotFoundError({ entity: 'user', value: id })),
       findByEmail: () => Effect.succeed(currentUser)
     }),
     makeSessionRepoTest({
@@ -1114,7 +1118,9 @@ describe('respite care: opt in and review (Kay, 2026-12-11)', () => {
     const run = (body: unknown, hasPermission = true) =>
       Effect.runPromise(
         setRespiteClaimRouteProgram(contextWithJson(body), new Headers(), 'helper-9').pipe(
-          Effect.provide(Layer.merge(makeLayer({ hasPermission }), respite)),
+          Effect.provide(
+            Layer.merge(makeLayer({ hasPermission, otherUserIds: ['helper-9'] }), respite)
+          ),
           Effect.exit
         )
       );
@@ -1127,5 +1133,112 @@ describe('respite care: opt in and review (Kay, 2026-12-11)', () => {
     expect(getFailure(await run({ claim: 'cyc_diploma', verified: true }, false))._tag).toBe(
       'ForbiddenError'
     );
+  });
+
+  describe('the admin claim route (POST /admin/services-offered/respite-claims/:userId)', () => {
+    const run = (
+      userId: string,
+      body: unknown,
+      respite = makeRespiteRepoTest({}),
+      hasPermission = true
+    ) =>
+      Effect.runPromise(
+        setRespiteClaimRouteProgram(contextWithJson(body), new Headers(), userId).pipe(
+          Effect.provide(
+            Layer.merge(makeLayer({ hasPermission, otherUserIds: ['helper-9'] }), respite)
+          ),
+          Effect.exit
+        )
+      );
+
+    it('removes a claim and answers with what is still verified', async () => {
+      const removed: Array<unknown> = [];
+      const respite = makeRespiteRepoTest({
+        removeClaim: (userId, claim) => Effect.sync(() => void removed.push([userId, claim])),
+        listCredentials: () => Effect.succeed([{ claim: 'dsw_diploma' } as never])
+      });
+      const exit = await run('helper-9', { claim: 'cyc_diploma', verified: false }, respite);
+      expect(Exit.isSuccess(exit) && exit.value).toEqual({ verifiedClaims: ['dsw_diploma'] });
+      expect(removed).toEqual([['helper-9', 'cyc_diploma']]);
+    });
+
+    it('answers not found for a malformed id or an unknown user, and writes nothing', async () => {
+      const writes: Array<unknown> = [];
+      const respite = makeRespiteRepoTest({
+        verifyClaim: (input) => Effect.sync(() => void writes.push(input)),
+        removeClaim: (userId) => Effect.sync(() => void writes.push(userId))
+      });
+      for (const userId of ['', 'no such/user', "x' OR 1=1", 'a'.repeat(65), 'helper-404']) {
+        for (const verified of [true, false]) {
+          const exit = await run(userId, { claim: 'cyc_diploma', verified }, respite);
+          expect(getFailure(exit)._tag).toBe('RespiteHelperNotFoundError');
+        }
+      }
+      expect(writes).toEqual([]);
+    });
+
+    it('checks the body and the permission before the id', async () => {
+      expect(getFailure(await run('helper-404', { claim: 'nope', verified: true }))._tag).toBe(
+        'RequestValidationError'
+      );
+      expect(
+        getFailure(
+          await run('helper-404', { claim: 'cyc_diploma', verified: true }, undefined, false)
+        )._tag
+      ).toBe('ForbiddenError');
+    });
+
+    it('passes a repo failure on as the repo error', async () => {
+      const down = new SqlError({ message: 'down' });
+      const respite = makeRespiteRepoTest({ verifyClaim: () => Effect.fail(down) });
+      const exit = await run('helper-9', { claim: 'cyc_diploma', verified: true }, respite);
+      expect(getFailure(exit)._tag).toBe('SqlError');
+    });
+  });
+
+  describe('edits that do not touch the experience', () => {
+    const existing = service({
+      name: 'Respite care',
+      description: experience,
+      hourlyRateCents: 4000,
+      catalogueServiceId: respiteItem.id
+    });
+    const update = async (body: unknown, catalogueItems = [respiteItem]) => {
+      const updates: Array<Record<string, unknown>> = [];
+      await Effect.runPromise(
+        updateServiceOfferedRouteProgram(contextWithJson(body), new Headers(), 'service-1').pipe(
+          Effect.provide(
+            makeLayer({
+              catalogueItems,
+              existingService: existing,
+              onUpdate: (input) => updates.push(input as Record<string, unknown>)
+            })
+          )
+        )
+      );
+      return updates[0]!;
+    };
+
+    it('leave it alone: a name or currency PATCH keeps the text and the approval', async () => {
+      for (const body of [{ name: 'Renamed' }, { currency: 'CAD' }, { name: 'X', currency: 'CAD' }]) {
+        const sent = await update(body);
+        // `undefined` is "not set": the repo leaves the column as it is.
+        expect(sent.description).toBeUndefined();
+        expect(sent).not.toHaveProperty('reviewStatus');
+        // A linked service keeps its catalogue name.
+        expect(sent).not.toHaveProperty('name');
+      }
+    });
+
+    it('keep it listed when the same words are sent again with a new rate', async () => {
+      const sent = await update({ description: experience, hourlyRateCents: 4500 });
+      expect(sent).toMatchObject({ description: experience, hourlyRateCents: 4500 });
+      expect(sent).not.toHaveProperty('reviewStatus');
+    });
+
+    it('still clear free text on a plain linked service', async () => {
+      const plain = catalogueItem({ id: respiteItem.id, name: 'Babysitting' });
+      expect(await update({ name: 'Renamed' }, [plain])).toMatchObject({ description: null });
+    });
   });
 });

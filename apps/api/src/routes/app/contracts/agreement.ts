@@ -27,7 +27,8 @@ import {
   computeSupplyTax,
   normaliseProvince,
   weeklyServiceCents,
-  type TaxSnapshot,
+  type TaxSnapshot
+,
   feesOver,
   weeklyFeeParts,
   type ContractFeeRates
@@ -389,6 +390,8 @@ export type RenderedAgreement = {
   fallback: boolean;
   content: string;
   sha256: string;
+  /** The helper's commission the text states. */
+  providerCommissionBps: number;
   cancellationPolicy: { versionId: string; version: number } | null;
 };
 
@@ -404,6 +407,9 @@ export const renderContractAgreement = (input: {
   locale: TcLocale;
   revision: number | null;
   today: string;
+  /** The helper's commission the family's signed copy states, so the
+   * helper's copy says the same; null (the family's own copy) looks it up. */
+  providerCommissionBps?: number | null;
 }) =>
   Effect.gen(function* () {
     const { document, versions } = yield* loadAgreementTemplate;
@@ -424,10 +430,12 @@ export const renderContractAgreement = (input: {
       loadParty(input.contract.providerUserId)
     ]);
     const policy = yield* contractBillingPolicy;
-    // The helper's rate: 12% while they are an active Majordomo.
-    const rates = yield* contractFeeRatesFor(input.contract.providerUserId).pipe((errors) =>
-      mapAgreementRepoError(errors)
-    );
+    // The helper's rate: 12% while they are an active Majordomo, fixed once
+    // the family has signed.
+    const rates = yield* contractFeeRatesFor(
+      input.contract.providerUserId,
+      input.providerCommissionBps ?? null
+    ).pipe((errors) => mapAgreementRepoError(errors));
     const extra = yield* extraSessionPolicy;
     const snapshot = yield* loadTaxSnapshot.pipe((errors) => mapAgreementRepoError(errors));
     const pricing = agreementPricing(
@@ -474,6 +482,7 @@ export const renderContractAgreement = (input: {
       fallback: shown.fallback,
       content,
       sha256: sha256Hex(content),
+      providerCommissionBps: rates.providerCommissionBps,
       cancellationPolicy: cancellation
         ? { versionId: cancellation.version.id, version: cancellation.version.version }
         : null
@@ -493,6 +502,8 @@ export const agreementSignature = (input: {
   assent: AgreementAssent;
   revision: number | null;
   today: string;
+  /** The helper signs at the commission the family's copy states. */
+  providerCommissionBps?: number | null;
 }) =>
   Effect.gen(function* () {
     if (input.userAndSession.session.impersonatedBy) {
@@ -509,7 +520,8 @@ export const agreementSignature = (input: {
       terms: input.terms,
       locale: toTcLocale(displayed.locale),
       revision: expectedRevision,
-      today: input.today
+      today: input.today,
+      providerCommissionBps: input.providerCommissionBps ?? null
     });
     if (rendered.template.id !== displayed.id || rendered.sha256 !== input.assent.sha256) {
       return yield* Effect.fail(new AgreementChangedError());
@@ -524,7 +536,8 @@ export const agreementSignature = (input: {
       content: rendered.content,
       contentSha256: rendered.sha256,
       cancellationPolicyVersionId: rendered.cancellationPolicy?.versionId ?? null,
-      cancellationPolicyVersion: rendered.cancellationPolicy?.version ?? null
+      cancellationPolicyVersion: rendered.cancellationPolicy?.version ?? null,
+      providerCommissionBps: rendered.providerCommissionBps
     } satisfies ContractAgreementSignatureInput;
   });
 

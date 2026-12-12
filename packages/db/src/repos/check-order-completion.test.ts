@@ -130,6 +130,17 @@ describe('attachToLiveVerdict', () => {
     expect(update.expiresOn).toBe('2027-12-06');
   });
 
+  it("never moves an uploaded Vulnerable Sector Check's expiry", () => {
+    const update = attachToLiveVerdict(
+      attested({ route: 'uploaded_document' }),
+      'order-1',
+      completion('cleared', [check(criminal, 'cleared')]),
+      [item(criminal)]
+    );
+    expect(update.issuedOn).toBeUndefined();
+    expect(update.expiresOn).toBeUndefined();
+  });
+
   it('keeps the dates when the clean result covers optional checks only', () => {
     const update = attachToLiveVerdict(
       attested(),

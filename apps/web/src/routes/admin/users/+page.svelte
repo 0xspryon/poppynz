@@ -318,6 +318,15 @@
 						{joinedText(user)}
 					</div>
 					<div class="mt-3 flex flex-wrap gap-2 lg:mt-0 lg:justify-end">
+						{#if user.role === 'family' || user.role === 'service-provider'}
+							<a
+								class="btn btn-sm btn-outline"
+								data-testid="user-details-open"
+								href={resolve('/admin/users/[id]', { id: user.id })}
+							>
+								{m.admin_users_details()}
+							</a>
+						{/if}
 						{#if canImpersonate(user)}
 							<button
 								type="button"

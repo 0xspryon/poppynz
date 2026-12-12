@@ -13,6 +13,8 @@ import { serviceAgreementV3 } from './0010_service_agreement_v3';
 import { removeReviewNotes } from './0011_remove_review_notes';
 import { removeReviewWording } from './0012_remove_review_wording';
 import { respiteCareService } from './0013_respite_care_service';
+import { termsLateCancellation25 } from './0014_terms_late_cancellation_25';
+import { reportReviewWordingDrafts } from './0015_report_review_wording_drafts';
 // <seed:new-imports> — `bun run seed:new` inserts above; keep this marker.
 
 /**
@@ -35,6 +37,8 @@ export const seeds: ReadonlyArray<Seed> = [
   serviceAgreementV3,
   removeReviewNotes,
   removeReviewWording,
-  respiteCareService
+  respiteCareService,
+  termsLateCancellation25,
+  reportReviewWordingDrafts
   // <seed:new-entries> — `bun run seed:new` inserts above; keep this marker.
 ];

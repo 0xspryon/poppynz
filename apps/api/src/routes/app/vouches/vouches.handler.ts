@@ -307,9 +307,10 @@ const deliverVouchRequest = (
 /**
  * Starts the vouch requests that inviters offered when they invited this
  * helper (referrals with a vouch offer). Runs once, right after sign-up.
- * An offer that can't be delivered (the inviter can't vouch yet, the pair is
- * closed, one is already open) is skipped quietly: the helper can still ask
- * by hand. Returns how many requests were started.
+ * An offer the inviter can't act on yet (not approved, say) is kept as an
+ * undelivered request, like one the helper asked for by hand, so it shows on
+ * the helper's vouch list instead of vanishing. One already open is left as
+ * it is. Returns how many requests reached their inviter.
  */
 export const startOfferedVouchesProgram = (
   applicant: { id: string; email: string; name: string; role: string | null },
@@ -332,17 +333,16 @@ export const startOfferedVouchesProgram = (
         })
       );
       if (!inviter || !offer.vouchRelationship) continue;
-      started += yield* deliverVouchRequest(
-        applicant,
-        { email: inviter.email.toLowerCase(), relationship: offer.vouchRelationship },
-        context,
-        true
-      ).pipe(
+      const request = {
+        email: inviter.email.toLowerCase(),
+        relationship: offer.vouchRelationship
+      };
+      started += yield* deliverVouchRequest(applicant, request, context, true).pipe(
         Effect.as(1),
-        Effect.catchTags({
-          VoucherUnavailableError: () => Effect.succeed(0),
-          VouchAlreadyRequestedError: () => Effect.succeed(0)
-        })
+        Effect.catchTag('VoucherUnavailableError', () =>
+          recordUndeliveredRequest(applicant.id, request).pipe(Effect.as(0))
+        ),
+        Effect.catchTag('VouchAlreadyRequestedError', () => Effect.succeed(0))
       );
     }
     return started;

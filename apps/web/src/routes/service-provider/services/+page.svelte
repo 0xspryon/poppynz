@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { listLiveCatalogue, type CatalogueItem } from '$lib/api/service-catalogue';
+	import { getMyMajordomo } from '$lib/api/majordomo';
 	import { getOnboardingState } from '$lib/api/onboarding';
 	import {
 		createServiceOffered,
@@ -117,6 +118,13 @@
 	/** Respite care opens its own form: the helper's experience goes to our
 	 * team before families see it. `service` is set when editing an offer. */
 	let respiteOffer = $state<{ item: CatalogueItem; service: ServiceOffered | null } | null>(null);
+	/** This helper's commission on respite care (percent), for the wording. */
+	let respitePercent = $state<number | null>(null);
+	onMount(() => {
+		void getMyMajordomo().then((result) => {
+			if (result.ok) respitePercent = result.data.commission.respitePercent;
+		});
+	});
 	let respiteBusy = $state(false);
 	const respiteItem = $derived(catalogue.find((item) => item.serviceType === 'respite') ?? null);
 
@@ -138,7 +146,13 @@
 		respiteBusy = false;
 		if (result.ok) {
 			respiteOffer = null;
-			toast.success(m.respite_offer_sent());
+			const wasListed = service?.reviewStatus === 'approved';
+			// New wording on an offer families could see hides it until our team
+			// approves it again: say so, rather than a plain "sent".
+			if (wasListed && result.data.reviewStatus === 'pending') {
+				toast.info(m.respite_offer_hidden_until_review(), { ttl: 10_000 });
+			} else if (wasListed) toast.success(m.respite_offer_saved());
+			else toast.success(m.respite_offer_sent());
 			await load();
 		} else {
 			toast.error(mutationErrorText(result.error, item.name), {
@@ -383,7 +397,12 @@
 					<div class="font-display text-base font-bold text-base-content">
 						{m.respite_invite_title()}
 					</div>
-					<p class="mt-0.5 text-sm text-base-content-muted">{m.respite_invite_body()}</p>
+					<p class="mt-0.5 text-sm text-base-content-muted">
+						{m.respite_invite_body()}
+						{#if respitePercent !== null}
+							{m.respite_invite_fee({ percent: respitePercent })}
+						{/if}
+					</p>
 				</div>
 				<button
 					type="button"
@@ -627,6 +646,8 @@
 			experience={respiteOffer.service?.description ?? ''}
 			rateCents={respiteOffer.service?.hourlyRateCents}
 			busy={respiteBusy}
+			listed={respiteOffer.service?.reviewStatus === 'approved'}
+			commissionPercent={respitePercent}
 			onsubmit={(input) => void submitRespite(input)}
 			oncancel={() => (respiteOffer = null)}
 		/>

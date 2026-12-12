@@ -58,20 +58,20 @@
 						})}`;
 			}
 			case 'record':
-				return m.majordomo_check_record();
+				return m.majordomo_check_record({ months: Math.round(targets.cleanRecordDays / 30) });
 			default:
 				return m.majordomo_check_tenure({ days: targets.tenureDays });
 		}
 	}
 
-	function pausedText(reason: string | null) {
+	function pausedText(reason: string | null, targets: MyMajordomo['targets']) {
 		switch (reason) {
 			case 'rating':
-				return m.majordomo_paused_rating();
+				return m.majordomo_paused_rating({ percent: targets.pausePercentUp });
 			case 'record':
 				return m.majordomo_paused_record();
 			case 'inactive':
-				return m.majordomo_paused_inactive();
+				return m.majordomo_paused_inactive({ days: targets.inactiveDays });
 			default:
 				return m.majordomo_paused_safety();
 		}
@@ -97,8 +97,25 @@
 		!!data?.progress.eligible && (status === null || status === 'declined' || status === 'revoked')
 	);
 
+	/** Why the fast track can't be used yet (shown under the disabled
+	 * button), or null when it can: the server's own rule. */
+	const fastTrackBlocked = $derived.by(() => {
+		if (!data) return null;
+		switch (data.fastTrack.blockedBy) {
+			case 'other_requirements':
+				return m.majordomo_fast_track_blocked_requirements();
+			case 'insufficient':
+				return m.majordomo_fast_track_blocked_hugs({
+					have: data.fastTrack.hugs,
+					hugs: data.targets.fastTrackHugs
+				});
+			default:
+				return null;
+		}
+	});
+
 	async function fastTrack() {
-		if (!data || busy) return;
+		if (!data || busy || data.fastTrack.blockedBy !== null) return;
 		busy = true;
 		const result = await fastTrackMajordomo();
 		busy = false;
@@ -109,8 +126,12 @@
 			toast.error(
 				result.error.code === 'MAJORDOMO_FAST_TRACK_INSUFFICIENT'
 					? m.majordomo_fast_track_insufficient({ hugs: data.targets.fastTrackHugs })
-					: m.majordomo_fast_track_error()
+					: result.error.code === 'MAJORDOMO_FAST_TRACK_TOO_EARLY'
+						? m.majordomo_fast_track_blocked_requirements()
+						: m.majordomo_fast_track_error()
 			);
+			// The card may be out of date (hugs spent elsewhere, a rule changed).
+			await load();
 		}
 	}
 </script>
@@ -142,7 +163,9 @@
 		{:else}
 			{#if status === 'paused'}
 				<p class="mt-1 text-sm text-warning">
-					{m.majordomo_card_paused({ reason: pausedText(data.majordomo?.pausedReason ?? null) })}
+					{m.majordomo_card_paused({
+						reason: pausedText(data.majordomo?.pausedReason ?? null, data.targets)
+					})}
 				</p>
 			{:else}
 				<p class="mt-1 text-sm text-base-content-muted">
@@ -187,13 +210,23 @@
 				<button
 					type="button"
 					class="btn btn-sm btn-secondary mt-3"
-					disabled={busy}
+					disabled={busy || fastTrackBlocked !== null}
+					aria-describedby={fastTrackBlocked ? 'majordomo-fast-track-blocked' : undefined}
 					onclick={fastTrack}
 					data-testid="majordomo-fast-track"
 				>
 					<i class="las la-heart" aria-hidden="true"></i>
 					{m.majordomo_fast_track({ hugs: data.targets.fastTrackHugs })}
 				</button>
+				{#if fastTrackBlocked}
+					<p
+						id="majordomo-fast-track-blocked"
+						class="mt-1 text-xs text-base-content-muted"
+						data-testid="majordomo-fast-track-blocked"
+					>
+						{fastTrackBlocked}
+					</p>
+				{/if}
 			{/if}
 		{/if}
 	</section>

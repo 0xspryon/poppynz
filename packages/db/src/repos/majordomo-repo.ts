@@ -1,10 +1,11 @@
 import * as PgDrizzle from '@effect/sql-drizzle/Pg';
 import { SqlClient } from '@effect/sql';
 import type { SqlError } from '@effect/sql/SqlError';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { Context, Effect, Layer } from 'effect';
 import { DrizzleLive } from '../effect-db';
 import { majordomo, pointsLedger, user } from '../schema';
+import { sessionEarningsSql } from './points-repo';
 
 export type MajordomoRow = typeof majordomo.$inferSelect;
 export type MajordomoStatus = 'applied' | 'declined' | 'active' | 'paused' | 'revoked';
@@ -43,6 +44,11 @@ export const EARNED_HUG_KINDS = [
   'majordomo_welcome'
 ] as const;
 
+/** Corrections to paid-hours hugs when a paid visit is cancelled afterwards
+ * (negative) or that is undone (positive). Lifetime hugs follow them, so a
+ * reversed award stops counting as earned. */
+export const PAID_HOURS_CORRECTION_KINDS = ['paid_hours_reversal', 'paid_hours_restored'] as const;
+
 export class MajordomoRepo extends Context.Tag('@repo/db/MajordomoRepo')<
   MajordomoRepo,
   {
@@ -61,30 +67,46 @@ export class MajordomoRepo extends Context.Tag('@repo/db/MajordomoRepo')<
       adminUserId: string;
       welcomeHugs: number;
     }) => Effect.Effect<MajordomoRow, SqlError>;
+    /** Null if there is no row, or it isn't in one of the `from` statuses. */
     setStatus: (
       userId: string,
       status: MajordomoStatus,
-      pausedReason: string | null
+      pausedReason: string | null,
+      from?: ReadonlyArray<MajordomoStatus>
     ) => Effect.Effect<MajordomoRow | null, SqlError>;
     /** Spend hugs to skip the tenure wait, once, never below zero. */
     fastTrack: (userId: string, hugs: number) => Effect.Effect<FastTrackResult, SqlError>;
-    /** Hugs ever earned (spending doesn't lower it). */
+    /** Hugs the helper can spend now. */
+    hugBalance: (userId: string) => Effect.Effect<number, SqlError>;
+    /** Hugs ever earned (spending doesn't lower it; a paid-hours award
+     * taken back after a cancellation does). */
     lifetimeHugs: (userId: string) => Effect.Effect<number, SqlError>;
     /** Which of these users are active Majordomos. */
     activeAmong: (userIds: ReadonlyArray<string>) => Effect.Effect<Set<string>, SqlError>;
   }
 >() {}
 
+/**
+ * Paid care, one row per session: exactly the sessions and minutes that earn
+ * hugs (sessionEarningsSql in points-repo), so "paid hours" means one thing.
+ * Carried cycles count once a later cycle paid them; refunds, lost
+ * chargebacks, cancellations and open disputes don't count; a visit cut short
+ * counts the minutes worked.
+ */
+export const majordomoCareSql = `
+    select e.provider_user_id, e.contract_id, e.ends_at, e.earned_minutes as minutes
+      from (${sessionEarningsSql}) e
+     where e.earned_minutes > 0`;
+
 /** $1 helper id, $2 clean-record days. */
 export const majordomoFactsSql = `
   with care as (
-    select s.contract_id, s.elapsed_minutes, s.ends_at
-      from app_db.contract_sessions s
-      join app_db.contracts c on c.id = s.contract_id
-     where c.provider_user_id = $1 and s.status = 'completed'
+    select k.contract_id, k.minutes, k.ends_at
+      from (${majordomoCareSql}) k
+     where k.provider_user_id = $1
   )
   select u.created_at as signed_up_at,
-         coalesce((select sum(elapsed_minutes) from care), 0)::int as paid_minutes,
+         coalesce((select sum(minutes) from care), 0)::int as paid_minutes,
          (select count(distinct contract_id) from care)::int as agreements_with_care,
          (select max(ends_at) from care) as last_care_at,
          exists (
@@ -114,21 +136,19 @@ export const majordomoFactsSql = `
     from app_db."user" u
    where u.id = $1`;
 
-/** $1 minimum completed minutes. */
+/** $1 minimum paid minutes. */
 export const majordomoCandidatesSql = `
-  select c.provider_user_id as user_id
-    from app_db.contract_sessions s
-    join app_db.contracts c on c.id = s.contract_id
-    join app_db."user" u on u.id = c.provider_user_id
-   where s.status = 'completed'
-     and u.role = 'service-provider'
+  select k.provider_user_id as user_id
+    from (${majordomoCareSql}) k
+    join app_db."user" u on u.id = k.provider_user_id
+   where u.role = 'service-provider'
      and coalesce(u.banned, false) = false
      and not exists (
        select 1 from app_db.majordomos m
-        where m.user_id = c.provider_user_id and m.status in ('applied', 'active', 'paused')
+        where m.user_id = k.provider_user_id and m.status in ('applied', 'active', 'paused')
      )
-   group by c.provider_user_id
-  having sum(s.elapsed_minutes) >= $1`;
+   group by k.provider_user_id
+  having sum(k.minutes) >= $1`;
 
 export const MajordomoRepoLive = Layer.effect(
   MajordomoRepo,
@@ -240,11 +260,15 @@ export const MajordomoRepoLive = Layer.effect(
             return row!;
           })
         ),
-      setStatus: (userId, status, pausedReason) =>
+      setStatus: (userId, status, pausedReason, from) =>
         db
           .update(majordomo)
           .set({ status, pausedReason, statusChangedAt: new Date() })
-          .where(eq(majordomo.userId, userId))
+          .where(
+            from
+              ? and(eq(majordomo.userId, userId), inArray(majordomo.status, [...from]))
+              : eq(majordomo.userId, userId)
+          )
           .returning()
           .pipe(Effect.map((rows) => rows[0] ?? null)),
       fastTrack: (userId, hugs) =>
@@ -279,17 +303,22 @@ export const MajordomoRepoLive = Layer.effect(
               : ({ ok: false, reason: 'already' } as const);
           })
         ),
+      hugBalance: balance,
       lifetimeHugs: (userId) =>
         db
           .select({ total: sql<string>`coalesce(sum(${pointsLedger.points}), 0)` })
           .from(pointsLedger)
           .where(
-            sql`${pointsLedger.userId} = ${userId} and ${pointsLedger.points} > 0 and ${pointsLedger.kind} in (${sql.join(
+            sql`${pointsLedger.userId} = ${userId} and ((${pointsLedger.points} > 0 and ${pointsLedger.kind} in (${sql.join(
               EARNED_HUG_KINDS.map((kind) => sql`${kind}`),
               sql`, `
-            )})`
+            )})) or ${pointsLedger.kind} in (${sql.join(
+              PAID_HOURS_CORRECTION_KINDS.map((kind) => sql`${kind}`),
+              sql`, `
+            )}))`
           )
-          .pipe(Effect.map((rows) => Number(rows[0]?.total ?? 0))),
+          // Never below zero, whatever order the corrections arrived in.
+          .pipe(Effect.map((rows) => Math.max(0, Number(rows[0]?.total ?? 0)))),
       activeAmong: (userIds) =>
         userIds.length === 0
           ? Effect.succeed(new Set<string>())
@@ -321,6 +350,7 @@ export const makeMajordomoRepoTest = (
     approve: () => Effect.die('approve not stubbed'),
     setStatus: () => Effect.succeed(null),
     fastTrack: () => Effect.die('fastTrack not stubbed'),
+    hugBalance: () => Effect.succeed(0),
     lifetimeHugs: () => Effect.succeed(0),
     activeAmong: () => Effect.succeed(new Set<string>()),
     ...implementation

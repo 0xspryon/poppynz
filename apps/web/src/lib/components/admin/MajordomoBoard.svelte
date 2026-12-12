@@ -8,8 +8,10 @@
 		approveMajordomo,
 		declineMajordomo,
 		listAdminMajordomo,
+		listHelperThumbsDown,
 		revokeMajordomo,
 		type AdminMajordomo,
+		type HelperThumbsDown,
 		type MajordomoCheckKey
 	} from '$lib/api/majordomo';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
@@ -20,6 +22,34 @@
 	let data = $state<AdminMajordomo | null>(null);
 	let busyId = $state<string | null>(null);
 	let revoking = $state<{ userId: string; name: string } | null>(null);
+	/** The helper whose thumbs down are open, with the list once loaded. */
+	let reviewing = $state<{
+		userId: string;
+		name: string;
+		items: Array<HelperThumbsDown> | null;
+	} | null>(null);
+
+	const REASON: Record<string, () => string> = {
+		late: m.rating_reason_late,
+		no_show: m.rating_reason_no_show,
+		not_as_agreed: m.rating_reason_not_as_agreed,
+		communication: m.rating_reason_communication,
+		safety_concern: m.rating_reason_safety_concern,
+		other: m.rating_reason_other
+	};
+
+	async function review(userId: string, name: string) {
+		const opened = { userId, name, items: null };
+		reviewing = opened;
+		const result = await listHelperThumbsDown(userId);
+		// Closed, or another helper's opened since: this answer is no longer wanted.
+		if (reviewing?.userId !== opened.userId || reviewing.items !== null) return;
+		if (result.ok) reviewing = { ...opened, items: result.data.thumbsDown };
+		else {
+			reviewing = null;
+			toast.error(m.admin_majordomo_error());
+		}
+	}
 
 	const SHORT: Record<MajordomoCheckKey, () => string> = {
 		approved: m.majordomo_short_approved,
@@ -77,9 +107,28 @@
 		if (result.ok) {
 			toast.success(m.admin_majordomo_revoked());
 			await load();
-		} else toast.error(m.admin_majordomo_error());
+		} else {
+			toast.error(
+				result.error.code === 'MAJORDOMO_NOT_REVOCABLE'
+					? m.admin_majordomo_not_revocable()
+					: m.admin_majordomo_error()
+			);
+			await load();
+		}
 	}
 </script>
+
+{#snippet thumbsDownButton(userId: string, name: string)}
+	<button
+		type="button"
+		class="btn btn-ghost btn-sm"
+		onclick={() => review(userId, name)}
+		data-testid="majordomo-thumbs-down"
+	>
+		<i class="las la-thumbs-down" aria-hidden="true"></i>
+		{m.admin_majordomo_thumbs_down()}
+	</button>
+{/snippet}
 
 <div class="mx-auto max-w-4xl">
 	<h1 class="text-2xl font-bold text-base-content lg:text-[26px]">{m.admin_majordomo_heading()}</h1>
@@ -130,6 +179,7 @@
 								</div>
 							{/if}
 						</div>
+						{@render thumbsDownButton(application.userId, application.name)}
 						<button
 							type="button"
 							class="btn btn-ghost btn-sm"
@@ -177,6 +227,7 @@
 								{candidate.ratings.percentUp === null ? '—' : `${candidate.ratings.percentUp}% 👍`}
 							</div>
 						</div>
+						{@render thumbsDownButton(candidate.userId, candidate.name)}
 						{#if candidate.eligible}
 							<span class="badge badge-success">{m.admin_majordomo_ready()}</span>
 							<button
@@ -225,6 +276,7 @@
 						<span class="badge {row.status === 'active' ? 'badge-success' : 'badge-ghost'}">
 							{STATUS[row.status]?.() ?? row.status}
 						</span>
+						{@render thumbsDownButton(row.userId, row.name)}
 						{#if row.status !== 'revoked'}
 							<button
 								type="button"
@@ -251,3 +303,68 @@
 	onconfirm={confirmRevoke}
 	oncancel={() => (revoking = null)}
 />
+
+{#if reviewing}
+	<div
+		class="modal modal-open"
+		role="dialog"
+		aria-modal="true"
+		aria-label={m.admin_majordomo_thumbs_down_title({ name: reviewing.name })}
+		tabindex="-1"
+		onkeydown={(event) => {
+			if (event.key === 'Escape') reviewing = null;
+		}}
+		data-testid="majordomo-thumbs-down-dialog"
+	>
+		<div
+			class="modal-box max-w-lg border border-card-border"
+			tabindex="-1"
+			{@attach (box) => box.focus()}
+		>
+			<h3 class="font-display text-xl font-bold text-base-content">
+				{m.admin_majordomo_thumbs_down_title({ name: reviewing.name })}
+			</h3>
+			<p class="py-2 text-sm text-base-content-muted">{m.admin_majordomo_thumbs_down_intro()}</p>
+			{#if reviewing.items === null}
+				<span class="loading loading-spinner loading-sm"></span>
+			{:else if reviewing.items.length === 0}
+				<p class="text-sm text-base-content-muted">{m.admin_majordomo_thumbs_down_empty()}</p>
+			{:else}
+				<ul class="flex flex-col gap-2">
+					{#each reviewing.items as item (item.ratingId)}
+						<li class="rounded-lg border border-card-border p-3 text-sm">
+							<div class="font-semibold text-base-content">
+								{item.reason ? (REASON[item.reason]?.() ?? item.reason) : '—'}
+							</div>
+							{#if item.note}
+								<p class="mt-1 whitespace-pre-line text-base-content">{item.note}</p>
+							{/if}
+							<div class="mt-1 text-xs text-base-content-muted">
+								{m.admin_majordomo_thumbs_down_from({
+									family: item.familyName,
+									date: formatDate(item.sessionStartsAt)
+								})}
+							</div>
+							{#if !item.counted}
+								<div class="mt-1 text-xs text-warning">
+									{m.admin_majordomo_thumbs_down_not_counted()}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<div class="modal-action">
+				<button type="button" class="btn btn-ghost" onclick={() => (reviewing = null)}>
+					{m.common_close()}
+				</button>
+			</div>
+		</div>
+		<button
+			type="button"
+			class="modal-backdrop"
+			onclick={() => (reviewing = null)}
+			aria-label={m.common_close()}
+		></button>
+	</div>
+{/if}

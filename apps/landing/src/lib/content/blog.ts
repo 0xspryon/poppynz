@@ -17,6 +17,7 @@ import type { Lang, Localized } from "./types";
  */
 
 import { BLOG_POSTS, type BlogPostKey } from './blog-slugs.ts';
+import { fillPolicy, withPolicy } from '../policy.ts';
 import { blogUrl, pageUrl, PAGES, type PageKey } from '../site.ts';
 export { BLOG_POSTS, type BlogPostKey };
 
@@ -145,8 +146,8 @@ export function blogBody(key: BlogPostKey, lang: Lang): string {
   const body = BODIES[`./blog/${key}.${lang}.html`];
   if (body === undefined) throw new Error(`blogBody(): no body for ${key}.${lang}`);
   // Bodies link with placeholders, `href="{{page:safety}}"` or `href="{{post:hourly-rate}}"`,
-  // so each language links to its own URLs.
-  return body.trim().replace(/\{\{(page|post):([a-z-]+)\}\}/g, (_, kind: string, target: string) => {
+  // so each language links to its own URLs; fees are placeholders too (lib/policy.ts).
+  return fillPolicy(body.trim(), lang, { html: true }).replace(/\{\{(page|post):([a-z-]+)\}\}/g, (_, kind: string, target: string) => {
     if (kind === 'page' && target in PAGES) return pageUrl(target as PageKey, lang);
     if (kind === 'post' && (BLOG_POSTS as readonly string[]).includes(target)) return blogUrl(target as BlogPostKey, lang);
     throw new Error(`blogBody(): unknown link {{${kind}:${target}}} in ${key}.${lang}`);
@@ -186,7 +187,7 @@ const en: Record<BlogPostKey, Omit<BlogPost, "body">> = {
   "hourly-rate": {
     slug: "hourly-rate",
     title: "How to set an hourly rate you can stand behind",
-    lead: "What helpers in Mississauga and Ottawa charge for childcare, tutoring and meal prep, and how the 15% service fee works.",
+    lead: "What helpers in Mississauga and Ottawa charge for childcare, tutoring and meal prep, and how the {{rate:helper}} service fee works.",
     category: "For helpers",
     readTime: "5 min read",
     author: TEAM_EN,
@@ -302,7 +303,7 @@ const fr: Record<BlogPostKey, Omit<BlogPost, "body">> = {
   "hourly-rate": {
     slug: "fixer-son-tarif-horaire",
     title: "Comment fixer un tarif horaire que vous pouvez assumer",
-    lead: "Ce que demandent les aides familiales de Mississauga et d’Ottawa pour la garde d’enfants, le tutorat et la préparation des repas, et comment fonctionnent les frais de service de 15 %.",
+    lead: "Ce que demandent les aides familiales de Mississauga et d’Ottawa pour la garde d’enfants, le tutorat et la préparation des repas, et comment fonctionnent les frais de service de {{rate:helper}}.",
     category: "Pour les aides",
     readTime: "5 min de lecture",
     author: TEAM_FR,
@@ -399,9 +400,9 @@ const fr: Record<BlogPostKey, Omit<BlogPost, "body">> = {
   },
 };
 
-export const BLOG: Localized<Record<BlogPostKey, Omit<BlogPost, "body">>> = { en, fr };
+export const BLOG: Localized<Record<BlogPostKey, Omit<BlogPost, "body">>> = withPolicy({ en, fr });
 
-export const BLOG_STRINGS: Localized<BlogStrings> = {
+export const BLOG_STRINGS: Localized<BlogStrings> = withPolicy({
   en: {
     index: {
       eyebrow: "The Poppynz blog",
@@ -449,7 +450,7 @@ export const BLOG_STRINGS: Localized<BlogStrings> = {
       helpers: {
         icon: "hand-holding-heart",
         title: "Set your services, your rate and your hours",
-        text: "Keep 85% of what you earn. No sign-up fee, no monthly fee.",
+        text: "Keep {{keeps:helper}} of what you earn. No sign-up fee, no monthly fee.",
         cta: "Become a helper",
       },
     },
@@ -502,11 +503,11 @@ export const BLOG_STRINGS: Localized<BlogStrings> = {
       helpers: {
         icon: "hand-holding-heart",
         title: "Choisissez vos services, votre tarif et vos heures",
-        text: "Gardez 85 % de ce que vous gagnez. Aucuns frais d’inscription, aucuns frais mensuels.",
+        text: "Gardez {{keeps:helper}} de ce que vous gagnez. Aucuns frais d’inscription, aucuns frais mensuels.",
         // Short enough for one line in the narrow side column ("Devenir aide familiale" wrapped).
         cta: "Devenir aide",
       },
     },
     months: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."],
   },
-};
+});

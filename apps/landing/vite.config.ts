@@ -2,9 +2,13 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { policyFromEnv } from './src/lib/policy-env.ts';
 import { allUrls, urlPatterns } from './src/lib/site.ts';
 
 export default defineConfig({
+	// The fees the copy quotes and this build's origin, fixed at build time from the same
+	// variables the api reads (src/lib/policy-env.ts). A malformed value fails the build.
+	define: { __LANDING_POLICY__: JSON.stringify(policyFromEnv(process.env)) },
 	server: {
 		// Honour the port the preview tooling assigns.
 		port: process.env.PORT ? Number(process.env.PORT) : undefined

@@ -1,7 +1,9 @@
 <script lang="ts" module>
 	/** Step statuses last seen, so finishing a step is celebrated once, even
-	 * as the guide re-mounts on each page. */
-	let seen: Map<string, string> | null = null;
+	 * as the guide re-mounts on each page. Kept per account: someone else
+	 * signing in on this browser must not be cheered for the difference
+	 * between their steps and the last person's. */
+	let seen: { owner: string | null; statuses: Map<string, string> } | null = null;
 </script>
 
 <script lang="ts">
@@ -72,16 +74,18 @@
 	$effect(() => {
 		if (steps.length === 0) return;
 		const now = new Map(steps.map((step) => [step.key as string, step.status as string]));
-		if (seen) {
+		const owner = onboarding.owner;
+		if (seen && seen.owner === owner) {
+			const before = seen.statuses;
 			for (const step of steps) {
-				if (step.status === 'done' && seen.get(step.key) !== 'done' && seen.has(step.key)) {
+				if (step.status === 'done' && before.get(step.key) !== 'done' && before.has(step.key)) {
 					toast.success(m.onboarding_guide_done_body(), {
 						title: m.onboarding_guide_done_title({ step: step.title })
 					});
 				}
 			}
 		}
-		seen = now;
+		seen = { owner, statuses: now };
 	});
 </script>
 

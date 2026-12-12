@@ -20,7 +20,12 @@ import {
   requirePermissions
 } from '@/api/lib/effect-auth';
 import { mailDocumentRejected, storedRejectionReason } from '@/api/lib/document-rejection';
-import { documentValidityMonths, resolveDocumentValidity } from '@/api/lib/kyc-document-validity';
+import {
+  documentValidityMonths,
+  expiryTooFarMessage,
+  MAX_EXPIRY_YEARS,
+  resolveDocumentValidity
+} from '@/api/lib/kyc-document-validity';
 import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
 import { toDateOnly } from '@/api/lib/safety-verification';
 import { resolveUiOrigin } from '@/api/lib/ui-origin';
@@ -100,6 +105,13 @@ const parseFutureDate = (value: string | null | undefined, required: boolean) =>
     return Effect.fail(
       new KycValidationError({ message: 'Expiry date must be a valid future date.' })
     );
+  }
+
+  // A typo like 2206 would never expire.
+  const latest = new Date();
+  latest.setUTCFullYear(latest.getUTCFullYear() + MAX_EXPIRY_YEARS);
+  if (date > latest) {
+    return Effect.fail(new KycValidationError({ message: expiryTooFarMessage }));
   }
 
   return Effect.succeed(date);

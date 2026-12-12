@@ -30,6 +30,9 @@ const knownMessages = (): Record<string, () => string> => ({
 		m.verify_err_payment_processing,
 	'A safety verification is already in progress for this account.':
 		m.verify_err_already_in_progress,
+	'That check is already on file for this account.': m.verify_err_check_on_file,
+	'Your safety verification is already approved. Contact Poppynz to add this document.':
+		m.verify_err_already_approved,
 	'That document cannot be collected through Credibled.': m.verify_err_not_collectable,
 	'The document has already expired — submit a current one.': m.verify_err_document_expired,
 	'Valid-until date must be after the issue date.': m.verify_err_valid_until_before_issue,
@@ -41,6 +44,7 @@ const knownMessages = (): Record<string, () => string> => ({
 	'Enter the date the check was issued.': m.verify_err_issue_date_required,
 	'Expiry date is required.': m.documents_err_expiry_required,
 	'Expiry date must be a valid future date.': m.documents_err_expiry_future,
+	'Expiry date is too far in the future.': m.documents_err_expiry_too_far,
 	'KYC document type is not available for this role.': m.documents_err_type_unavailable,
 	'KYC document type was not found.': m.documents_err_type_not_found,
 	'Submit this document through safety verification.': m.documents_err_use_safety_verification,
@@ -56,11 +60,16 @@ const CLASH = /^(.+) already covers this — adding both would charge you twice 
 const LAPSED =
 	/^A criminal record check is valid for (\d+) months from its issue date — this one has lapsed\.$/;
 
+const EXPIRY_TOO_LATE =
+	/^This document is valid for (\d+) months from its issue date — check the expiry date\.$/;
+
 function known(message: string): string | null {
 	const translate = knownMessages()[message];
 	if (translate) return translate();
 	const clash = CLASH.exec(message);
 	if (clash) return m.verify_err_clash({ name: clash[1] });
+	const tooLate = EXPIRY_TOO_LATE.exec(message);
+	if (tooLate) return m.documents_err_expiry_too_late({ months: tooLate[1] });
 	const lapsed = LAPSED.exec(message);
 	return lapsed ? m.verify_err_check_lapsed({ months: lapsed[1] }) : null;
 }

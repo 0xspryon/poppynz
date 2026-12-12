@@ -4,6 +4,7 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import { BLOG, BLOG_STRINGS, blogBody, blogDate, blogToc } from '#lib/content/blog.ts';
 	import { lang, pick } from '#lib/i18n.ts';
+	import { POLICY } from '#lib/policy.ts';
 	import { APP, blogUrl, pageUrl } from '#lib/site.ts';
 	import type { PageProps } from './$types';
 
@@ -20,7 +21,7 @@
 	const blogHref = $derived(pageUrl('blog', lang()));
 	// Share targets for this article: Facebook, LinkedIn, WhatsApp (same order as SHARE_ICONS).
 	const shareLinks = $derived.by(() => {
-		const url = encodeURIComponent(`https://poppynz.com${blogUrl(data.key, lang())}`);
+		const url = encodeURIComponent(`${POLICY.siteOrigin}${blogUrl(data.key, lang())}`);
 		return [
 			`https://www.facebook.com/sharer/sharer.php?u=${url}`,
 			`https://www.linkedin.com/sharing/share-offsite/?url=${url}`,

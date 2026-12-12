@@ -36,6 +36,17 @@ documented in the header of `compose.dokploy.yml` and in
 | `UAT_HELPER_PAYOUT_ACCOUNT` | `acct_1UVYVL25pUls3rNB` | Hana's Stripe **test** connected account |
 | `BILLING_TIME_TRAVEL` | `enabled` | Admin › Billing clock (see §4) |
 | `BILLING_TIME_TRAVEL_MAX_DAYS` | `60` (default) | how far ahead an admin may run billing |
+| `FORMS_INBOX` | a staging inbox, e.g. `kay+forms@poppynz.com` | public form sign-ups are copied here; unset, they go to the real `forms@poppynz.com` |
+| `FORMS_SHEET_URL`, `FORMS_SHEET_SECRET` | a staging Sheet, or unset | never production's Sheet; unset writes no row |
+| `MAJORDOMO_MIN_PAID_HOURS`, `MAJORDOMO_MIN_TENURE_DAYS` | e.g. `1`, `0` | reach Majordomo eligibility without 100 hours and 90 days |
+| `POINTS_SETTLE_DAYS` | e.g. `0` | hugs for paid care at the next daily sweep, not a week later |
+| `RATING_OPEN_DAYS` | `30` (default) | shorten to test a closed rating window |
+| `GIFT_DELIVERY_HOUR` | e.g. `0` | dated gift certificates go out at the next tick, not at 8 a.m. Toronto time |
+| `DAYCARE_WAITLIST_CAP`, `GIFT_PLEDGE_CAP` | e.g. `500` | submissions per minute, site-wide (default `15`): a test run doesn't lock the public forms for everyone. The limit of 2 submissions per email in 2 minutes is fixed, so use a new address per submission |
+
+The fee variables (`CONTRACT_*_COMMISSION_BPS`) are read by the api and
+printed by the landing site, whose copy is fixed when its image is built: a
+changed fee shows on the landing pages at the next deploy.
 
 ### Stripe webhooks
 

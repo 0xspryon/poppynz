@@ -14,6 +14,7 @@ vi.mock('$lib/toast.svelte', () => ({
 	toast: { success: toastSuccess, error: toastError, info: vi.fn() }
 }));
 
+import { onBalanceRead } from '$lib/points';
 import FamilyPointsPage from './+page.svelte';
 
 const text = () => document.body.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -69,6 +70,9 @@ describe('family points page', () => {
 	it('asks to confirm, then requests the reward and reloads', async () => {
 		getPoints.mockResolvedValueOnce(summary(620)).mockResolvedValueOnce(summary(120));
 		redeemPoints.mockResolvedValue({ ok: true, data: { redemption: {}, balance: 120 } });
+		// What the header badge hears.
+		const announced: Array<number> = [];
+		const stop = onBalanceRead((balance) => announced.push(balance));
 		const app = mount(FamilyPointsPage, { target: document.body });
 		await settle();
 		button('Redeem')?.click();
@@ -79,12 +83,46 @@ describe('family points page', () => {
 			?.click();
 		await settle();
 		unmount(app);
+		stop();
 
+		expect(announced).toEqual([620, 120]);
 		expect(dialog).toContain('Redeem 1 hour of care?');
 		expect(dialog).toContain('This uses 500 hugs.');
 		expect(redeemPoints).toHaveBeenCalledWith('care-hour');
 		expect(toastSuccess).toHaveBeenCalledWith('Requested: 1 hour of care. We’ll be in touch.');
 		expect(getPoints).toHaveBeenCalledTimes(2);
+	});
+
+	it('labels hugs taken back and says when the history was cut', async () => {
+		const base = summary(10);
+		getPoints.mockResolvedValue({
+			ok: true,
+			data: {
+				...base.data,
+				entries: [
+					{ id: 'e2', points: -10, kind: 'paid_hours_reversal', note: null, createdAt: '2026-12-09T10:00:00.000Z' },
+					...base.data.entries
+				],
+				entriesTruncated: true
+			}
+		});
+		const app = mount(FamilyPointsPage, { target: document.body });
+		await settle();
+		const shown = text();
+		unmount(app);
+
+		expect(shown).toContain('Paid care changed: hugs taken back');
+		expect(shown).toContain('−10');
+		expect(shown).toContain('Showing the 2 most recent entries. Older ones still count in the balance.');
+	});
+
+	it('does not mention a cut when the whole history is shown', async () => {
+		getPoints.mockResolvedValue(summary(120));
+		const app = mount(FamilyPointsPage, { target: document.body });
+		await settle();
+		const note = document.querySelector('[data-testid="points-history-truncated"]');
+		unmount(app);
+		expect(note).toBeNull();
 	});
 
 	it('shows a toast when the points cannot be loaded', async () => {

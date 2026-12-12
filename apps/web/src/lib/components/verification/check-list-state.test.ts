@@ -31,4 +31,13 @@ describe('checkListStateOf', () => {
 			expect(checkListStateOf(summary(status))).toBe('closed');
 		}
 	});
+
+	it("reads the open order's own stage when a verdict sits beside it", () => {
+		// An uploaded document is in review; the criminal record check is still
+		// a basket to pay for, then an order Credibled is working on.
+		const beside = (orderStatus: string) =>
+			({ ...(summary('review_required') as object), orderStatus }) as never;
+		expect(checkListStateOf(beside('not_started'))).toBe('unpaid');
+		expect(checkListStateOf(beside('in_progress'))).toBe('ordered');
+	});
 });

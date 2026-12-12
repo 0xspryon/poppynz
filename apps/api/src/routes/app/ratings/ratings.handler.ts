@@ -5,6 +5,7 @@
  * sees). One rating per session; rating again replaces it.
  */
 import { RatingRepo } from '@repo/db';
+import { programRules } from '@repo/env';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import {
@@ -13,7 +14,7 @@ import {
   handleNever,
   requirePermissions
 } from '@/api/lib/effect-auth';
-import { RATING_COMPLIMENTS, RATING_OPEN_DAYS, RATING_REASONS } from '@/api/lib/majordomo';
+import { RATING_COMPLIMENTS, RATING_REASONS } from '@/api/lib/majordomo';
 
 export class RatingRepoError extends Data.TaggedError('RatingRepoError')<{ cause: unknown }> {}
 export class InvalidRatingError extends Data.TaggedError('InvalidRatingError')<{
@@ -22,13 +23,17 @@ export class InvalidRatingError extends Data.TaggedError('InvalidRatingError')<{
 export class RatingSessionNotFoundError extends Data.TaggedError('RatingSessionNotFoundError')<{
   sessionId: string;
 }> {}
-export class RatingClosedError extends Data.TaggedError('RatingClosedError')<{}> {}
+export class RatingClosedError extends Data.TaggedError('RatingClosedError')<{
+  openDays: number;
+}> {}
 
 const mapRepoError = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError((cause) => new RatingRepoError({ cause })));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const UUID = /^[0-9a-f-]{36}$/i;
+// The exact shape: anything looser (36 dashes, say) reaches the database,
+// which refuses it as a uuid and turns a bad request into a 500.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const RatingBody = Schema.Struct({
   sessionId: Schema.String.pipe(Schema.pattern(UUID)),
@@ -38,14 +43,19 @@ const RatingBody = Schema.Struct({
   note: Schema.optional(Schema.NullOr(Schema.String.pipe(Schema.maxLength(1000))))
 });
 
-/** The family's completed, unrated sessions from the last RATING_OPEN_DAYS. */
+/** The family's completed, unrated sessions still open for rating (the last
+ * RATING_OPEN_DAYS days, 30 unless the environment says otherwise). A visit
+ * cancelled or in dispute isn't offered: its rating wouldn't count. */
 export const listPendingRatingsProgram = (familyUserId: string, now: Date) =>
   Effect.gen(function* () {
     const repo = yield* RatingRepo;
+    const { ratingOpenDays } = yield* programRules;
     const pending = yield* repo
-      .listPendingForFamily(familyUserId, new Date(now.getTime() - RATING_OPEN_DAYS * DAY_MS))
+      .listPendingForFamily(familyUserId, new Date(now.getTime() - ratingOpenDays * DAY_MS))
       .pipe((errors) => mapRepoError(errors));
     return {
+      // For the "visits can be rated for N days" wording on the screen.
+      openDays: ratingOpenDays,
       pending: pending.map((session) => ({
         sessionId: session.sessionId,
         contractId: session.contractId,
@@ -76,8 +86,9 @@ export const rateSessionProgram = (input: { familyUserId: string; body: unknown;
       .findRateableSession(body.sessionId, input.familyUserId)
       .pipe((errors) => mapRepoError(errors));
     if (session === null) return yield* new RatingSessionNotFoundError({ sessionId: body.sessionId });
-    if (input.now.getTime() - session.endsAt.getTime() > RATING_OPEN_DAYS * DAY_MS) {
-      return yield* new RatingClosedError();
+    const { ratingOpenDays } = yield* programRules;
+    if (input.now.getTime() - session.endsAt.getTime() > ratingOpenDays * DAY_MS) {
+      return yield* new RatingClosedError({ openDays: ratingOpenDays });
     }
     const row = yield* repo
       .upsert({
@@ -133,12 +144,15 @@ const errorToResponse = (c: HonoContext<HonoEnv>, error: RatingsError) => {
       return c.json(errorBody('INVALID_RATING', error.message), 400);
     case 'RatingSessionNotFoundError':
       return c.json(
-        errorBody('RATING_SESSION_NOT_FOUND', 'That visit isn’t one of yours, or isn’t finished yet.'),
+        errorBody(
+          'RATING_SESSION_NOT_FOUND',
+          'That visit isn’t one of yours, isn’t finished yet, or was cancelled or is in dispute.'
+        ),
         404
       );
     case 'RatingClosedError':
       return c.json(
-        errorBody('RATING_CLOSED', `Visits can be rated for ${RATING_OPEN_DAYS} days.`),
+        errorBody('RATING_CLOSED', `Visits can be rated for ${error.openDays} days.`),
         409
       );
     default:

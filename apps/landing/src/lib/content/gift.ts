@@ -100,7 +100,7 @@ export const GIFT: Localized<GiftContent> = {
         pledge: "This is a pledge, not a prepaid card. It’s paid once a suitable helper is available."
       },
       thanks: { title: "Almost there! Check your email.", text: "We’ve sent you a link to confirm your gift. Nothing goes to them until you press the button in that email.", again: "Send another gift" },
-      errors: { invalid: "Please check the details and try again.", failed: "Your gift couldn’t be sent. Please try again.", busy: "Lots of gifts are being sent right now. Please try again in a few minutes." }
+      errors: { invalid: "Please check the details and try again.", failed: "Your gift couldn’t be sent. Please try again.", busy: "Lots of gifts are being sent right now. Please try again in a couple of minutes." }
     },
     faq: {
       eyebrow: "Questions",
@@ -181,7 +181,7 @@ export const GIFT: Localized<GiftContent> = {
         pledge: "Il s’agit d’une promesse, et non d’une carte prépayée. Elle est payée lorsqu’une aide convenable est disponible."
       },
       thanks: { title: "C’est presque fini! Consultez vos courriels.", text: "Nous vous avons envoyé un lien pour confirmer votre cadeau. Rien n’est envoyé à la personne tant que vous n’avez pas appuyé sur le bouton de ce courriel.", again: "Envoyer un autre cadeau" },
-      errors: { invalid: "Veuillez vérifier les renseignements et réessayer.", failed: "Votre cadeau n’a pas pu être envoyé. Veuillez réessayer.", busy: "Beaucoup de cadeaux sont envoyés en ce moment. Veuillez réessayer dans quelques minutes." }
+      errors: { invalid: "Veuillez vérifier les renseignements et réessayer.", failed: "Votre cadeau n’a pas pu être envoyé. Veuillez réessayer.", busy: "Beaucoup de cadeaux sont envoyés en ce moment. Veuillez réessayer dans deux ou trois minutes." }
     },
     faq: {
       eyebrow: "Questions",

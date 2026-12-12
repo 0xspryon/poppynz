@@ -12,10 +12,16 @@
  * A pledge is a promise: no money is taken, held or owed, so nothing here
  * touches billing. The giver never sees what the recipient answers, and the
  * recipient never sees the giver's email. The worker sends the certificates.
+ * The giver's message is shown on the certificate page only: no email carries
+ * it, or anyone could have us send their words to any address.
+ *
+ * The form is limited per giver email and site-wide (lib/public-form-limits).
+ * A closed pledge and an expired link answer 410.
  */
 import type { SqlError } from '@effect/sql/SqlError';
 import { GiftPledgeRepo, type GiftPledge } from '@repo/db';
 import { giftPledgeStatuses } from '@repo/db/schema';
+import { programRules } from '@repo/env';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import {
@@ -25,6 +31,7 @@ import {
   requirePermissions
 } from '@/api/lib/effect-auth';
 import { Mailer, sendMailBestEffort } from '@/api/lib/mailer';
+import { publicFormLimits, retryAfterSeconds } from '@/api/lib/public-form-limits';
 import {
   parseJsonBody,
   requestValidationErrorToResponse,
@@ -36,16 +43,24 @@ export class GiftPledgeRepoError extends Data.TaggedError('GiftPledgeRepoError')
   cause: SqlError;
 }> {}
 export class GiftPledgeNotFoundError extends Data.TaggedError('GiftPledgeNotFoundError')<{}> {}
-export class GiftPledgeBusyError extends Data.TaggedError('GiftPledgeBusyError')<{}> {}
+/** The pledge was closed, or its link is too old to use. */
+export class GiftPledgeClosedError extends Data.TaggedError('GiftPledgeClosedError')<{}> {}
+/** Too many gifts from this email or across the site. */
+export class GiftPledgeRateLimitedError extends Data.TaggedError('GiftPledgeRateLimitedError')<{
+  retryAfterSeconds: number;
+}> {}
 export class GiftConfirmationMailError extends Data.TaggedError('GiftConfirmationMailError')<{
   cause: unknown;
 }> {}
 
-/** At most this many new pledges in any window, across the whole site. */
-export const GIFT_CAP = 30;
-export const GIFT_WINDOW_MS = 10 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** How far ahead a certificate can be dated. */
-const MAX_AHEAD_MS = 365 * 24 * 60 * 60 * 1000;
+const MAX_AHEAD_MS = 365 * DAY_MS;
+/** A giver who has not confirmed by then has to start again. */
+export const CONFIRM_LINK_DAYS = 30;
+/** The recipient's link works this long after the certificate was sent (or,
+ * until it is sent, after the giver confirmed). */
+export const CERTIFICATE_LINK_DAYS = 365;
 
 const OCCASIONS = [
   'just_because',
@@ -91,6 +106,11 @@ const torontoDay = (at: Date) =>
     month: '2-digit',
     day: '2-digit'
   }).format(at);
+/** Today where the day starts last (UTC-12). A visitor west of Toronto may
+ * still be on yesterday's date, and "today" is theirs. A day already past in
+ * Toronto is sent at the worker's next run. */
+const earliestToday = (at: Date) =>
+  new Date(at.getTime() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 const giftSchema = Schema.Struct({
   giverName: personName,
@@ -118,7 +138,7 @@ const validateGift = (now: Date) =>
         const at = new Date(`${input.deliverOn}T12:00:00Z`);
         const real = !Number.isNaN(at.getTime()) && at.toISOString().startsWith(input.deliverOn);
         const last = torontoDay(new Date(now.getTime() + MAX_AHEAD_MS));
-        return real && input.deliverOn >= torontoDay(now) && input.deliverOn <= last
+        return real && input.deliverOn >= earliestToday(now) && input.deliverOn <= last
           ? undefined
           : { path: ['deliverOn'], message: 'Choose a day from today to a year from now.' };
       })
@@ -131,12 +151,9 @@ export const createGiftProgram = (body: unknown, now: Date, uiOrigin: string) =>
     const input = yield* validateGift(now)(body);
     if (input.website) return { created: true as const };
     const repo = yield* GiftPledgeRepo;
-    const recent = yield* repo
-      .countSince(new Date(now.getTime() - GIFT_WINDOW_MS))
-      .pipe((errors) => mapRepoError(errors));
-    if (recent >= GIFT_CAP) return yield* Effect.fail(new GiftPledgeBusyError());
+    const { giftPledgeCap } = yield* programRules;
     const language = input.language ?? 'en';
-    const gift = yield* repo
+    const { limited, gift } = yield* repo
       .create(
         {
           giverToken: crypto.randomUUID(),
@@ -152,9 +169,15 @@ export const createGiftProgram = (body: unknown, now: Date, uiOrigin: string) =>
           deliverOn: input.deliverOn ?? null,
           language
         },
-        now
+        now,
+        publicFormLimits(now, giftPledgeCap)
       )
       .pipe((errors) => mapRepoError(errors));
+    if (limited !== null) {
+      return yield* Effect.fail(
+        new GiftPledgeRateLimitedError({ retryAfterSeconds: retryAfterSeconds(limited) })
+      );
+    }
     const mailer = yield* Mailer;
     // Without this email the gift can never be sent, so a failure is said.
     yield* mailer
@@ -179,10 +202,34 @@ const requireId = (value: string) =>
 const orNotFound = (gift: GiftPledge | null) =>
   gift === null ? Effect.fail(new GiftPledgeNotFoundError()) : Effect.succeed(gift);
 
+const olderThan = (at: Date, days: number, now: Date) =>
+  now.getTime() - at.getTime() > days * DAY_MS;
+
+/** Closed by an admin, or the recipient's link has run out. */
+const certificateClosed = (gift: GiftPledge, now: Date) => {
+  const since = gift.deliveredAt ?? gift.confirmedAt;
+  return (
+    gift.status === 'closed' || (since !== null && olderThan(since, CERTIFICATE_LINK_DAYS, now))
+  );
+};
+
+const orClosed = (now: Date) => (gift: GiftPledge) =>
+  certificateClosed(gift, now) ? Effect.fail(new GiftPledgeClosedError()) : Effect.succeed(gift);
+
 export const confirmGiftProgram = (token: string, now: Date) =>
   Effect.gen(function* () {
     const giverToken = yield* requireId(token);
     const repo = yield* GiftPledgeRepo;
+    const pending = yield* repo
+      .findForGiver(giverToken)
+      .pipe((errors) => mapRepoError(errors), Effect.flatMap(orNotFound));
+    // A link already used keeps answering (confirming again changes nothing);
+    // one never used runs out.
+    const expired =
+      pending.confirmedAt === null && olderThan(pending.createdAt, CONFIRM_LINK_DAYS, now);
+    if (pending.status === 'closed' || expired) {
+      return yield* Effect.fail(new GiftPledgeClosedError());
+    }
     const gift = yield* repo
       .confirm(giverToken, now)
       .pipe((errors) => mapRepoError(errors), Effect.flatMap(orNotFound));
@@ -200,13 +247,17 @@ const toCertificate = (gift: GiftPledge) => ({
   needsShared: gift.needsSharedAt !== null
 });
 
-export const getGiftProgram = (token: string) =>
+export const getGiftProgram = (token: string, now: Date) =>
   Effect.gen(function* () {
     const recipientToken = yield* requireId(token);
     const repo = yield* GiftPledgeRepo;
     const gift = yield* repo
       .findForRecipient(recipientToken)
-      .pipe((errors) => mapRepoError(errors), Effect.flatMap(orNotFound));
+      .pipe(
+        (errors) => mapRepoError(errors),
+        Effect.flatMap(orNotFound),
+        Effect.flatMap(orClosed(now))
+      );
     return toCertificate(gift);
   });
 
@@ -224,6 +275,17 @@ export const shareNeedsProgram = (token: string, body: unknown, now: Date) =>
     const recipientToken = yield* requireId(token);
     const input = yield* validateNeeds(body);
     const repo = yield* GiftPledgeRepo;
+    const current = yield* repo
+      .findForRecipient(recipientToken)
+      .pipe(
+        (errors) => mapRepoError(errors),
+        Effect.flatMap(orNotFound),
+        Effect.flatMap(orClosed(now))
+      );
+    // Needs are shared once. Sending again is answered like the first time,
+    // but nothing is saved and the team is not emailed again.
+    const alreadyShared = { ...toCertificate(current), needsShared: true };
+    if (current.needsSharedAt !== null) return alreadyShared;
     const gift = yield* repo
       .shareNeeds(
         recipientToken,
@@ -234,7 +296,9 @@ export const shareNeedsProgram = (token: string, body: unknown, now: Date) =>
         },
         now
       )
-      .pipe((errors) => mapRepoError(errors), Effect.flatMap(orNotFound));
+      .pipe((errors) => mapRepoError(errors));
+    // Another request shared them in the meantime.
+    if (gift === null) return alreadyShared;
     // The team hears about it. Best effort: the answer is already saved.
     const mailer = yield* Mailer;
     yield* sendMailBestEffort(
@@ -349,15 +413,27 @@ const publicErrorToResponse = (c: HonoContext<HonoEnv>, error: PublicRouteError)
         },
         502
       );
-    case 'GiftPledgeBusyError':
+    case 'GiftPledgeClosedError':
+      return c.json(
+        {
+          error: {
+            code: 'GIFT_PLEDGE_CLOSED' as const,
+            message: 'This gift is no longer available.'
+          }
+        },
+        410
+      );
+    case 'GiftPledgeRateLimitedError':
       return c.json(
         {
           error: {
             code: 'GIFT_PLEDGES_BUSY' as const,
-            message: 'Lots of gifts are being sent right now. Please try again in a few minutes.'
+            message:
+              'Lots of gifts are being sent right now. Please try again in a couple of minutes.'
           }
         },
-        429
+        429,
+        { 'Retry-After': String(error.retryAfterSeconds) }
       );
     default:
       return handleNever(c, error);
@@ -408,7 +484,7 @@ export async function confirmGiftHandler(c: HonoContext<HonoEnv>, token: string)
 }
 
 export async function getGiftHandler(c: HonoContext<HonoEnv>, token: string) {
-  const exit = await c.get('runtime').runPromiseExit(getGiftProgram(token));
+  const exit = await c.get('runtime').runPromiseExit(getGiftProgram(token, new Date()));
   return Exit.match(exit, {
     onSuccess: (value) => c.json(value),
     onFailure: (cause) => publicFailure(c, cause)

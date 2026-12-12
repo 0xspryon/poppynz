@@ -38,6 +38,29 @@ export class CareReceiptNotReadyError extends Data.TaggedError('CareReceiptNotRe
 export class WorkerFormSendError extends Data.TaggedError('WorkerFormSendError')<{
   cause: unknown;
 }> {}
+/** Asked for too often: our team already has the request. */
+export class WorkerFormLimitError extends Data.TaggedError('WorkerFormLimitError')<{}> {}
+
+/** Typed text stays on its own line of the email: it can never add a line
+ * (a forged "Booking reference: …") or, were it ever put there, a header. */
+export const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
+
+// Each request emails our team, so a receipt takes a few a day and no more.
+// Kept in memory (per API process): enough to stop a loop or a stuck button.
+export const WORKER_FORM_MAX_REQUESTS = 3;
+export const WORKER_FORM_WINDOW_MS = 24 * 60 * 60 * 1000;
+const formRequests = new Map<string, Array<number>>();
+/** For tests. */
+export const resetWorkerFormRequests = () => formRequests.clear();
+const recentFormRequests = (key: string, now: Date) => {
+  const since = now.getTime() - WORKER_FORM_WINDOW_MS;
+  for (const [id, times] of formRequests) {
+    const kept = times.filter((time) => time > since);
+    if (kept.length === 0) formRequests.delete(id);
+    else formRequests.set(id, kept);
+  }
+  return formRequests.get(key) ?? [];
+};
 
 const mapRepoError = <A, E, R>(effect: Effect.Effect<A, E | SqlError, R>) =>
   effect.pipe(
@@ -112,22 +135,28 @@ export const requestWorkerFormProgram = (
 ) =>
   Effect.gen(function* () {
     const receipt = yield* readyReceipt(viewer.id, paymentId, now);
+    const key = `${viewer.id}:${paymentId}`;
+    const recent = recentFormRequests(key, now);
+    if (recent.length >= WORKER_FORM_MAX_REQUESTS) return yield* new WorkerFormLimitError();
     const mailer = yield* Mailer;
     yield* mailer
       .sendFormSubmission({
+        // No typed text in the subject: the number comes from the payment id.
         subject: `Signed worker form requested: ${receipt.number}`,
         lines: [
           `Booking reference: ${receipt.bookingReference}`,
           `Receipt: ${receipt.number}`,
-          `Family: ${receipt.payerName} (${viewer.email})`,
-          `Helper: ${receipt.helperName}`,
+          `Family: ${oneLine(receipt.payerName)} (${oneLine(viewer.email)})`,
+          `Helper: ${oneLine(receipt.helperName)}`,
           `Visit dates: ${receipt.lines.map((line) => line.date).join(', ')}`,
-          `Funding program or form: ${program}`,
+          `Funding program or form: ${oneLine(program)}`,
           '',
           'Reply to the family with the form, or ask them to send theirs, and have the helper sign it.'
         ]
       })
       .pipe(Effect.mapError((cause) => new WorkerFormSendError({ cause })));
+    // Only a request that went out counts.
+    formRequests.set(key, [...recent, now.getTime()]);
     return { requested: true as const, reference: receipt.number };
   });
 
@@ -183,6 +212,14 @@ const errorToResponse = (c: HonoContext<HonoEnv>, error: CareReceiptError) => {
       return c.json(
         errorBody('CARE_RECEIPT_NOT_READY', 'The receipt is ready once the visits are over and paid.'),
         409
+      );
+    case 'WorkerFormLimitError':
+      return c.json(
+        errorBody(
+          'WORKER_FORM_LIMIT_REACHED',
+          'You already asked for this form. Our team will email you.'
+        ),
+        429
       );
     case 'WorkerFormSendError':
       return c.json(errorBody('WORKER_FORM_SEND_FAILED', 'Your request could not be sent.'), 502);

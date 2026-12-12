@@ -1,4 +1,5 @@
 import type { Localized } from "./types";
+import { withPolicy } from "../policy.ts";
 
 export type FamiliesContent = {
   hero: {
@@ -92,16 +93,16 @@ const en: FamiliesContent = {
   },
   fee: {
     eyebrow: "Simple, Transparent Pricing",
-    title: "The Helper’s Rate, Plus 5%. That’s It!",
-    lead: "There’s no subscription, booking fee or minimum. Helpers set their own hourly rate in CAD, and we add a 5% service fee that covers payments, agreements and support. You’ll always see the total before agreeing to anything.",
+    title: "The Helper’s Rate, Plus {{rate:family}}. That’s It!",
+    lead: "There’s no subscription, booking fee or minimum. Helpers set their own hourly rate in CAD, and we add a {{rate:family}} service fee that covers payments, agreements and support. You’ll always see the total before agreeing to anything.",
     link: "Full pricing for both sides",
     example: {
       label: "Example · 3 hours of childcare",
       rows: [
         { label: "Maria’s rate · $28/hr × 3", amount: "$84.00" },
-        { label: "Poppynz service fee · 5%", amount: "$4.20" },
+        { label: "Poppynz service fee · {{rate:family}}", amount: "{{fee:family:8400}}" },
       ],
-      totalLabel: "You pay", total: "$88.20", currency: "CAD",
+      totalLabel: "You pay", total: "{{with:family:8400}}", currency: "CAD",
     },
   },
   faq: {
@@ -111,7 +112,7 @@ const en: FamiliesContent = {
     items: [
       { q: "Who are Mom Helpers?", a: "Local people, often parents, students, retired educators or care workers, who offer everyday help in their own neighbourhood. Every one has passed identity and background checks and been approved by a Poppynz admin before appearing in search." },
       { q: "Why do I have to complete a safety check too?", a: "Helpers walk into your home. A short family verification means they only ever hear from real, verified households, it’s what makes trust run both ways. If you already have a valid check, just upload it; you only pay for a check you still need, and you see the price before you pay." },
-      { q: "How do I pay?", a: "Sessions are tracked in the app and billed at the helper’s hourly rate plus a 5% service fee, in CAD. There are no subscriptions or minimums." },
+      { q: "How do I pay?", a: "Sessions are tracked in the app and billed at the helper’s hourly rate plus a {{rate:family}} service fee, in CAD. There are no subscriptions or minimums." },
       { q: "What does the written agreement cover?", a: "Hours, rate, what the work includes, and what happens if a session runs long or is cancelled. It’s plain language and signed inside Poppynz before the first session." },
       { q: "Can I hire the same helper regularly?", a: "Yes. Most families do. You can set up recurring sessions with a helper you already have an agreement with." },
       { q: "What if something goes wrong?", a: "Message support from inside the app, a person replies. Every session, message and agreement is logged, so there is a clear record to work from." },
@@ -186,16 +187,16 @@ const fr: FamiliesContent = {
   },
   fee: {
     eyebrow: "Une tarification simple et transparente",
-    title: "Le tarif de l’aide, plus 5 %. C’est tout!",
-    lead: "Pas d’abonnement, pas de frais de réservation, pas de minimum. Les aides familiales fixent leur propre tarif horaire en CAD, et nous ajoutons des frais de service de 5 % qui couvrent les paiements, les ententes et le soutien. Vous voyez toujours le total avant de vous engager.",
+    title: "Le tarif de l’aide, plus {{rate:family}}. C’est tout!",
+    lead: "Pas d’abonnement, pas de frais de réservation, pas de minimum. Les aides familiales fixent leur propre tarif horaire en CAD, et nous ajoutons des frais de service de {{rate:family}} qui couvrent les paiements, les ententes et le soutien. Vous voyez toujours le total avant de vous engager.",
     link: "La tarification complète, des deux côtés",
     example: {
       label: "Exemple · 3 heures de garde d’enfants",
       rows: [
         { label: "Tarif de Maria · 28 $/h × 3", amount: "84,00 $" },
-        { label: "Frais de service Poppynz · 5 %", amount: "4,20 $" },
+        { label: "Frais de service Poppynz · {{rate:family}}", amount: "{{fee:family:8400}}" },
       ],
-      totalLabel: "Vous payez", total: "88,20 $", currency: "CAD",
+      totalLabel: "Vous payez", total: "{{with:family:8400}}", currency: "CAD",
     },
   },
   faq: {
@@ -205,7 +206,7 @@ const fr: FamiliesContent = {
     items: [
       { q: "Qui sont les aides familiales?", a: "Des gens de votre quartier : souvent des parents, des étudiants, des enseignants à la retraite ou des travailleurs de la santé, qui offrent un coup de main au quotidien près de chez eux. Chacun a passé les vérifications d’identité et d’antécédents et a été approuvé par un membre de l’équipe Poppynz avant d’apparaître dans la recherche." },
       { q: "Pourquoi dois-je faire une vérification de sécurité, moi aussi?", a: "Les aides entrent chez vous. Une courte vérification des familles fait qu’elles n’entendent parler que de foyers réels et vérifiés : c’est ce qui rend la confiance réciproque. Si vous avez déjà une vérification valide, téléversez-la simplement; vous ne payez que si une vérification vous manque, et vous voyez le prix avant de payer." },
-      { q: "Comment se fait le paiement?", a: "Les séances sont suivies dans l’application et facturées au tarif horaire de l’aide, plus des frais de service de 5 %, en CAD. Il n’y a ni abonnement ni minimum." },
+      { q: "Comment se fait le paiement?", a: "Les séances sont suivies dans l’application et facturées au tarif horaire de l’aide, plus des frais de service de {{rate:family}}, en CAD. Il n’y a ni abonnement ni minimum." },
       { q: "Que couvre l’entente écrite?", a: "Les heures, le tarif, ce que le travail comprend, et ce qui arrive si une séance se prolonge ou est annulée. Elle est rédigée en langage clair et signée dans Poppynz avant la première séance." },
       { q: "Puis-je faire appel à la même aide régulièrement?", a: "Oui. C’est ce que font la plupart des familles. Vous pouvez planifier des séances récurrentes avec une aide avec qui vous avez déjà une entente." },
       { q: "Et si quelque chose tourne mal?", a: "Écrivez au soutien depuis l’application, une personne vous répond. Chaque séance, message et entente est consigné, il y a donc un historique clair sur lequel s’appuyer." },
@@ -218,4 +219,4 @@ const fr: FamiliesContent = {
   },
 };
 
-export const FAMILIES: Localized<FamiliesContent> = { en, fr };
+export const FAMILIES: Localized<FamiliesContent> = withPolicy({ en, fr });

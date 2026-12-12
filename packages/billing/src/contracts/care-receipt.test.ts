@@ -3,10 +3,13 @@ import type { ContractServiceItem, SessionCharge, SessionRecord } from '@repo/db
 import { Effect } from 'effect';
 import {
   careReceiptLine,
+  careReceiptPaymentIds,
   careReceiptPdf,
   findCareReceipt,
+  type CareReceipt,
   type CareReceiptState
 } from './care-receipt';
+import { CARD_DISPUTE_LOST_FLAG, CARD_DISPUTE_OPEN_FLAG } from './money';
 import type { SessionMoney } from './session-money';
 import { at, CYCLE_1, makeWorld } from './test-world';
 
@@ -114,6 +117,101 @@ describe('the paid respite receipt', () => {
     expect(text(careReceiptPdf(result.receipt, { locale: 'fr', childName: null }))).toContain(
       'Montant pay'
     );
+  });
+});
+
+describe('which payments have a receipt (the billing page link)', () => {
+  const respiteWorld = () => captured([service('r', 'Respite care', 0, true)]);
+  const patch = (world: ReturnType<typeof makeWorld>, change: Record<string, unknown>) => {
+    const row = [...world.payments.values()][0]!;
+    world.payments.set(row.id, { ...row, ...change } as typeof row);
+    return row.id;
+  };
+  const linked = (world: ReturnType<typeof makeWorld>, now: Date, viewer = 'family-1') =>
+    world.run(
+      careReceiptPaymentIds([...world.payments.values()], viewer, now).pipe(
+        Effect.provide(world.layer)
+      ) as Effect.Effect<Set<string>>
+    );
+
+  it('links a ready receipt and one still to come, for the payer only', async () => {
+    const world = await respiteWorld();
+    const id = [...world.payments.values()][0]!.id;
+    expect([...(await linked(world, AFTER))]).toEqual([id]);
+    expect([...(await linked(world, at(CYCLE_1.captureAt, 2)))]).toEqual([id]);
+    expect((await linked(world, AFTER, 'helper-1')).size).toBe(0);
+    const standard = await captured([service('c', 'Childcare', 0, false)]);
+    expect((await linked(standard, AFTER)).size).toBe(0);
+  });
+
+  it('has no receipt, and no link, once the money went back or never arrived', async () => {
+    for (const change of [
+      { status: 'refunded' },
+      { status: 'failed' },
+      { lastError: CARD_DISPUTE_LOST_FLAG }
+    ]) {
+      const world = await respiteWorld();
+      patch(world, change);
+      expect(await receiptOf(world, AFTER)).toEqual({ state: 'none' });
+      expect((await linked(world, AFTER)).size).toBe(0);
+    }
+  });
+
+  it('keeps the link while a card dispute is open: the page says it is under review', async () => {
+    const world = await respiteWorld();
+    const id = patch(world, { lastError: CARD_DISPUTE_OPEN_FLAG });
+    expect(await receiptOf(world, AFTER)).toEqual({ state: 'pending', reason: 'under_review' });
+    expect([...(await linked(world, AFTER))]).toEqual([id]);
+  });
+});
+
+describe('the payment date and the French PDF', () => {
+  const receiptAt = async (capturedAt: Date) => {
+    const world = await captured([service('r', 'Respite care', 0, true)]);
+    const row = [...world.payments.values()][0]!;
+    world.payments.set(row.id, { ...row, capturedAt });
+    const result = await receiptOf(world, AFTER);
+    if (result.state !== 'ready') throw new Error(result.state);
+    return result.receipt;
+  };
+
+  it('is the day in the contract’s time zone, the same on the page and the PDF', async () => {
+    // 02:30 UTC on the 3rd is still the evening of the 2nd in Toronto.
+    const receipt = await receiptAt(new Date('2026-11-03T02:30:00.000Z'));
+    expect(receipt.paidOn).toBe('2026-11-02');
+    expect(text(careReceiptPdf(receipt, { locale: 'en', childName: null }))).toContain(
+      'Payment date: November 2, 2026'
+    );
+    expect(text(careReceiptPdf(receipt, { locale: 'fr', childName: null }))).toContain(
+      'Date du paiement: 2 novembre 2026'
+    );
+  });
+
+  it('translates the tax names and refund statuses in French', async () => {
+    const base = await receiptAt(new Date('2026-11-03T15:00:00.000Z'));
+    const receipt: CareReceipt = {
+      ...base,
+      taxLines: [
+        { label: 'HST (ON) 13%', taxCents: 26, registrationNumber: null },
+        { label: 'QST (QC) 9.975%', taxCents: 20, registrationNumber: null }
+      ],
+      refunds: [
+        { number: 'CN-1', status: 'succeeded', totalCents: 100, date: '2026-11-05T00:00:00.000Z' },
+        { number: 'CN-2', status: 'pending', totalCents: 100, date: '2026-11-05T00:00:00.000Z' }
+      ]
+    };
+    const fr = text(careReceiptPdf(receipt, { locale: 'fr', childName: null }));
+    // (The PDF escapes brackets.)
+    expect(fr).toContain('TVH \\(ON\\) 13 %');
+    expect(fr).toContain('TVQ \\(QC\\) 9,975 %');
+    expect(fr).not.toMatch(/HST|QST|succeeded|pending|Page 1 of/);
+    expect(fr).toContain('en cours');
+    expect(fr).toContain('Page 1 de 1');
+    const en = text(careReceiptPdf(receipt, { locale: 'en', childName: null }));
+    expect(en).toContain('HST \\(ON\\) 13%');
+    expect(en).toContain('issued');
+    expect(en).toContain('Page 1 of 1');
+    expect(en).not.toContain('succeeded');
   });
 });
 

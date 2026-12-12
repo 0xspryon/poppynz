@@ -8,6 +8,7 @@ import {
   LeveledConsoleLogger,
   reportCause,
   reportError,
+  reportProblem,
   withCronMonitor
 } from './index';
 
@@ -64,6 +65,10 @@ describe('error tracking', () => {
     reportCause(Cause.fail(new RepoFailure({ reason: 'db down' })), {
       extra: { userId: 'u1' }
     });
+    reportProblem('the Terms disagree with the settings', {
+      tags: { check: 'terms-drift' },
+      extra: { findings: ['9.3 helper service fee'] }
+    });
     console.error('worker: something broke');
     await flushErrorTracking(5_000);
 
@@ -73,6 +78,15 @@ describe('error tracking', () => {
       environment: 'staging',
       release: 'abc123',
       tags: { service: 'test-service', queue: 'provider-search' }
+    });
+
+    // A problem is a warning issue, grouped by its check whatever the details.
+    const problem = events.find((event) => event.message === 'the Terms disagree with the settings');
+    expect(problem).toMatchObject({
+      level: 'warning',
+      fingerprint: ['problem', 'terms-drift'],
+      tags: { service: 'test-service', check: 'terms-drift' },
+      extra: { findings: ['9.3 helper service fee'] }
     });
 
     const repo = events.find((event) => event.exception?.values?.[0]?.type === 'RepoFailure');

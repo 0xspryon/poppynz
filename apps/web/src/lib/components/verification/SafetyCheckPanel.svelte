@@ -86,7 +86,7 @@
 	// confirm would, rather than leave a stale "Pay $X" button that only
 	// gets Stripe's "already succeeded" error.
 	$effect(() => {
-		if (!SETTLED_STATUSES.has(summary.verification.status)) return;
+		if (!SETTLED_STATUSES.has(summary.orderStatus ?? summary.verification.status)) return;
 		const current = untrack(() => payment);
 		if (!current) return;
 		payment = null;
@@ -97,7 +97,10 @@
 	// UAT: a paid order Credibled hasn't placed yet still reads
 	// `payment_pending` — but the money is in, so say so.
 	const paid = $derived(status === 'payment_pending' && summary.verification.paymentReceived);
-	const canStart = $derived(status === 'not_started');
+	// Where the check list stands. An open order has its own stage even with a
+	// verdict beside it (an uploaded document awaiting review, say).
+	const listStage = $derived(summary.orderStatus ?? status);
+	const canStart = $derived(listStage === 'not_started');
 	// The Credibled card only earns its place when there is something to
 	// order: a family's gate is upload-only, so they see the documents link
 	// alone rather than an empty check list.
@@ -114,7 +117,7 @@
 		const chosen = basket.length > 0;
 		const ordered = listState === 'ordered';
 		const finished =
-			status === 'in_progress' || status === 'review_required' || status === 'verified';
+			listStage === 'in_progress' || listStage === 'review_required' || listStage === 'verified';
 		const choose: GuideState = chosen ? 'done' : 'current';
 		const pay: GuideState = ordered ? 'done' : chosen ? 'current' : 'todo';
 		const complete: GuideState = finished ? 'done' : ordered ? 'current' : 'todo';
@@ -133,7 +136,7 @@
 				state: complete,
 				title: m.verify_guide_complete_title(),
 				text:
-					status === 'invited'
+					listStage === 'invited'
 						? m.verify_guide_complete_text_invited()
 						: finished
 							? m.verify_guide_complete_text_done()

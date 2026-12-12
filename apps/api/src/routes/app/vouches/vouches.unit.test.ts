@@ -977,11 +977,35 @@ describe('startOfferedVouchesProgram (an inviter offered to vouch)', () => {
     });
   });
 
-  it('skips quietly when the inviter cannot vouch yet or one is already open', async () => {
+  it('keeps the offer on the helper\'s list when the inviter cannot vouch yet', async () => {
     const created: Array<unknown> = [];
-    expect(await run([offer()], { approved: { [voucher.id]: false }, onCreate: (i) => created.push(i) })).toBe(0);
-    expect(await run([offer()], { openPair: dummyVouch, onCreate: (i) => created.push(i) })).toBe(0);
+    const undelivered: Array<UndeliveredVouchRequest> = [];
+    const options = {
+      approved: { [voucher.id]: false },
+      undelivered,
+      onCreate: (i: unknown) => created.push(i)
+    };
+    expect(await run([offer()], options)).toBe(0);
     expect(created).toEqual([]);
+    expect(undelivered).toHaveLength(1);
+    expect(undelivered[0]).toMatchObject({
+      applicantUserId: applicant.id,
+      voucherEmail: voucher.email.toLowerCase(),
+      relationship: 'She cared for our kids for two years'
+    });
+    // Run again (two invites from the same person): still one.
+    expect(await run([offer()], options)).toBe(0);
+    expect(undelivered).toHaveLength(1);
+  });
+
+  it('leaves a request that is already open as it is', async () => {
+    const created: Array<unknown> = [];
+    const undelivered: Array<UndeliveredVouchRequest> = [];
+    expect(
+      await run([offer()], { openPair: dummyVouch, undelivered, onCreate: (i) => created.push(i) })
+    ).toBe(0);
+    expect(created).toEqual([]);
+    expect(undelivered).toEqual([]);
   });
 
   it('does nothing for a family account or when nobody offered', async () => {

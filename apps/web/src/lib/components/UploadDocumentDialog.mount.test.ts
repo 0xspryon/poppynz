@@ -89,9 +89,27 @@ describe('UploadDocumentDialog: expiry from the issue date', () => {
 		document.querySelector<HTMLInputElement>('[data-testid="expiry-override"]')!.click();
 		flushSync();
 		expect(dateInputs()).toHaveLength(2);
+		// Within the type's 3 years from today.
+		const printed = new Date();
+		printed.setUTCFullYear(printed.getUTCFullYear() + 1);
+		const day = printed.toISOString().slice(0, 10);
+		setValue(dateInputs()[1]!, day);
+		submitButton().click();
+		expect(onsubmit.mock.calls[0]?.[0].expiryDate).toBe(new Date(day).toISOString());
+		unmount(app);
+	});
+
+	it('does not send a First Aid expiry later than the certificate can run', () => {
+		const onsubmit = vi.fn();
+		const app = render(firstAid, onsubmit);
+		chooseFile();
+		document.querySelector<HTMLInputElement>('[data-testid="expiry-override"]')!.click();
+		flushSync();
 		setValue(dateInputs()[1]!, '2099-06-30');
 		submitButton().click();
-		expect(onsubmit.mock.calls[0]?.[0].expiryDate).toBe(new Date('2099-06-30').toISOString());
+		// The date field's own limit stops the form.
+		expect(dateInputs()[1]!.max).not.toBe('');
+		expect(onsubmit).not.toHaveBeenCalled();
 		unmount(app);
 	});
 

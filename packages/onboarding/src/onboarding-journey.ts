@@ -3,16 +3,18 @@ import {
   ApprovalRepo,
   ApprovalRequestRepo,
   CheckOrderRepo,
+  KycDocumentTypeRepo,
   ServiceNeededRepo,
   UserProfileRepo,
   type ApprovalRequest,
+  type KycDocumentType,
   type SafeUserProfile
 } from '@repo/db';
 import type { MissingProfileField } from '@repo/mail';
 import { journeyStepPaths } from '@repo/mail/journey-paths';
 import { Effect } from 'effect';
-import { loadOneHelperVetting } from './helper-vetting';
-import { loadChecklist, type DocumentChecklistEntry } from './onboarding-checklist';
+import { loadOneHelperVetting, type HelperVetting } from './helper-vetting';
+import { loadChecklistWithTypes, type DocumentChecklistEntry } from './onboarding-checklist';
 import { paidCheckStatuses, type ApplicantRole } from './approval-readiness';
 
 export const profileMissingFields = (
@@ -216,16 +218,29 @@ journeyStepPaths satisfies {
   'service-provider': Record<HelperStepKey, string>;
 };
 
+/** Facts a caller listing many people has already read, so each journey
+ * doesn't read them again: the document types (the same for everyone) and,
+ * for a helper, their vetting (`loadHelperVetting` reads it for all at once). */
+export type JourneyPreload = { types?: Array<KycDocumentType>; vetting?: HelperVetting };
+
 /** What both journeys need besides their role-specific facts. */
-const loadShared = (userId: string, role: 'family' | 'service-provider') =>
+const loadShared = (
+  userId: string,
+  role: 'family' | 'service-provider',
+  preload: JourneyPreload = {}
+) =>
   Effect.gen(function* () {
     const profiles = yield* UserProfileRepo;
     const approvals = yield* ApprovalRepo;
     const requests = yield* ApprovalRequestRepo;
-    const [profile, checklistResult, approval, latestRequest, beingChecked] = yield* Effect.all(
+    // The profile first: no profile means no journey, and the checklist
+    // reuses it rather than reading it again.
+    const profile = yield* profiles.findByUserId(userId);
+    const types =
+      preload.types ?? (yield* KycDocumentTypeRepo.pipe(Effect.flatMap((repo) => repo.listActive())));
+    const [checklistResult, approval, latestRequest, beingChecked] = yield* Effect.all(
       [
-        profiles.findByUserId(userId),
-        loadChecklist(userId, role),
+        loadChecklistWithTypes(types, role)(userId, profile),
         approvals
           .findCurrentByUserId(userId)
           .pipe(Effect.catchTag('DBNotFoundError', () => Effect.succeed(null))),
@@ -254,12 +269,12 @@ const loadShared = (userId: string, role: 'family' | 'service-provider') =>
  * endpoint shows and what the onboarding mails say. Fails with
  * DBNotFoundError when the helper has no profile.
  */
-export const loadHelperJourney = (userId: string) =>
+export const loadHelperJourney = (userId: string, preload: JourneyPreload = {}) =>
   Effect.gen(function* () {
     const [shared, vetting, payoutsReady] = yield* Effect.all(
       [
-        loadShared(userId, 'service-provider'),
-        loadOneHelperVetting(userId),
+        loadShared(userId, 'service-provider', preload),
+        preload.vetting ? Effect.succeed(preload.vetting) : loadOneHelperVetting(userId),
         // Same rule as the Payouts page and its sidebar badge: only an account
         // with the configured provider counts.
         hasReadyPayoutAccount(userId)
@@ -281,11 +296,11 @@ export const loadHelperJourney = (userId: string) =>
 
 /** A family's journey and the facts it was built from. Fails with
  * DBNotFoundError when the family has no profile. */
-export const loadFamilyJourney = (userId: string) =>
+export const loadFamilyJourney = (userId: string, preload: JourneyPreload = {}) =>
   Effect.gen(function* () {
     const needsRepo = yield* ServiceNeededRepo;
     const [shared, needs] = yield* Effect.all(
-      [loadShared(userId, 'family'), needsRepo.listByUserId(userId)],
+      [loadShared(userId, 'family', preload), needsRepo.listByUserId(userId)],
       { concurrency: 'unbounded' }
     );
     const { profile, checklistResult, beingChecked } = shared;

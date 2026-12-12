@@ -17,6 +17,8 @@
 	} from '$lib/api/admin-onboarding';
 	import {
 		adminOnboardingErrorMessage,
+		approvedButOwes,
+		canRemind,
 		contactMethodLabel,
 		daysBetween,
 		formatDays,
@@ -31,6 +33,8 @@
 
 	let data = $state<AdminOnboardingData | null>(null);
 	let loading = $state(true);
+	/** The first load failed: nothing to show but a way to try again. */
+	let failed = $state(false);
 	let busy = $state(false);
 
 	let role = $state<'all' | 'family' | 'service-provider'>('all');
@@ -52,9 +56,17 @@
 		loading = false;
 		if (result.ok) {
 			data = result.data;
+			failed = false;
 		} else {
+			// A failed refresh keeps the list already on screen.
+			failed = data === null;
 			toast.error(adminOnboardingErrorMessage(result.error));
 		}
+	}
+
+	async function retry() {
+		loading = true;
+		await load();
 	}
 
 	$effect(() => {
@@ -74,12 +86,7 @@
 		);
 	});
 
-	const canRemind = (applicant: OnboardingApplicant) =>
-		!applicant.banned &&
-		!applicant.reminders.unsubscribed &&
-		!applicant.reminders.bounced &&
-		stageKind(applicant) === 'their_move';
-
+	// The reminder is the new-applicant mail: not for someone already approved.
 	async function confirmReminder() {
 		if (!reminding || busy) return;
 		busy = true;
@@ -180,6 +187,16 @@
 {#if loading}
 	<div class="flex justify-center py-16">
 		<span class="loading loading-lg loading-spinner text-primary"></span>
+	</div>
+{:else if failed}
+	<div
+		class="rounded-xl border border-card-border bg-base-100 p-10 text-center"
+		data-testid="onboarding-load-failed"
+	>
+		<p class="text-sm text-base-content-muted">{m.admin_onboarding_load_failed()}</p>
+		<button type="button" class="btn btn-primary btn-sm mt-4" onclick={() => void retry()}>
+			{m.common_retry()}
+		</button>
 	</div>
 {:else if data}
 	<section class="mb-6" data-testid="lead-times">
@@ -327,6 +344,13 @@
 										days: daysBetween(applicant.dates.signedUp, applicant.dates.approved)
 									})})</span
 								>
+								{#if applicant.dates.revoked}
+									<span class="text-error" data-testid="approval-revoked"
+										>· {m.admin_onboarding_revoked_on({
+											date: formatDate(applicant.dates.revoked)
+										})}</span
+									>
+								{/if}
 							{:else}—{/if}
 						</dd>
 						<dt class="text-outline">{m.admin_onboarding_milestone_first_care()}</dt>

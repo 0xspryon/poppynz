@@ -1,7 +1,7 @@
 import { makeMailerTest, MailerError, type FormSubmissionMail } from '@repo/mail';
 import type { ContractServiceItem } from '@repo/db';
 import { Cause, Effect, Exit, Layer, Option } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   at,
   CYCLE_1,
@@ -10,7 +10,11 @@ import {
 import {
   careReceiptPdfProgram,
   careReceiptProgram,
-  requestWorkerFormProgram
+  oneLine,
+  requestWorkerFormProgram,
+  resetWorkerFormRequests,
+  WORKER_FORM_MAX_REQUESTS,
+  WORKER_FORM_WINDOW_MS
 } from './care-receipts';
 
 const AFTER = new Date('2026-11-06T12:00:00.000Z');
@@ -33,6 +37,8 @@ const paidWorld = async () => {
 };
 const failure = (exit: Exit.Exit<unknown, { _tag: string }>) =>
   Exit.isFailure(exit) ? Option.getOrThrow(Cause.failureOption(exit.cause))._tag : 'success';
+
+beforeEach(() => resetWorkerFormRequests());
 
 describe('care receipts', () => {
   it('gives the family its receipt, and anyone else nothing', async () => {
@@ -83,5 +89,50 @@ describe('care receipts', () => {
     expect(
       failure(await request(() => Effect.fail(new MailerError({ cause: new Error('down') }))))
     ).toBe('WorkerFormSendError');
+  });
+
+  it('keeps typed text on one line, out of the subject, and bounds repeats', async () => {
+    const { world, paymentId } = await paidWorld();
+    const sent: Array<FormSubmissionMail> = [];
+    let down = false;
+    const layer = Layer.merge(
+      world.layer,
+      makeMailerTest({
+        sendFormSubmission: (mail) =>
+          down
+            ? Effect.fail(new MailerError({ cause: new Error('down') }))
+            : Effect.sync(() => void sent.push(mail))
+      })
+    );
+    const request = (program: string, now: Date) =>
+      Effect.runPromiseExit(
+        requestWorkerFormProgram(
+          { id: 'family-1', email: 'fam@example.test' },
+          paymentId,
+          program,
+          now
+        ).pipe(Effect.provide(layer))
+      );
+
+    expect(oneLine(' Passport\r\nBcc: x@example.test\n\tBooking reference: fake ')).toBe(
+      'Passport Bcc: x@example.test Booking reference: fake'
+    );
+    expect(failure(await request('Passport\r\nBooking reference: fake', AFTER))).toBe('success');
+    expect(sent[0]!.subject).not.toMatch(/[\r\n]|Passport/);
+    expect(sent[0]!.lines.every((line) => !/[\r\n]/.test(line))).toBe(true);
+    expect(sent[0]!.lines.filter((line) => line.startsWith('Booking reference:'))).toHaveLength(1);
+
+    // A send that failed is not counted against the family.
+    down = true;
+    expect(failure(await request('Passport', AFTER))).toBe('WorkerFormSendError');
+    down = false;
+    for (let i = 1; i < WORKER_FORM_MAX_REQUESTS; i += 1) {
+      expect(failure(await request('Passport', AFTER))).toBe('success');
+    }
+    expect(failure(await request('Passport', AFTER))).toBe('WorkerFormLimitError');
+    expect(sent).toHaveLength(WORKER_FORM_MAX_REQUESTS);
+    // The window passes, and it can be asked again.
+    const later = new Date(AFTER.getTime() + WORKER_FORM_WINDOW_MS + 1);
+    expect(failure(await request('Passport', later))).toBe('success');
   });
 });

@@ -1,4 +1,4 @@
-import { Config, ConfigError, Either } from 'effect';
+import { Config, ConfigError, Effect, Either } from 'effect';
 
 export const appEnvironments = ['dev', 'staging', 'production'] as const;
 export type AppEnvironment = (typeof appEnvironments)[number];
@@ -546,6 +546,38 @@ export const payoutsConfig = Config.all({
   ),
   refreshAfterMinutes: Config.integer('PAYOUTS_REFRESH_AFTER_MINUTES').pipe(Config.withDefault(60))
 });
+
+// Program rules that hold a tester up on staging (Majordomo, hugs, ratings,
+// gifts, the public forms). The defaults are the rules as Kay set them
+// (2026-12-11) and what production runs; staging can shorten a wait or raise
+// a cap without a code change. The rules themselves live in
+// @repo/onboarding/majordomo and @repo/points, whose constants are these
+// defaults (packages/onboarding/src/program-rules.test.ts keeps them equal).
+// Same posture as the fees: a malformed value is a ConfigError, never a
+// silent default.
+export const programRulesConfig = Config.all({
+  // Paid care a helper needs before applying for Majordomo.
+  majordomoMinPaidHours: wholeNumber('MAJORDOMO_MIN_PAID_HOURS', 100, 0, 10_000, 'hours'),
+  // Time on Poppynz before applying (hugs can skip it).
+  majordomoMinTenureDays: wholeNumber('MAJORDOMO_MIN_TENURE_DAYS', 90, 0, 3650, 'days'),
+  // How long after a visit ends a family may still rate it.
+  ratingOpenDays: wholeNumber('RATING_OPEN_DAYS', 30, 1, 365, 'days'),
+  // Hugs for paid care are added this long after the visit ends.
+  pointsSettleDays: wholeNumber('POINTS_SETTLE_DAYS', 7, 0, 90, 'days'),
+  // A gift dated for a day is emailed from this hour, Toronto time.
+  giftDeliveryHour: wholeNumber('GIFT_DELIVERY_HOUR', 8, 0, 23, 'hours'),
+  // Submissions a public form takes per minute, across the whole site. (Each
+  // email address is also limited: apps/api/src/lib/public-form-limits.ts.)
+  daycareWaitlistCap: wholeNumber('DAYCARE_WAITLIST_CAP', 15, 1, 100_000, 'sign-ups'),
+  giftPledgeCap: wholeNumber('GIFT_PLEDGE_CAP', 15, 1, 100_000, 'gifts')
+});
+export type ProgramRules = Config.Config.Success<typeof programRulesConfig>;
+
+/** The program rules; a malformed setting fails loudly (a defect, logged). */
+export const programRules = programRulesConfig.pipe(
+  Effect.tapError((error) => Effect.logError('[rules] program rule settings are invalid', error)),
+  Effect.orDie
+);
 
 // Staging UAT: the ready-made accounts and the admin billing fast-forward.
 export * from './uat';

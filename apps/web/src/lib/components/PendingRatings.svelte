@@ -24,6 +24,8 @@
 	let reason = $state<RatingReason | null>(null);
 	let note = $state('');
 	let sending = $state(false);
+	/** How long a visit stays open for rating (the server's setting). */
+	let openDays = $state<number | null>(null);
 
 	const COMPLIMENT_LABEL: Record<RatingCompliment, () => string> = {
 		on_time: m.rating_compliment_on_time,
@@ -44,7 +46,10 @@
 
 	async function load() {
 		const result = await listPendingRatings();
-		if (result.ok) pending = result.data.pending;
+		if (result.ok) {
+			pending = result.data.pending;
+			openDays = result.data.openDays;
+		}
 	}
 
 	onMount(() => {
@@ -85,7 +90,11 @@
 			pending = pending.filter((visit) => visit.sessionId !== rating?.sessionId);
 			rating = null;
 		} else {
-			toast.error(result.error.code === 'RATING_CLOSED' ? m.ratings_closed() : m.ratings_error());
+			toast.error(
+				result.error.code === 'RATING_CLOSED' && openDays !== null
+					? m.ratings_closed({ days: openDays })
+					: m.ratings_error()
+			);
 		}
 	}
 </script>

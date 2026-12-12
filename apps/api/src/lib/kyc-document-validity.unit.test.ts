@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   documentExpiredMessage,
+  expiryTooLateMessage,
   isCriminalRecordCheck,
   resolveDocumentValidity
 } from './kyc-document-validity';
@@ -50,6 +51,29 @@ describe('resolveDocumentValidity', () => {
     expect(
       resolveDocumentValidity({ ...base, type: firstAid, issuedOn: '2025-02-28', expiryDate: null })
     ).toEqual({ ok: true, expiryDate: new Date('2028-02-28T00:00:00.000Z') });
+  });
+
+  it('refuses a typed First Aid expiry later than 3 years after the issue date', () => {
+    expect(
+      resolveDocumentValidity({
+        ...base,
+        type: firstAid,
+        issuedOn: '2025-02-28',
+        expiryDate: new Date('2028-03-01T00:00:00.000Z')
+      })
+    ).toEqual({ ok: false, message: expiryTooLateMessage(36) });
+  });
+
+  it('refuses a typed First Aid expiry more than 3 years from today when no issue date is given', () => {
+    const typed = (date: string) =>
+      resolveDocumentValidity({
+        ...base,
+        type: firstAid,
+        issuedOn: null,
+        expiryDate: new Date(`${date}T00:00:00.000Z`)
+      });
+    expect(typed('2029-12-04').ok).toBe(true);
+    expect(typed('2029-12-05')).toEqual({ ok: false, message: expiryTooLateMessage(36) });
   });
 
   it('keeps the expiry printed on the card when one is typed', () => {

@@ -129,7 +129,8 @@ export const getAgreementToSignProgram = (
       terms: { ...pending, timeZone: pending.timeZone },
       locale,
       revision: familySigned?.templateVersion ?? null,
-      today: todayIn(pending.timeZone)
+      today: todayIn(pending.timeZone),
+      providerCommissionBps: familySigned?.providerCommissionBps ?? null
     });
     return { agreement: toSignResponse(rendered, pending.version, 'helper') };
   });

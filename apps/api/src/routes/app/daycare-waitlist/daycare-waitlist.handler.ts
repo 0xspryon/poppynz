@@ -8,17 +8,24 @@
  *                                       every live sign-up, as JSON, or as a
  *                                       spreadsheet with ?format=csv
  *
- * The public route needs no account. Signing up again with the same role and
- * email updates the earlier sign-up instead of adding a second one. A filled
- * honeypot field (`website`, hidden from people) is accepted and dropped, so
- * bots get no signal.
+ * The public route needs no account, so nobody has proved the email is
+ * theirs. The first sign-up for a role and email therefore stands: a later
+ * one with the same email is answered the same way but changes nothing (it
+ * cannot overwrite someone's details or consent) and is not sent to the team
+ * again. Someone who wants their sign-up changed writes to support.
+ *
+ * The form is limited per email and site-wide (lib/public-form-limits). A
+ * filled honeypot field (`website`, hidden from people) is accepted and
+ * dropped, so bots get no signal.
  */
 import type { SqlError } from '@effect/sql/SqlError';
 import { DaycareWaitlistRepo, type DaycareWaitlistEntry, type DaycareWaitlistInput } from '@repo/db';
+import { programRules } from '@repo/env';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import { FormsSheet } from '@/api/lib/forms-sheet';
 import { Mailer, sendMailBestEffort } from '@/api/lib/mailer';
+import { publicFormLimits, retryAfterSeconds } from '@/api/lib/public-form-limits';
 import {
   authErrorToResponse,
   authenticate,
@@ -35,12 +42,10 @@ export class DaycareWaitlistRepoError extends Data.TaggedError('DaycareWaitlistR
   cause: SqlError;
 }> {}
 
-/** Too many sign-ups site-wide in the last few minutes: probably a bot. */
-export class DaycareWaitlistBusyError extends Data.TaggedError('DaycareWaitlistBusyError')<{}> {}
-
-/** At most this many sign-ups (new or updated) in any window, across the whole site. */
-export const WAITLIST_CAP = 20;
-export const WAITLIST_WINDOW_MS = 10 * 60 * 1000;
+/** Too many sign-ups from this email or across the site. */
+export class DaycareWaitlistRateLimitedError extends Data.TaggedError(
+  'DaycareWaitlistRateLimitedError'
+)<{ retryAfterSeconds: number }> {}
 
 const mapRepoError = <A, R>(effect: Effect.Effect<A, SqlError, R>) =>
   effect.pipe(Effect.mapError((cause) => new DaycareWaitlistRepoError({ cause })));
@@ -150,12 +155,18 @@ export const signUpProgram = (body: unknown, now: Date) =>
     const input = yield* validateSignUp(body);
     if (input.website) return { joined: true as const };
     const repo = yield* DaycareWaitlistRepo;
-    const recent = yield* repo
-      .countSince(new Date(now.getTime() - WAITLIST_WINDOW_MS))
-      .pipe((errors) => mapRepoError(errors));
-    if (recent >= WAITLIST_CAP) return yield* Effect.fail(new DaycareWaitlistBusyError());
+    const { daycareWaitlistCap } = yield* programRules;
     const entry = toWaitlistInput(input);
-    yield* repo.upsert(entry, now).pipe((errors) => mapRepoError(errors));
+    const { limited, added } = yield* repo
+      .add(entry, now, publicFormLimits(now, daycareWaitlistCap))
+      .pipe((errors) => mapRepoError(errors));
+    if (limited !== null) {
+      return yield* Effect.fail(
+        new DaycareWaitlistRateLimitedError({ retryAfterSeconds: retryAfterSeconds(limited) })
+      );
+    }
+    // Already on the list: the first sign-up stands and the team has it.
+    if (!added) return { joined: true as const };
     // A copy goes to the forms inbox. Best effort: the sign-up is already saved.
     const mailer = yield* Mailer;
     yield* sendMailBestEffort('daycare waitlist', mailer.sendFormSubmission(waitlistMail(entry)));
@@ -195,15 +206,17 @@ const signUpErrorToResponse = (c: HonoContext<HonoEnv>, error: SignUpRouteError)
       return requestValidationErrorToResponse(c, error);
     case 'DaycareWaitlistRepoError':
       return repoErrorResponse(c);
-    case 'DaycareWaitlistBusyError':
+    case 'DaycareWaitlistRateLimitedError':
       return c.json(
         {
           error: {
             code: 'DAYCARE_WAITLIST_BUSY' as const,
-            message: 'Lots of people are signing up right now. Please try again in a few minutes.'
+            message:
+              'Lots of people are signing up right now. Please try again in a couple of minutes.'
           }
         },
-        429
+        429,
+        { 'Retry-After': String(error.retryAfterSeconds) }
       );
     default:
       return handleNever(c, error);

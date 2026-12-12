@@ -167,7 +167,7 @@ const run = async <A>(
   };
   const notFound = Effect.fail(new DBNotFoundError({ entity: 'x', value: '' } as never));
   const fails = Effect.fail(new MailerError({ cause: 'down' } as never));
-  const unused = {} as never;
+  const unused = {} as Record<string, never>;
   // A small stand-in for the table, so a rerun sees what the first run did.
   const sent = new Map((input.candidates ?? []).map((c) => [c.userId, c.remindersSent]));
   const layer = Layer.mergeAll(
@@ -258,13 +258,14 @@ const run = async <A>(
     } as never),
     EmptyVouchRepoTest,
     makeApplicantInterviewRepoTest({
-      listLiveForApplicants: (userIds) =>
+      ...unused,
+      listLiveForApplicants: (userIds: ReadonlyArray<string>) =>
         Effect.succeed(
           input.vetted
             ? userIds.map((applicantUserId) => ({ applicantUserId, createdAt: now }) as never)
             : []
         )
-    }),
+    } as never),
     makePaymentsTest({ provider: 'stripe' }),
     makePayoutAccountRepoTest({
       findByUserId: () =>

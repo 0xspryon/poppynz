@@ -3,15 +3,27 @@
  * standing sweep in the worker).
  */
 import { ApprovalRepo, MajordomoRepo, RatingRepo, SafetyVerificationRepo } from '@repo/db';
+import { programRules } from '@repo/env';
 import { Effect } from 'effect';
 import {
   MAJORDOMO_CLEAN_RECORD_DAYS,
   RATING_WINDOW,
   summariseRatings,
   type MajordomoFacts,
+  type MajordomoRules,
   type RatingSummary
 } from './majordomo';
 import { hasVerifiedVulnerableSectorCheck, isVerified, toDateOnly } from './safety-verification';
+
+/** This environment's Majordomo rules (staging may shorten the waits). */
+export const majordomoRules = programRules.pipe(
+  Effect.map(
+    (rules): MajordomoRules => ({
+      minPaidMinutes: rules.majordomoMinPaidHours * 60,
+      minTenureDays: rules.majordomoMinTenureDays
+    })
+  )
+);
 
 /** A helper's rating summary over their most recent ratings. */
 export const loadRatingSummary = (helperUserId: string) =>

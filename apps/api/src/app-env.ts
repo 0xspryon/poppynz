@@ -21,6 +21,7 @@ import type {
   KycDocumentTypeRepo,
   OnboardingMailRepo,
   DaycareWaitlistRepo,
+  GiftPledgeRepo,
   PointsRepo,
   AdminOnboardingRepo,
   RatingRepo,
@@ -78,6 +79,7 @@ export type AppServices =
   | SessionRepo
   | OnboardingMailRepo
   | DaycareWaitlistRepo
+  | GiftPledgeRepo
   | PointsRepo
   | AdminOnboardingRepo
   | RatingRepo

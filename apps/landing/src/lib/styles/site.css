@@ -78,6 +78,9 @@ figure,blockquote{margin:0}
 .btn-primary-15:hover{background:#1FA6F3;color:#fff;transform:translateY(-2px) scale(1.02)}
 .btn-primary-14{display:inline-block;padding:14px 26px;border-radius:999px;background:#37B5FF;color:#fff;font:600 15px 'Inter',sans-serif;box-shadow:0 10px 24px -10px rgba(55,181,255,.65)}
 .btn-primary-14:hover{background:#1FA6F3;color:#fff;transform:translateY(-2px) scale(1.02)}
+.gift-cta{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;padding:15px 28px;border-radius:999px;background:#B01B80;color:#fff;font:600 17px 'Inter',sans-serif}
+.gift-cta:hover{background:#8A1464;color:#fff;transform:translateY(-2px)}
+.gift-cta i{font-size:24px}
 .btn-outline{display:inline-block;padding:15px 26px;border-radius:8px;border:1.5px solid #1A3375;color:#1A3375;font:600 16px 'Inter',sans-serif}
 .btn-outline:hover{background:#ECF4FF}
 .btn-outline-14{display:inline-block;padding:14px 24px;border-radius:8px;border:1.5px solid #1A3375;color:#1A3375;font:600 16px 'Inter',sans-serif}
@@ -177,6 +180,8 @@ figure,blockquote{margin:0}
 .brand:hover img{transform:rotate(-10deg) scale(1.1)}
 .hdr nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;flex:1 1 auto}
 .menu-btn{display:none}
+/* Too many tabs for one row on a laptop: the menu gets its own. */
+@media (min-width:761px) and (max-width:1599px){.hdr nav{order:3;flex-basis:100%}}
 @media (max-width:760px){
 .hdr{padding:10px 16px;gap:8px}
 .hdr .brand{margin-right:auto}
@@ -193,6 +198,9 @@ figure,blockquote{margin:0}
 .hdr nav a:hover{background:#ECF4FF}
 .hdr nav a.club{color:#A5106F;font-weight:600}
 .hdr nav a.club:hover{background:#FCE3F4}
+.hdr nav a.gift{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#B01B80;color:#fff;font-weight:600}
+.hdr nav a.gift:hover,.hdr nav a.gift.active{background:#8A1464;color:#fff}
+.hdr nav a.gift i{font-size:18px}
 .hdr nav a:focus{outline:none;box-shadow:0 0 0 3px rgba(55,181,255,.15)}
 .badge-new{display:inline-flex;align-items:center;margin-left:6px;padding:2px 6px;border-radius:999px;background:#FCE3F4;color:#A5106F;font:700 10px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;animation:wiggle-badge 2s ease-in-out infinite}
 .hdr-actions{display:flex;align-items:center;gap:12px}

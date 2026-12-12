@@ -10,6 +10,7 @@ import { approvalRoute } from './approval/approval';
 import { billingRoute } from './billing/billing';
 import { unsubscribeRoute } from './unsubscribe/unsubscribe';
 import { adminDaycareWaitlistRoute, daycareWaitlistRoute } from './daycare-waitlist/daycare-waitlist';
+import { adminGiftPledgesRoute, giftPledgesRoute } from './gift-pledges/gift-pledges';
 import { adminPointsRoute, pointsRoute } from './points/points';
 import { uploadRoute } from './uploads/upload';
 import { servicesOfferedRoute } from './me/services-offered';
@@ -108,6 +109,8 @@ export const appRoutes = new Hono<HonoEnv>()
   .route('/unsubscribe', unsubscribeRoute)
   .route('/daycare-waitlist', daycareWaitlistRoute)
   .route('/admin/daycare-waitlist', adminDaycareWaitlistRoute)
+  .route('/gift-pledges', giftPledgesRoute)
+  .route('/admin/gift-pledges', adminGiftPledgesRoute)
   .route('/points', pointsRoute)
   .route('/admin/points', adminPointsRoute)
   .route('/uploads', uploadRoute);

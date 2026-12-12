@@ -16,6 +16,7 @@ export type PageKey =
 	| 'safety'
 	| 'daycare'
 	| 'respite'
+	| 'gift'
 	| 'blog'
 	| 'privacy'
 	| 'terms'
@@ -42,6 +43,10 @@ export const PAGES: Record<PageKey, { slug: Localized<string>; title: Localized<
 	respite: {
 		slug: { en: 'respite-care', fr: 'soins-de-repit' },
 		title: { en: 'Respite care', fr: 'Soins de répit' }
+	},
+	gift: {
+		slug: { en: 'gift-of-help', fr: 'offrir-de-l-aide' },
+		title: { en: 'Give the Gift of Help', fr: 'Offrir un coup de main' }
 	},
 	blog: { slug: { en: 'blog', fr: 'blogue' }, title: { en: 'Blog', fr: 'Blogue' } },
 	privacy: {

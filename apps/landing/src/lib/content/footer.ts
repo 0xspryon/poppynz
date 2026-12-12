@@ -27,7 +27,7 @@ export const FOOTER: Localized<FooterContent> = {
     email: "support@poppynz.com",
     columns: [
       { heading: "Poppynz", links: [
-        { label: "For families", page: "families" }, { label: "For helpers", page: "helpers" }, { label: "Respite care", page: "respite" },
+        { label: "For families", page: "families" }, { label: "For helpers", page: "helpers" }, { label: "Respite care", page: "respite" }, { label: "Gift a Helper", page: "gift" },
         { label: "Safety & trust", page: "safety" }, { label: "Daycare waitlist", page: "daycare" },
         { label: "Pricing & fees", page: "families", hash: "fees" }, { label: "Blog", page: "blog" } ] },
       { heading: "Support", links: [
@@ -48,7 +48,7 @@ export const FOOTER: Localized<FooterContent> = {
     email: "support@poppynz.com",
     columns: [
       { heading: "Poppynz", links: [
-        { label: "Pour les familles", page: "families" }, { label: "Pour les aides", page: "helpers" }, { label: "Soins de répit", page: "respite" },
+        { label: "Pour les familles", page: "families" }, { label: "Pour les aides", page: "helpers" }, { label: "Soins de répit", page: "respite" }, { label: "Offrir de l’aide", page: "gift" },
         { label: "Sécurité et confiance", page: "safety" }, { label: "Liste d'attente garderie", page: "daycare" },
         { label: "Tarifs et frais", page: "families", hash: "fees" }, { label: "Blogue", page: "blog" } ] },
       { heading: "Soutien", links: [

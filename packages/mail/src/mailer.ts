@@ -3,6 +3,12 @@ import { Context, Data, Effect, Layer, Option } from 'effect';
 import type { MailLocale } from './locale';
 import type { MailRole } from './templates';
 import {
+  giftCertificateMail,
+  giftConfirmMail,
+  type GiftCertificateMail,
+  type GiftConfirmMail
+} from './gift-templates';
+import {
   documentRejectedMail,
   documentsAcceptedMail,
   onboardingReminderMail
@@ -255,6 +261,8 @@ export class Mailer extends Context.Tag('@api/lib/Mailer')<
     sendOnboardingReminder: (mail: OnboardingReminderMail) => Effect.Effect<void, MailerError>;
     sendDocumentRejected: (mail: DocumentRejectedMail) => Effect.Effect<void, MailerError>;
     sendDocumentsAccepted: (mail: DocumentsAcceptedMail) => Effect.Effect<void, MailerError>;
+    sendGiftConfirm: (mail: GiftConfirmMail) => Effect.Effect<void, MailerError>;
+    sendGiftCertificate: (mail: GiftCertificateMail) => Effect.Effect<void, MailerError>;
   }
 >() {}
 
@@ -406,6 +414,9 @@ export const makeMailer = (config: {
       deliver([mail.email], onboardingReminderMail(mail), mail.idempotencyKey),
     sendDocumentRejected: (mail) => deliver([mail.email], documentRejectedMail(mail)),
     sendDocumentsAccepted: (mail) => deliver([mail.email], documentsAcceptedMail(mail)),
+    sendGiftConfirm: (mail) => deliver([mail.email], giftConfirmMail(mail)),
+    sendGiftCertificate: (mail) =>
+      deliver([mail.email], giftCertificateMail(mail), mail.idempotencyKey),
     sendFormSubmission: (mail) =>
       deliver([config.formsInbox ?? 'forms@poppynz.com'], formSubmissionMail(mail))
   };
@@ -444,5 +455,7 @@ export const makeMailerTest = (implementation: Partial<Context.Tag.Service<Maile
     sendOnboardingReminder: () => Effect.void,
     sendDocumentRejected: () => Effect.void,
     sendDocumentsAccepted: () => Effect.void,
+    sendGiftConfirm: () => Effect.void,
+    sendGiftCertificate: () => Effect.void,
     ...implementation
   });

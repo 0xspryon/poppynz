@@ -69,6 +69,8 @@ export const appAc = createAccessControl({
   // Ratings after each session (families rate) and Majordomo (Kay, 2026-12-11).
   rating: ['create'],
   majordomo: ['read', 'fast-track', 'manage'],
+  // Gift pledges (Kay, 2026-12-11): admins see them and mark where they stand.
+  giftPledge: ['list', 'manage'],
   // Tier 3 step 5: the reimbursements and obligations ledger and its
   // reports — reading it, adding notes, marking a settled item reconciled
   // (audited). Moving money stays with the admin queues (`payoutQueue`,
@@ -170,6 +172,7 @@ export const adminRole = appAc.newRole({
   points: ['read', 'redeem', 'manage'],
   onboarding: ['list', 'contact'],
   majordomo: ['read', 'manage'],
+  giftPledge: ['list', 'manage'],
   reimbursements: ['read', 'note', 'reconcile'],
   refundQueue: ['read', 'write'],
   safetyVerification: ['read', 'write', 'review'],

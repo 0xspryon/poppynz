@@ -28,6 +28,7 @@ import {
   PointsRepoDefault,
   RatingRepoDefault,
   MajordomoRepoDefault,
+  GiftPledgeRepoDefault,
   PaymentRepoDefault,
   ProviderSearchOutboxRepo,
   ProviderSearchOutboxRepoDefault,
@@ -76,6 +77,7 @@ import {
 import { processApprovalExpiryNotifications } from './approval-expiry-processor';
 import { processPointsAward } from './points-processor';
 import { processMajordomoStanding } from './majordomo-processor';
+import { processGiftPledges } from './gift-pledge-processor';
 import { processFamilySearchJob } from './family-search-processor';
 import {
   processDocumentAcceptances,
@@ -120,6 +122,7 @@ const WorkerBaseLive = Layer.mergeAll(
   PointsRepoDefault,
   RatingRepoDefault,
   MajordomoRepoDefault,
+  GiftPledgeRepoDefault,
   ApprovalRequestRepoDefault,
   KycDocumentTypeRepoDefault,
   ServiceOfferedRepoDefault,
@@ -275,6 +278,8 @@ const onboardingMailWorker = new Worker(
   monitorScheduledRuns(async () => {
     const accepted = await runtime.runPromise(processDocumentAcceptances(new Date(), uiOrigin));
     console.log(`documents accepted: ${accepted.sent} mailed, ${accepted.failed} failed`);
+    const gifts = await runtime.runPromise(processGiftPledges(new Date(), uiOrigin));
+    console.log(`gift certificates: ${gifts.delivered} sent, ${gifts.failed} failed`);
     if (Effect.runSync(onboardingReminderConfig) === 'disabled') return;
     const reminders = await runtime.runPromise(processOnboardingReminders(new Date(), uiOrigin));
     console.log(

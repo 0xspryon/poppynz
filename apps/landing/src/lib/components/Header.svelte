@@ -30,10 +30,10 @@
 		{#each c.nav as item (item.page + (item.hash ?? ''))}
 			<a
 				href={item.hash ? `${pageUrl(item.page, lang())}#${item.hash}` : pageUrl(item.page, lang())}
-				class={{ active: !item.hash && active === item.page, club: item.hash === 'eight-arms-club' }}
+				class={{ active: !item.hash && active === item.page, club: item.hash === 'eight-arms-club', gift: item.page === 'gift' }}
 				onclick={() => (open = false)}
 				aria-current={!item.hash && active === item.page ? 'page' : undefined}
-				>{item.label}{#if item.badge}<span class="badge-new">{item.badge}</span>{/if}</a
+				>{#if item.page === 'gift'}<i class="las la-gift" aria-hidden="true"></i>{/if}{item.label}{#if item.badge}<span class="badge-new">{item.badge}</span>{/if}</a
 			>
 		{/each}
 	</nav>

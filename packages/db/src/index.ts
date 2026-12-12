@@ -51,6 +51,7 @@ export * from './repos/admin-onboarding-repo';
 export * from './repos/rating-repo';
 export * from './repos/respite-repo';
 export * from './repos/majordomo-repo';
+export * from './repos/gift-pledge-repo';
 export * from './repos/daycare-waitlist-repo';
 
 // TEMPORARY — remove with migration 0018 after the staging webhook run.

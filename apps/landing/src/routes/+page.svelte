@@ -4,12 +4,14 @@
 	import ServiceCards from '#lib/components/ServiceCards.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import Video from '#lib/components/Video.svelte';
+	import { GIFT } from '#lib/content/gift.ts';
 	import { HOME } from '#lib/content/home.ts';
 	import { lang, pick } from '#lib/i18n.ts';
 	import { reveal } from '#lib/reveal.ts';
 	import { APP, pageUrl } from '#lib/site.ts';
 
 	const c = $derived(pick(HOME));
+	const gift = $derived(pick(GIFT));
 
 	const QUOTE_TILT = ['-1.2deg', '0.8deg', '-0.6deg'];
 </script>
@@ -60,6 +62,7 @@
 				>
 			</a>
 		</div>
+		<a href={pageUrl('gift', lang())} class="gift-cta"><i class="las la-gift" aria-hidden="true"></i>{gift.homeButton}</a>
 		<p class="trust"><i class="las la-shield-alt"></i>{c.hero.trust}</p>
 	</div>
 	<div style="position:relative;height:clamp(320px,45vw,640px)">

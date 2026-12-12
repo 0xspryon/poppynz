@@ -3698,6 +3698,59 @@ export const daycareWaitlist = appDb.table(
 );
 
 /**
+ * Gift pledges (migration 0065; Kay, 2026-12-11): "Gift Now, Pay When Booked".
+ * A promise towards a loved one's help. No money is held or owed, so nothing
+ * here belongs to billing. Both tokens are the credentials in emailed links.
+ */
+export const giftPledgeStatuses = ['open', 'helper_found', 'closed'] as const;
+export type GiftPledgeStatus = (typeof giftPledgeStatuses)[number];
+export const giftPledge = appDb.table(
+  'gift_pledges',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    giverToken: uuid('giver_token').notNull(),
+    recipientToken: uuid('recipient_token').notNull(),
+    giverName: text('giver_name').notNull(),
+    giverEmail: text('giver_email').notNull(),
+    recipientName: text('recipient_name').notNull(),
+    recipientEmail: text('recipient_email').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    occasion: text('occasion').notNull(),
+    design: text('design').notNull(),
+    message: text('message'),
+    /** The day to send the certificate (Toronto); null is right away. */
+    deliverOn: date('deliver_on', { mode: 'string' }),
+    language: text('language').default('en').notNull(),
+    /** Nothing is sent to the recipient until the giver confirms their email. */
+    confirmedAt: timestamp('confirmed_at'),
+    deliveredAt: timestamp('delivered_at'),
+    // The recipient's answers.
+    postalCode: text('postal_code'),
+    needs: text('needs').array(),
+    needsNote: text('needs_note'),
+    needsSharedAt: timestamp('needs_shared_at'),
+    status: text('status').$type<GiftPledgeStatus>().default('open').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at')
+  },
+  (table) => [
+    check('gift_pledges_amount_check', sql`${table.amountCents} between 2500 and 100000`),
+    check(
+      'gift_pledges_status_check',
+      sql`${table.status} in ('open', 'helper_found', 'closed')`
+    ),
+    uniqueIndex('gift_pledges_giver_token_uidx').on(table.giverToken),
+    uniqueIndex('gift_pledges_recipient_token_uidx').on(table.recipientToken),
+    index('gift_pledges_undelivered_idx')
+      .on(table.confirmedAt)
+      .where(sql`${table.deliveredAt} is null and ${table.deletedAt} is null`)
+  ]
+);
+
+/**
  * Poppynz Points (migration 0057). Every change to a balance is one row; the
  * balance is their sum. `source_key` names what earned or spent the points
  * ("hours:<session>:<user>", "referral:<referral>", "redemption:<id>"), and

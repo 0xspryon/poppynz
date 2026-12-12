@@ -88,6 +88,12 @@
 			group: groupPeople
 		},
 		{
+			href: resolve('/admin/gift-pledges'),
+			label: m.nav_admin_gifts(),
+			icon: 'la-gift',
+			group: groupPeople
+		},
+		{
 			href: resolve('/admin/users'),
 			label: m.nav_admin_users(),
 			icon: 'la-users',

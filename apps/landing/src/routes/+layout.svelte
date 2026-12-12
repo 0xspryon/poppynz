@@ -16,6 +16,7 @@
 		'/safety-and-trust': 'safety',
 		'/daycare-matching': 'daycare',
 		'/respite-care': 'respite',
+		'/gift-of-help': 'gift',
 		'/blog': 'blog',
 		'/blog/[slug]': 'blog'
 	};

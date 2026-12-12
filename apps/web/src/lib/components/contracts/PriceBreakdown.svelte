@@ -66,7 +66,9 @@
 			{#if pricing.side === 'family'}
 				<div class="flex justify-between gap-3">
 					<dt class="text-base-content-muted">
-						{m.contracts_price_service_fee({ percent: percent(pricing.feeBps) })}
+						{pricing.feeBps === null
+							? m.contracts_price_service_fee_mixed()
+							: m.contracts_price_service_fee({ percent: percent(pricing.feeBps) })}
 					</dt>
 					<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
 						+{formatMoney(pricing.feeCents)}
@@ -91,7 +93,9 @@
 			{:else}
 				<div class="flex justify-between gap-3">
 					<dt class="text-base-content-muted">
-						{m.contracts_price_commission({ percent: percent(pricing.commissionBps) })}
+						{pricing.commissionBps === null
+							? m.contracts_price_commission_mixed()
+							: m.contracts_price_commission({ percent: percent(pricing.commissionBps) })}
 					</dt>
 					<dd class="shrink-0 whitespace-nowrap tabular-nums text-base-content">
 						−{formatMoney(pricing.commissionCents)}

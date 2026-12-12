@@ -5,7 +5,9 @@ import {
   isKycDocumentApproved,
   KycDocumentRepo,
   KycDocumentTypeRepo,
+  RespiteRepo,
   ServiceCatalogueRepo,
+  type RespiteCredential,
   type ServiceCatalogueItem,
   type ServiceOffered,
   type ServiceOfferedForReview,
@@ -23,8 +25,10 @@ import {
 import { scheduleProviderSearchReconcile } from '@/api/lib/provider-search-jobs';
 import { parseJsonBody, requestValidationErrorToResponse } from '@/api/lib/schema-validator';
 import {
+  respiteClaimJsonError,
   serviceOfferedJsonError,
   serviceOfferedReviewJsonError,
+  validateRespiteClaimInput,
   validateServiceOfferedCreateInput,
   validateServiceOfferedReviewInput,
   validateServiceOfferedUpdateInput
@@ -141,6 +145,15 @@ const ensureCredentialApproved = (userId: string, item: ServiceCatalogueItem) =>
     );
   });
 
+export class RespiteExperienceRequiredError extends Data.TaggedError(
+  'RespiteExperienceRequiredError'
+)<{}> {}
+
+const ensureRespiteExperience = (description: string | null | undefined) =>
+  (description?.trim().length ?? 0) >= 20
+    ? Effect.void
+    : Effect.fail(new RespiteExperienceRequiredError());
+
 const formatCents = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 const toResponse = (service: ServiceOffered) => ({
@@ -151,9 +164,16 @@ const toResponse = (service: ServiceOffered) => ({
   deletedAt: service.deletedAt?.toISOString() ?? null
 });
 
-const toReviewResponse = (service: ServiceOfferedForReview) => ({
+const toReviewResponse = (
+  service: ServiceOfferedForReview,
+  credentials: ReadonlyArray<RespiteCredential> = []
+) => ({
   ...toResponse(service),
-  helper: service.helper
+  helper: service.helper,
+  serviceType: service.serviceType ?? 'standard',
+  verifiedClaims: credentials
+    .filter((row) => row.userId === service.userId)
+    .map((row) => row.claim)
 });
 
 export const listServicesOfferedRouteProgram = (headers: Headers) =>
@@ -195,8 +215,14 @@ export const createServiceOfferedRouteProgram = (c: HonoContext<HonoEnv>, header
       yield* ensureRateMeetsFloor(item, input.hourlyRateCents);
       yield* ensureCredentialApproved(userAndSession.user.id, item);
       name = item.name;
-      description = null;
-      reviewStatus = 'approved';
+      if (item.serviceType === 'respite') {
+        // Respite care: the helper says what experience they have, and an
+        // admin reviews it before families see the service (Kay, 2026-12-11).
+        yield* ensureRespiteExperience(description);
+      } else {
+        description = null;
+        reviewStatus = 'approved';
+      }
     } else {
       yield* ensureCustomRateMeetsFloor(input.hourlyRateCents, currency);
     }
@@ -246,7 +272,9 @@ export const updateServiceOfferedRouteProgram = (
     let linkedItem: ServiceCatalogueItem | null = null;
     if (
       effectiveLink != null &&
-      (input.hourlyRateCents !== undefined || input.catalogueServiceId !== undefined)
+      (input.hourlyRateCents !== undefined ||
+        input.catalogueServiceId !== undefined ||
+        input.description !== undefined)
     ) {
       const linkChanged =
         input.catalogueServiceId !== undefined &&
@@ -258,7 +286,12 @@ export const updateServiceOfferedRouteProgram = (
         yield* ensureItemIsLive(item);
         yield* ensureCredentialApproved(userAndSession.user.id, item);
       }
-      yield* ensureRateMeetsFloor(item, input.hourlyRateCents ?? existing.hourlyRateCents);
+      if (input.hourlyRateCents !== undefined || input.catalogueServiceId !== undefined) {
+        yield* ensureRateMeetsFloor(item, input.hourlyRateCents ?? existing.hourlyRateCents);
+      }
+      if (item.serviceType === 'respite' && (linkChanged || input.description !== undefined)) {
+        yield* ensureRespiteExperience(input.description ?? null);
+      }
       linkedItem = item;
     }
     if (effectiveLink == null && input.hourlyRateCents !== undefined) {
@@ -270,7 +303,16 @@ export const updateServiceOfferedRouteProgram = (
     const service = yield* repo.updateByIdForUser(
       serviceId,
       userAndSession.user.id,
-      reviewFieldsForUpdate(existing, input, effectiveLink, linkedItem?.name ?? null)
+      reviewFieldsForUpdate(
+        existing,
+        input,
+        effectiveLink,
+        // Named after its item only when the link or the rate is edited, as before.
+        input.hourlyRateCents !== undefined || input.catalogueServiceId !== undefined
+          ? (linkedItem?.name ?? null)
+          : null,
+        linkedItem?.serviceType === 'respite'
+      )
     );
     yield* scheduleProviderSearchReconcile(service.userId);
 
@@ -299,9 +341,30 @@ export const reviewFieldsForUpdate = (
     catalogueServiceId?: string | null;
   },
   effectiveLink: string | null,
-  linkedItemName: string | null = null
+  linkedItemName: string | null = null,
+  respite = false
 ) => {
   const base = { ...input, description: input.description };
+  if (effectiveLink != null && respite) {
+    // Respite keeps the helper's own words about their experience: new words
+    // (or a new link) go back to the admin; a rate change alone doesn't.
+    const { name: _ignored, ...rest } = base;
+    const changed =
+      existing.catalogueServiceId !== effectiveLink ||
+      (input.description !== undefined && input.description !== existing.description);
+    return {
+      ...rest,
+      ...(linkedItemName !== null ? { name: linkedItemName } : {}),
+      ...(changed
+        ? {
+            reviewStatus: 'pending' as const,
+            reviewedBy: null,
+            reviewedAt: null,
+            reviewReason: null
+          }
+        : {})
+    };
+  }
   if (effectiveLink != null) {
     // Linked: drop any free-text rename or description.
     const { name: _ignored, description: _alsoIgnored, ...rest } = base;
@@ -357,8 +420,17 @@ export const listServicesForReviewRouteProgram = (headers: Headers) =>
     yield* requirePermissions(headers, { serviceOffered: ['review'] })(authenticated);
     const repo = yield* ServiceOfferedRepo;
     const services = yield* repo.listPendingReview();
+    const respiteHelpers = [
+      ...new Set(
+        services.filter((row) => row.serviceType === 'respite').map((row) => row.userId)
+      )
+    ];
+    const credentials =
+      respiteHelpers.length > 0
+        ? yield* (yield* RespiteRepo).listCredentials(respiteHelpers)
+        : [];
     return {
-      services: services.map(toReviewResponse),
+      services: services.map((service) => toReviewResponse(service, credentials)),
       customServiceBaseRateCents: CUSTOM_SERVICE_BASE_RATE_CENTS
     };
   });
@@ -397,7 +469,36 @@ export const reviewServiceOfferedRouteProgram = (
     return toResponse(service);
   });
 
+/** Records (or removes) one thing Poppynz verified about a helper's respite
+ * experience; families see exactly that claim and nothing more. */
+export const setRespiteClaimRouteProgram = (
+  c: HonoContext<HonoEnv>,
+  headers: Headers,
+  userId: string
+) =>
+  Effect.gen(function* () {
+    const input = yield* validateRespiteClaimInput(
+      yield* parseJsonBody(c, respiteClaimJsonError)
+    );
+    const authenticated = yield* authenticate(headers);
+    const admin = yield* requirePermissions(headers, { serviceOffered: ['review'] })(
+      authenticated
+    );
+    const repo = yield* RespiteRepo;
+    if (input.verified) {
+      yield* repo.verifyClaim({
+        userId,
+        claim: input.claim,
+        note: input.note || null,
+        verifiedByUserId: admin.user.id
+      });
+    } else yield* repo.removeClaim(userId, input.claim);
+    const live = yield* repo.listCredentials([userId]);
+    return { verifiedClaims: live.map((row) => row.claim) };
+  });
+
 export type ServiceOfferedRouteError =
+  | Effect.Effect.Error<ReturnType<typeof setRespiteClaimRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof listServicesForReviewRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof reviewServiceOfferedRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof listServicesOfferedRouteProgram>>
@@ -508,6 +609,16 @@ const serviceOfferedErrorToResponse = (
         },
         409
       );
+    case 'RespiteExperienceRequiredError':
+      return c.json(
+        {
+          error: {
+            code: 'RESPITE_EXPERIENCE_REQUIRED' as const,
+            message: 'Tell us about your respite experience in a sentence or two.'
+          }
+        },
+        422
+      );
     case 'ServiceReviewReasonRequiredError':
       return c.json(
         {
@@ -579,6 +690,15 @@ export async function deleteServiceOfferedHandler(c: HonoContext<HonoEnv>) {
 export async function listServicesForReviewHandler(c: HonoContext<HonoEnv>) {
   const runtime = c.get('runtime');
   const exit = await runtime.runPromiseExit(listServicesForReviewRouteProgram(c.req.raw.headers));
+  return exitToResponse(c, exit);
+}
+
+export async function setRespiteClaimHandler(c: HonoContext<HonoEnv>) {
+  const exit = await c
+    .get('runtime')
+    .runPromiseExit(
+      setRespiteClaimRouteProgram(c, c.req.raw.headers, c.req.param('userId') ?? '')
+    );
   return exitToResponse(c, exit);
 }
 

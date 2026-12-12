@@ -230,6 +230,14 @@
 						<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
 							<span class="text-base-content-muted">{formatDate(row.createdAt)}</span>
 							<StatusChip status={chip[row.status].status} label={chip[row.status].label} />
+							{#if row.hasCareReceipt}
+								<a
+									class="link ml-auto text-sm font-semibold"
+									href={resolve('/family/billing/receipts/[id]', { id: row.id })}
+								>
+									{m.care_receipt_link()}
+								</a>
+							{/if}
 							{#if row.receiptUrl}
 								<a
 									class="link ml-auto text-sm"
@@ -287,6 +295,15 @@
 									<StatusChip status={chip[row.status].status} label={chip[row.status].label} />
 								</td>
 								<td>
+									{#if row.hasCareReceipt}
+										<a
+											class="link block text-sm font-semibold whitespace-nowrap"
+											href={resolve('/family/billing/receipts/[id]', { id: row.id })}
+											data-testid="care-receipt-link"
+										>
+											{m.care_receipt_link()}
+										</a>
+									{/if}
 									{#if row.receiptUrl}
 										<a
 											class="link text-sm"

@@ -5,6 +5,7 @@
  */
 import { MajordomoRepo, RatingRepo } from '@repo/db';
 import { contractBillingPolicy } from '@repo/billing';
+import { respiteCommissionBps, type ContractFeeRates } from '@repo/billing/pricing';
 import { RATING_WINDOW, summariseRatings } from '@repo/onboarding/majordomo';
 import { Effect, Option } from 'effect';
 
@@ -31,6 +32,23 @@ export const providerCommissionBpsFor = (helperUserId: string) =>
     const policy = yield* contractBillingPolicy;
     const active = yield* isActiveMajordomo(helperUserId);
     return active ? policy.majordomoCommissionBps : policy.providerCommissionBps;
+  });
+
+/** Every rate a contract accepted now with this helper would be frozen at:
+ * standard and respite care, for the family and the helper. */
+export const contractFeeRatesFor = (helperUserId: string) =>
+  Effect.gen(function* () {
+    const policy = yield* contractBillingPolicy;
+    const providerCommissionBps = yield* providerCommissionBpsFor(helperUserId);
+    return {
+      familyFeeBps: policy.familyCommissionBps,
+      providerCommissionBps,
+      respiteFamilyFeeBps: policy.respiteFamilyCommissionBps,
+      respiteProviderCommissionBps: respiteCommissionBps(
+        policy.respiteProviderCommissionBps,
+        providerCommissionBps
+      )
+    } satisfies ContractFeeRates;
   });
 
 /** What families see about a helper's standing: the Majordomo badge, the

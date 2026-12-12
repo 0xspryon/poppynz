@@ -19,6 +19,7 @@
 	import { listLiveCatalogue } from '$lib/api/service-catalogue';
 	import { reportUserSearch } from '$lib/api/user-searches';
 	import GettingStartedCard from '$lib/components/GettingStartedCard.svelte';
+	import { takeRespiteIntent } from '$lib/service-intent';
 	import WelcomeIntro from '$lib/components/WelcomeIntro.svelte';
 	import PendingRatings from '$lib/components/PendingRatings.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
@@ -79,7 +80,10 @@
 	// --- applied search state (initialized from the URL, mirrored back to it) ---
 	const initial = page.url.searchParams;
 	const initialQ = initial.get('q') ?? '';
-	const initialService = initial.get('service') ?? '';
+	// `?service=respite` (poppynz.com) means the catalogue's respite service.
+	const requestedService = initial.get('service') ?? '';
+	let wantsRespite = $state(requestedService === 'respite');
+	const initialService = requestedService === 'respite' ? '' : requestedService;
 	const initialCity = initial.get('city') ?? '';
 	const initialMin = initial.get('min') ? Number(initial.get('min')) || null : null;
 	const initialMax = initial.get('max') ? Number(initial.get('max')) || null : null;
@@ -152,6 +156,7 @@
 
 	// --- service catalogue (filter options) ---
 	let catalogueNames = $state<Array<string>>([]);
+	let respiteName = $state<string | null>(null);
 
 	// --- results ---
 	let loading = $state(true);
@@ -162,6 +167,16 @@
 	let data = $state<ProviderSearchData | null>(null);
 	let retryTick = $state(0);
 	let requestId = 0;
+
+	// Respite care chosen on poppynz.com: filter by it once this family can
+	// search. Until they are approved the choice waits on this browser.
+	$effect(() => {
+		if (loading || notApproved || searchError || respiteName === null) return;
+		if (wantsRespite || takeRespiteIntent()) {
+			wantsRespite = false;
+			service = respiteName;
+		}
+	});
 
 	// --- getting-started card (landing checklist) + one-time tour ---
 	let tourStarted = false;
@@ -237,7 +252,9 @@
 			profileLoaded = true;
 		});
 		void listLiveCatalogue().then((result) => {
-			if (result.ok) catalogueNames = result.data.map((item: { name: string }) => item.name);
+			if (!result.ok) return;
+			catalogueNames = result.data.map((item) => item.name);
+			respiteName = result.data.find((item) => item.serviceType === 'respite')?.name ?? null;
 		});
 	});
 

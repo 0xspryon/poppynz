@@ -5,6 +5,7 @@ import {
   type KycDocumentType,
   makeKycDocumentRepoTest,
   makeKycDocumentTypeRepoTest,
+  makeRespiteRepoTest,
   makeServiceCatalogueRepoTest,
   makeServiceOfferedRepoTest,
   makeSessionRepoTest,
@@ -26,6 +27,7 @@ import {
   listServicesForReviewRouteProgram,
   listServicesOfferedRouteProgram,
   reviewServiceOfferedRouteProgram,
+  setRespiteClaimRouteProgram,
   updateServiceOfferedRouteProgram
 } from './services-offered.handler';
 
@@ -1035,5 +1037,95 @@ describe('admin review of custom services', () => {
       );
       expect(getFailure(exit)._tag).toBe('ForbiddenError');
     }
+  });
+});
+
+describe('respite care: opt in and review (Kay, 2026-12-11)', () => {
+  const respiteItem = catalogueItem({
+    id: '0197b3a0-0000-7000-8000-0000000000aa',
+    name: 'Respite care',
+    category: 'Respite',
+    serviceType: 'respite',
+    baseHourlyRateCents: 2000
+  });
+  const experience = 'Two years supporting a child with autism at a day program.';
+  const create = (description: string | null, onCreate?: (input: unknown) => void) =>
+    Effect.runPromise(
+      createServiceOfferedRouteProgram(
+        contextWithJson({
+          name: 'Anything',
+          description,
+          hourlyRateCents: 4000,
+          catalogueServiceId: respiteItem.id
+        }),
+        new Headers()
+      ).pipe(Effect.provide(makeLayer({ catalogueItems: [respiteItem], onCreate })), Effect.exit)
+    );
+
+  it('waits for an admin, in the helper’s own words', async () => {
+    const created: Array<unknown> = [];
+    await create(experience, (input) => created.push(input));
+    expect(created[0]).toMatchObject({
+      name: 'Respite care',
+      description: experience,
+      reviewStatus: 'pending'
+    });
+  });
+
+  it('needs the helper to describe their experience', async () => {
+    expect(getFailure(await create(null))._tag).toBe('RespiteExperienceRequiredError');
+    expect(getFailure(await create('some'))._tag).toBe('RespiteExperienceRequiredError');
+  });
+
+  it('goes back to review when the experience changes, not when the rate does', async () => {
+    const existing = service({
+      name: 'Respite care',
+      description: experience,
+      hourlyRateCents: 4000,
+      catalogueServiceId: respiteItem.id
+    });
+    const update = async (body: unknown) => {
+      const updates: Array<Record<string, unknown>> = [];
+      await Effect.runPromise(
+        updateServiceOfferedRouteProgram(contextWithJson(body), new Headers(), 'service-1').pipe(
+          Effect.provide(
+            makeLayer({
+              catalogueItems: [respiteItem],
+              existingService: existing,
+              onUpdate: (input) => updates.push(input as Record<string, unknown>)
+            })
+          )
+        )
+      );
+      return updates[0]!;
+    };
+    expect(await update({ hourlyRateCents: 4500 })).not.toHaveProperty('reviewStatus');
+    expect(await update({ description: `${experience} And a CYC diploma.` })).toMatchObject({
+      reviewStatus: 'pending'
+    });
+  });
+
+  it('records exactly the claim an admin verified, and needs the review permission', async () => {
+    const verified: Array<unknown> = [];
+    const respite = makeRespiteRepoTest({
+      verifyClaim: (input) => Effect.sync(() => void verified.push(input)),
+      listCredentials: () => Effect.succeed([{ claim: 'cyc_diploma' } as never])
+    });
+    const run = (body: unknown, hasPermission = true) =>
+      Effect.runPromise(
+        setRespiteClaimRouteProgram(contextWithJson(body), new Headers(), 'helper-9').pipe(
+          Effect.provide(Layer.merge(makeLayer({ hasPermission }), respite)),
+          Effect.exit
+        )
+      );
+    const done = await run({ claim: 'cyc_diploma', verified: true, note: 'Saw the original' });
+    expect(Exit.isSuccess(done) && done.value).toEqual({ verifiedClaims: ['cyc_diploma'] });
+    expect(verified[0]).toMatchObject({ userId: 'helper-9', claim: 'cyc_diploma' });
+    expect(getFailure(await run({ claim: 'specialist', verified: true }))._tag).toBe(
+      'RequestValidationError'
+    );
+    expect(getFailure(await run({ claim: 'cyc_diploma', verified: true }, false))._tag).toBe(
+      'ForbiddenError'
+    );
   });
 });

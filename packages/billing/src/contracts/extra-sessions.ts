@@ -33,9 +33,12 @@ import { Context, Data, Effect, Either, Layer } from 'effect';
 import { toCard } from '../cards';
 import {
   applyBps,
+  feeRatesFor,
   MINIMUM_CHARGE_CENTS,
   quoteContractAmounts,
+  serviceTypeOf,
   sessionValueCents,
+  type ServiceType,
   type ContractAmounts,
   type ProvinceCode,
   type TaxLine
@@ -408,6 +411,7 @@ export const loadExtraSessionContext = (contractId: string) =>
 
 export type ExtraSessionPrice = {
   serviceName: string;
+  serviceType: ServiceType;
   rateCents: number;
   elapsedMinutes: number;
   valueCents: number;
@@ -448,8 +452,7 @@ export const priceExtraSession = (
     const snapshot = yield* loadTaxSnapshot;
     const quoted = quoteContractAmounts({
       serviceCents: valueCents,
-      familyFeeBps: billing.familyFeeBps,
-      providerCommissionBps: billing.providerCommissionBps,
+      ...feeRatesFor(billing, service.serviceType),
       snapshot,
       on: slot.date,
       familyProvince: billing.familyProvince as ProvinceCode,
@@ -460,6 +463,7 @@ export const priceExtraSession = (
     }
     return {
       serviceName: service.name,
+      serviceType: serviceTypeOf(service.serviceType),
       rateCents: service.rateCents,
       elapsedMinutes,
       valueCents,
@@ -676,6 +680,7 @@ export const answerExtraSession = (
             slot: `extra:${extra.id}`,
             serviceId: extra.serviceId,
             serviceName: price.serviceName,
+            serviceType: price.serviceType,
             startMinutes: extra.startMinutes,
             endMinutes: extra.endMinutes,
             startsAt: price.startsAt,
@@ -1098,7 +1103,14 @@ const onCharged = (extra: ExtraSession, payment: Payment, now: Date) =>
     const feeTaxLines = lines('family_service_fee');
     const commissionTaxLines = lines('provider_commission');
     const careTaxCents = sumLines(careTaxLines);
-    const commissionCents = applyBps(extra.valueCents, billing.providerCommissionBps);
+    // The visit's own type decides its commission (respite's is lower).
+    const session = (yield* billingRepo.listSessions(extra.contractId, extra.cycleId)).find(
+      (row) => row.id === extra.sessionId
+    );
+    const commissionCents = applyBps(
+      extra.valueCents,
+      feeRatesFor(billing, session?.serviceType).providerCommissionBps
+    );
     const commissionTaxCents = sumLines(commissionTaxLines);
     const captured = payment.capturedCents ?? payment.totalCents;
     const familyTotal = extra.valueCents + careTaxCents + payment.feeCents + sumLines(feeTaxLines);

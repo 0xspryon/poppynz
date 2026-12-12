@@ -1,5 +1,5 @@
 import type { SqlError } from '@effect/sql/SqlError';
-import { providerCommissionBpsFor } from '@/api/lib/majordomo';
+import { contractFeeRatesFor, providerCommissionBpsFor } from '@/api/lib/majordomo';
 import {
   cardOnFile,
   contractBillingPolicy,
@@ -16,12 +16,14 @@ import {
   startContractBilling
 } from '@repo/billing';
 import {
-  applyBps,
   computeSupplyTax,
   normaliseProvince,
   weeklyServiceCents,
   type ProvinceCode,
-  type TaxSnapshot
+  type TaxSnapshot,
+  feesOver,
+  weeklyFeeParts,
+  type ContractFeeRates
 } from '@repo/billing/pricing';
 import {
   ContractAgreementRepo,
@@ -516,8 +518,7 @@ const taxLineViews = (
 
 type PricingInputs = {
   snapshot: TaxSnapshot;
-  familyFeeBps: number;
-  providerCommissionBps: number;
+  rates: ContractFeeRates;
   familyProvince: ProvinceCode | null;
   helperProvince: ProvinceCode | null;
   side: ContractSide;
@@ -563,8 +564,10 @@ export const weeklyPricing = (
   });
   const serviceTax = tax('care_service_value', serviceCents);
   if (!serviceTax.ok) return blocked(serviceTax.error);
+  // Respite visits have reduced fees; `*Bps` is null when the week mixes rates.
+  const fees = feesOver(weeklyFeeParts(version.services, inputs.rates));
   if (inputs.side === 'family') {
-    const feeCents = applyBps(serviceCents, inputs.familyFeeBps);
+    const feeCents = fees.familyFeeCents;
     const feeTax = tax('family_service_fee', feeCents);
     if (!feeTax.ok) return blocked(feeTax.error);
     return {
@@ -573,14 +576,14 @@ export const weeklyPricing = (
       period: 'week' as const,
       serviceCents,
       serviceTaxLines: taxLineViews(serviceTax.lines),
-      feeBps: inputs.familyFeeBps,
+      feeBps: fees.familyFeeBps,
       feeCents,
       feeTaxLines: taxLineViews(feeTax.lines),
       totalCents: serviceCents + serviceTax.taxCents + feeCents + feeTax.taxCents,
       holdLeadHours: inputs.holdLeadHours
     };
   }
-  const commissionCents = applyBps(serviceCents, inputs.providerCommissionBps);
+  const commissionCents = fees.providerCommissionCents;
   const commissionTax = tax('provider_commission', commissionCents);
   if (!commissionTax.ok) return blocked(commissionTax.error);
   return {
@@ -589,7 +592,7 @@ export const weeklyPricing = (
     period: 'week' as const,
     serviceCents,
     serviceTaxLines: taxLineViews(serviceTax.lines),
-    commissionBps: inputs.providerCommissionBps,
+    commissionBps: fees.providerCommissionBps,
     commissionCents,
     commissionTaxLines: taxLineViews(commissionTax.lines),
     shareCents: serviceCents + serviceTax.taxCents - commissionCents - commissionTax.taxCents
@@ -830,6 +833,8 @@ const snapshotTerms = (providerUserId: string, input: ContractTermsInput) =>
       services.push({
         serviceId: service.id,
         name: service.name,
+        // Only respite is marked, so every other snapshot stays as it was.
+        ...(service.serviceType === 'respite' ? { serviceType: 'respite' as const } : {}),
         listedRateCents: service.hourlyRateCents,
         rateCents: item.rateCents,
         currency: service.currency,
@@ -1642,11 +1647,10 @@ export const getContractProgram = (userAndSession: UserAndSession, contractId: s
     const snapshot = yield* loadTaxSnapshot.pipe((errors) => mapContractRepoError(errors));
     const pricingInputs: PricingInputs = {
       snapshot,
-      familyFeeBps: billingRow?.familyFeeBps ?? policy.familyCommissionBps,
-      // Before acceptance, the rate the helper would get now (12% for a Majordomo).
-      providerCommissionBps:
-        billingRow?.providerCommissionBps ??
-        (yield* providerCommissionBpsFor(row.providerUserId).pipe((errors) =>
+      // Before acceptance, the rates the helper would get now (12% for a Majordomo).
+      rates:
+        billingRow ??
+        (yield* contractFeeRatesFor(row.providerUserId).pipe((errors) =>
           mapContractRepoError(errors)
         )),
       familyProvince: billingRow
@@ -2005,7 +2009,8 @@ export const getContractCycleProgram = (
             side: 'family' as const,
             serviceCents: cycle.serviceCents ?? 0,
             serviceTaxLines: supplyLines(cycle.taxLines, 'care_service_value'),
-            feeBps: cycle.familyFeeBps ?? billing.familyFeeBps,
+            // Null when the cycle mixes respite and standard visits.
+            feeBps: cycle.familyFeeBps,
             feeCents: cycle.familyFeeCents ?? 0,
             feeTaxLines: supplyLines(cycle.taxLines, 'family_service_fee'),
             totalCents: cycle.familyTotalCents ?? 0,
@@ -2018,7 +2023,7 @@ export const getContractCycleProgram = (
             side: 'provider' as const,
             serviceCents: cycle.serviceCents ?? 0,
             serviceTaxLines: supplyLines(cycle.taxLines, 'care_service_value'),
-            commissionBps: cycle.providerCommissionBps ?? billing.providerCommissionBps,
+            commissionBps: cycle.providerCommissionBps,
             commissionCents: cycle.providerCommissionCents ?? 0,
             commissionTaxLines: supplyLines(cycle.taxLines, 'provider_commission'),
             shareCents: cycle.providerShareCents ?? 0,
@@ -2182,9 +2187,8 @@ export const quoteTermsProgram = (
       { services, startsOn: input.startsOn ?? null },
       {
         snapshot,
-        familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps: yield* providerCommissionBpsFor(contract.providerUserId).pipe(
-          (errors) => mapContractRepoError(errors)
+        rates: yield* contractFeeRatesFor(contract.providerUserId).pipe((errors) =>
+          mapContractRepoError(errors)
         ),
         familyProvince: yield* profileProvince(contract.familyUserId),
         helperProvince: yield* profileProvince(contract.providerUserId),

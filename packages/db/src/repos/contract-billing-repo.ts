@@ -161,6 +161,14 @@ export class ContractBillingRepo extends Context.Tag('@repo/db/ContractBillingRe
       contractId: string,
       cycleId?: string
     ) => Effect.Effect<Array<SessionCharge>, SqlError>;
+    /** The session charges these payments took (receipts). */
+    listSessionChargesByPayments: (
+      paymentIds: ReadonlyArray<string>
+    ) => Effect.Effect<Array<SessionCharge>, SqlError>;
+    /** Which of these payments charged a respite visit. */
+    respitePaymentIds: (
+      paymentIds: ReadonlyArray<string>
+    ) => Effect.Effect<Set<string>, SqlError>;
     /** One session's money state (Tier 3 step 2): compare-and-set on its
      * status. Null when it had already moved. */
     setSessionMoneyState: (
@@ -391,6 +399,27 @@ export const ContractBillingRepoLive = Layer.effect(
               cycleId ? eq(contractSessionCharge.cycleId, cycleId) : undefined
             )
           ),
+      listSessionChargesByPayments: (paymentIds) =>
+        paymentIds.length === 0
+          ? Effect.succeed([])
+          : db
+              .select()
+              .from(contractSessionCharge)
+              .where(inArray(contractSessionCharge.paymentId, [...paymentIds])),
+      respitePaymentIds: (paymentIds) =>
+        paymentIds.length === 0
+          ? Effect.succeed(new Set<string>())
+          : db
+              .selectDistinct({ paymentId: contractSessionCharge.paymentId })
+              .from(contractSessionCharge)
+              .innerJoin(contractSession, eq(contractSession.id, contractSessionCharge.sessionId))
+              .where(
+                and(
+                  inArray(contractSessionCharge.paymentId, [...paymentIds]),
+                  eq(contractSession.serviceType, 'respite')
+                )
+              )
+              .pipe(Effect.map((rows) => new Set(rows.map((row) => row.paymentId)))),
       setSessionMoneyState: (sessionId, input) =>
         db
           .update(contractSession)
@@ -602,6 +631,19 @@ export const makeInMemoryContractBillingRepo = (
           (row) => row.contractId === contractId && (!cycleId || row.cycleId === cycleId)
         )
       ),
+    listSessionChargesByPayments: (paymentIds) =>
+      Effect.sync(() => state.charges.filter((row) => paymentIds.includes(row.paymentId))),
+    respitePaymentIds: (paymentIds) =>
+      Effect.sync(() => {
+        const respite = new Set(
+          state.sessions.filter((row) => row.serviceType === 'respite').map((row) => row.id)
+        );
+        return new Set(
+          state.charges
+            .filter((row) => paymentIds.includes(row.paymentId) && respite.has(row.sessionId))
+            .map((row) => row.paymentId)
+        );
+      }),
     setSessionMoneyState: (sessionId, input) =>
       Effect.sync(() => {
         const index = state.sessions.findIndex((row) => row.id === sessionId);
@@ -645,6 +687,8 @@ export const dummyContractBilling = (
   suspendedAt: null,
   familyFeeBps: 500,
   providerCommissionBps: 1500,
+  respiteFamilyFeeBps: 250,
+  respiteProviderCommissionBps: 1000,
   familyProvince: 'ON',
   helperProvince: 'MB',
   timeZone: 'America/Toronto',

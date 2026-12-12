@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formatPlace } from '$lib/location';
 	import { complimentLabel } from '$lib/ratings';
+	import { respiteClaimLabel } from '$lib/respite';
 	/** Public provider profile as seen by a family (design 13f/13g). Location
 	 * is approximate only — a shaded circle, never an exact pin or address.
 	 * The Contact CTA opens the reach-out composer (design 16a); once a
@@ -452,6 +453,27 @@
 							<li class="flex items-start justify-between gap-4 rounded-lg bg-base-200 p-4">
 								<div class="min-w-0">
 									<div class="text-sm font-bold text-base-content">{service.name}</div>
+									{#if service.serviceType === 'respite'}
+										<!-- What Poppynz verified, apart from what the helper says. -->
+										{#if provider.respiteVerifiedClaims.length > 0}
+											<ul
+												class="mt-1 flex flex-col gap-0.5 text-[13px] font-semibold text-success"
+												data-testid="respite-verified"
+											>
+												{#each provider.respiteVerifiedClaims as claim (claim)}
+													<li>
+														<i class="las la-check-circle" aria-hidden="true"></i>
+														{respiteClaimLabel(claim)}
+													</li>
+												{/each}
+											</ul>
+										{/if}
+										{#if service.description}
+											<div class="mt-1.5 text-[11px] font-semibold text-outline">
+												{m.respite_self_reported_label()}
+											</div>
+										{/if}
+									{/if}
 									{#if service.description}
 										<p class="mt-0.5 text-[13px] leading-relaxed text-base-content-muted">
 											{service.description}

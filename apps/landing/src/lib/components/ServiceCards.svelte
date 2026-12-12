@@ -2,9 +2,10 @@
 	/** The eight service cards (childcare to small errands): what a helper can
 	 * do for a family. On the home page and the For families page. */
 	import { HOME } from '#lib/content/home.ts';
-	import { pick } from '#lib/i18n.ts';
+	import { RESPITE } from '#lib/content/respite.ts';
+	import { lang, pick } from '#lib/i18n.ts';
 	import { reveal } from '#lib/reveal.ts';
-	import { APP } from '#lib/site.ts';
+	import { APP, pageUrl } from '#lib/site.ts';
 
 	interface Props {
 		/** Without the blue band, for a page whose section above already has one. */
@@ -13,6 +14,7 @@
 
 	let { plain = false }: Props = $props();
 	const c = $derived(pick(HOME));
+	const respite = $derived(pick(RESPITE).card);
 
 	/** Natural sizes of the service illustrations in static/assets/services. */
 	const ART: Record<string, [number, number]> = {
@@ -58,10 +60,42 @@
 				</a>
 			{/each}
 		</div>
+		<a href={pageUrl('respite', lang())} class="respite" use:reveal={90}>
+			<span class="t">{respite.title}</span>
+			<span class="d">{respite.text}</span>
+			<span class="go">{respite.link} <i class="las la-arrow-right" aria-hidden="true"></i></span>
+		</a>
 	</div>
 </section>
 
 <style>
+	.respite {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 28px;
+		margin-top: 16px;
+		padding: 24px;
+		border-radius: 12px;
+		border: 1.5px solid #f5c9e4;
+		background: #fce3f4;
+	}
+	.respite:hover {
+		border-color: #ea42b9;
+	}
+	.respite .t {
+		font: 700 21px 'Hanken Grotesk',sans-serif;
+		color: #1a3375;
+	}
+	.respite .d {
+		flex: 1 1 280px;
+		font: 400 15px/1.5 'Inter',sans-serif;
+		color: #444650;
+	}
+	.respite .go {
+		font: 600 15px 'Inter',sans-serif;
+		color: #1a3375;
+	}
 	.svc {
 		position: relative;
 		display: flex;

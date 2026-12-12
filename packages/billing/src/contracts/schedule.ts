@@ -6,7 +6,7 @@ import {
   weekdayOf,
   type IsoDate
 } from '@repo/calendar';
-import { sessionValueCents } from '../pricing';
+import { serviceTypeOf, sessionValueCents, type ServiceType } from '../pricing';
 
 /**
  * Billing schedule planning (piece 3 spec §1, §2). Pure: from the accepted
@@ -30,6 +30,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export type PlannedService = {
   readonly serviceId: string;
+  /** 'respite' for respite care; absent = standard care. */
+  readonly serviceType?: ServiceType;
   readonly name: string;
   readonly rateCents: number;
   readonly sessions: ReadonlyArray<{ weekday: number; startMinutes: number; endMinutes: number }>;
@@ -58,6 +60,8 @@ export type PlannedSession = {
   readonly slot: string;
   readonly serviceId: string;
   readonly serviceName: string;
+  /** Which fee rates the visit is charged at. */
+  readonly serviceType: ServiceType;
   readonly startMinutes: number;
   readonly endMinutes: number;
   readonly startsAt: Date;
@@ -111,6 +115,7 @@ export const planSessions = (
           slot: slotOf(service.serviceId, session.startMinutes),
           serviceId: service.serviceId,
           serviceName: service.name,
+          serviceType: serviceTypeOf(service.serviceType),
           startMinutes: session.startMinutes,
           endMinutes,
           startsAt: instantAt(date, session.startMinutes, terms.timeZone),

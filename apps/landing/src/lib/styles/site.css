@@ -176,6 +176,18 @@ figure,blockquote{margin:0}
 .brand img{display:block;width:32px;height:32px;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
 .brand:hover img{transform:rotate(-10deg) scale(1.1)}
 .hdr nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;flex:1 1 auto}
+.menu-btn{display:none}
+@media (max-width:760px){
+.hdr{padding:10px 16px;gap:8px}
+.hdr .brand{margin-right:auto}
+.hdr-actions{gap:4px;order:2}
+.hdr .signin{padding:8px}
+.hdr .getstarted{padding:10px 14px}
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;order:1;width:44px;height:44px;border:0;border-radius:8px;background:transparent;color:#1A3375;font-size:26px;cursor:pointer}
+.menu-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(55,181,255,.4)}
+.hdr nav{display:none;order:4;flex:1 0 100%;flex-direction:column;max-height:70vh;overflow-y:auto}
+.hdr nav.open{display:flex}
+}
 .hdr nav a{padding:8px 12px;border-radius:8px;font:500 15px 'Inter',sans-serif;color:#1A3375;background:transparent}
 .hdr nav a.active{background:#ECF4FF}
 .hdr nav a:hover{background:#ECF4FF}

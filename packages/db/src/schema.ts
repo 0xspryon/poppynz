@@ -1120,6 +1120,8 @@ export const serviceCatalogueItem = appDb.table(
       .default(sql`uuidv7()`),
     name: text('name').notNull(),
     category: text('category').notNull(),
+    // 'respite': reduced fees, and an admin reviews each helper who offers it.
+    serviceType: text('service_type').$type<'standard' | 'respite'>().notNull().default('standard'),
     baseHourlyRateCents: integer('base_hourly_rate_cents').notNull(),
     currency: text('currency').default('CAD').notNull(),
     isLive: boolean('is_live').default(true).notNull(),
@@ -1137,6 +1139,10 @@ export const serviceCatalogueItem = appDb.table(
       .notNull()
   },
   (table) => [
+    check(
+      'service_catalogue_service_type_check',
+      sql`${table.serviceType} in ('standard', 'respite')`
+    ),
     index('service_catalogue_deleted_at_idx').on(table.deletedAt),
     index('service_catalogue_is_live_idx').on(table.isLive)
   ]
@@ -1404,6 +1410,8 @@ export type ContractSession = {
 export type ContractServiceItem = {
   serviceId: string;
   name: string;
+  /** Set only for respite care (reduced fees); absent = standard care. */
+  serviceType?: 'respite';
   listedRateCents: number;
   rateCents: number;
   currency: string;
@@ -1629,6 +1637,9 @@ export type CycleTaxLine = PaymentTaxLine;
 export type ChargedSession = {
   sessionId: string;
   valueCents: number;
+  /** The visit's own rates, frozen with the quote (absent before 0064). */
+  familyFeeBps?: number;
+  providerCommissionBps?: number;
   /** > 0: cancelled late before the capture, charged this compensation only. */
   compensationCents: number;
 };
@@ -1649,6 +1660,11 @@ export const contractBilling = appDb.table(
     // Frozen at acceptance (umbrella §6).
     familyFeeBps: integer('family_fee_bps').notNull(),
     providerCommissionBps: integer('provider_commission_bps').notNull(),
+    // Respite visits' rates (0064), frozen at acceptance like the others.
+    respiteFamilyFeeBps: integer('respite_family_fee_bps').notNull().default(250),
+    respiteProviderCommissionBps: integer('respite_provider_commission_bps')
+      .notNull()
+      .default(1000),
     familyProvince: text('family_province').notNull(),
     helperProvince: text('helper_province').notNull(),
     timeZone: text('time_zone').notNull(),
@@ -1769,6 +1785,8 @@ export const contractSession = appDb.table(
     slot: text('slot').notNull(),
     serviceId: text('service_id').notNull(),
     serviceName: text('service_name').notNull(),
+    // 'respite' is charged at the contract's respite rates (0064).
+    serviceType: text('service_type').$type<'standard' | 'respite'>().notNull().default('standard'),
     startMinutes: integer('start_minutes').notNull(),
     endMinutes: integer('end_minutes').notNull(),
     startsAt: timestamp('starts_at').notNull(),
@@ -1795,6 +1813,10 @@ export const contractSession = appDb.table(
       .notNull()
   },
   (table) => [
+    check(
+      'contract_sessions_service_type_check',
+      sql`${table.serviceType} in ('standard', 'respite')`
+    ),
     check(
       'contract_sessions_charge_route_check',
       sql`${table.chargeRoute} in ('cycle', 'pending', 'separate') and (${table.origin} = 'extra' or ${table.chargeRoute} = 'cycle')`
@@ -3847,6 +3869,68 @@ export const majordomo = appDb.table(
     check(
       'majordomos_paused_reason_check',
       sql`(${table.status} = 'paused') = (${table.pausedReason} is not null)`
+    )
+  ]
+);
+
+/**
+ * What makes a respite visit go well for this child (Kay, 2026-12-11), in the
+ * family's words. Private to the contract's family and helper: never on a
+ * profile, receipt, email, agreement or admin screen. Migration 0064.
+ */
+export const contractCareNotes = appDb.table('contract_care_notes', {
+  contractId: uuid('contract_id')
+    .primaryKey()
+    .references(() => contract.id, { onDelete: 'cascade' }),
+  communication: text('communication').notNull().default(''),
+  transitions: text('transitions').notNull().default(''),
+  settling: text('settling').notNull().default(''),
+  other: text('other').notNull().default(''),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull()
+});
+
+/**
+ * Exactly what Poppynz verified about a helper's respite experience, one row
+ * per claim an admin confirmed ("Child and Youth Care diploma verified",
+ * "Respite experience confirmed by reference"). What the helper says about
+ * themselves is `services_offered.description`, shown as self-reported.
+ */
+export const respiteVerifiedClaims = [
+  'cyc_diploma',
+  'dsw_diploma',
+  'autism_adhd_training',
+  'experience_reference'
+] as const;
+export type RespiteVerifiedClaim = (typeof respiteVerifiedClaims)[number];
+
+export const respiteCredential = appDb.table(
+  'respite_credentials',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    claim: text('claim').$type<RespiteVerifiedClaim>().notNull(),
+    // Internal: how it was verified. Never shown to the helper or families.
+    note: text('note'),
+    verifiedByUserId: text('verified_by_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    verifiedAt: timestamp('verified_at').defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at')
+  },
+  (table) => [
+    uniqueIndex('respite_credentials_live_claim_uidx')
+      .on(table.userId, table.claim)
+      .where(sql`${table.deletedAt} is null`),
+    check(
+      'respite_credentials_claim_check',
+      sql`${table.claim} in ('cyc_diploma', 'dsw_diploma', 'autism_adhd_training', 'experience_reference')`
     )
   ]
 );

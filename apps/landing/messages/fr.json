@@ -12,5 +12,6 @@
 	"not_found_body": "Le lien est peut-être périmé. Retournez à l’accueil pour trouver des aides, le jumelage garderie et tout le reste.",
 	"not_found_cta": "Retour à l’accueil",
 	"home_label": "Accueil Poppynz",
-	"breadcrumb_label": "Fil d’Ariane"
+	"breadcrumb_label": "Fil d’Ariane",
+	"menu_label": "Menu"
 }

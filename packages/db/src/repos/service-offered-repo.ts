@@ -10,9 +10,14 @@ export type ServiceOffered = InferSelectModel<typeof serviceOffered>;
 export type ServiceReviewStatus = ServiceOffered['reviewStatus'];
 /** A service as families may see it, with the base rate its offer floor
  * derives from (null for a custom service). */
-export type PublishableService = ServiceOffered & { catalogueBaseRateCents: number | null };
+export type PublishableService = ServiceOffered & {
+  catalogueBaseRateCents: number | null;
+  /** 'respite' for the respite service (reduced fees); else standard. */
+  serviceType?: 'standard' | 'respite';
+};
 /** A custom service waiting in the admin review queue. */
 export type ServiceOfferedForReview = ServiceOffered & {
+  serviceType?: 'standard' | 'respite';
   helper: { name: string; email: string; firstName: string | null; lastName: string | null };
 };
 export type ServiceOfferedCreateInput = {
@@ -85,6 +90,7 @@ export const filterPublishable = (
     service: ServiceOffered;
     catalogueBaseRateCents: number | null;
     requiredDocumentTypeId: string | null;
+    serviceType?: 'standard' | 'respite' | null;
   }>,
   approvedDocs: Array<{ userId: string; documentTypeId: string }>
 ): Array<PublishableService> => {
@@ -105,7 +111,11 @@ export const filterPublishable = (
         approvedByUser.get(row.service.userId) ?? new Set()
       )
     )
-    .map((row) => ({ ...row.service, catalogueBaseRateCents: row.catalogueBaseRateCents }));
+    .map((row) => ({
+      ...row.service,
+      catalogueBaseRateCents: row.catalogueBaseRateCents,
+      serviceType: row.serviceType ?? 'standard'
+    }));
 };
 
 type Drizzle = Context.Tag.Service<typeof PgDrizzle.PgDrizzle>;
@@ -124,6 +134,7 @@ export const selectPublishableServices = (
             .select({
               service: serviceOffered,
               catalogueBaseRateCents: serviceCatalogueItem.baseHourlyRateCents,
+              serviceType: serviceCatalogueItem.serviceType,
               requiredDocumentTypeId: serviceCatalogueItem.requiredDocumentTypeId
             })
             .from(serviceOffered)
@@ -227,6 +238,7 @@ export const ServiceOfferedRepoLive = Layer.effect(
         db
           .select({
             service: serviceOffered,
+            serviceType: serviceCatalogueItem.serviceType,
             name: user.name,
             email: user.email,
             firstName: userProfile.firstName,
@@ -235,12 +247,17 @@ export const ServiceOfferedRepoLive = Layer.effect(
           .from(serviceOffered)
           .innerJoin(user, eq(serviceOffered.userId, user.id))
           .leftJoin(userProfile, eq(serviceOffered.userId, userProfile.userId))
+          .leftJoin(
+            serviceCatalogueItem,
+            eq(serviceOffered.catalogueServiceId, serviceCatalogueItem.id)
+          )
           .where(and(eq(serviceOffered.reviewStatus, 'pending'), isNull(serviceOffered.deletedAt)))
           .orderBy(asc(serviceOffered.updatedAt))
           .pipe(
             Effect.map((rows) =>
               rows.map((row) => ({
                 ...row.service,
+                serviceType: row.serviceType ?? 'standard',
                 helper: {
                   name: row.name,
                   email: row.email,

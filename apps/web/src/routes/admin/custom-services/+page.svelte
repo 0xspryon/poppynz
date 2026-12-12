@@ -6,12 +6,14 @@
 	import {
 		listServicesForReview,
 		reviewService,
+		setRespiteClaim,
 		type ServiceForReview
 	} from '$lib/api/admin-services';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import { formatDate } from '$lib/date';
 	import { formatMoney } from '$lib/money';
 	import { m } from '$lib/paraglide/messages';
+	import { RESPITE_CLAIMS, respiteClaimLabel, type RespiteClaim } from '$lib/respite';
 	import { toast } from '$lib/toast.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 
@@ -43,6 +45,21 @@
 	onMount(() => {
 		void load();
 	});
+
+	async function toggleClaim(service: ServiceForReview, claim: RespiteClaim) {
+		const result = await setRespiteClaim(service.userId, {
+			claim,
+			verified: !service.verifiedClaims.includes(claim)
+		});
+		if (!result.ok) {
+			toast.error(m.admin_custom_error_retry());
+			return;
+		}
+		const claims = result.data.verifiedClaims;
+		services = services.map((row) =>
+			row.userId === service.userId ? { ...row, verifiedClaims: claims } : row
+		);
+	}
 
 	const perHour = (cents: number) => m.money_per_hour({ amount: formatMoney(cents) });
 
@@ -121,6 +138,24 @@
 					<p class="mt-1 text-[13px] whitespace-pre-line text-base-content">
 						{service.description}
 					</p>
+				{/if}
+				{#if service.serviceType === 'respite'}
+					<fieldset class="mt-3 rounded-lg bg-base-200 p-3" data-testid="respite-claims">
+						<legend class="sr-only">{m.admin_respite_claims_title()}</legend>
+						<p class="text-xs font-semibold text-base-content">{m.admin_respite_claims_title()}</p>
+						<p class="mb-2 text-xs text-base-content-muted">{m.admin_respite_claims_hint()}</p>
+						{#each RESPITE_CLAIMS as claim (claim)}
+							<label class="flex cursor-pointer items-center gap-2 py-0.5 text-[13px]">
+								<input
+									type="checkbox"
+									class="checkbox checkbox-sm"
+									checked={service.verifiedClaims.includes(claim)}
+									onchange={() => void toggleClaim(service, claim)}
+								/>
+								{respiteClaimLabel(claim)}
+							</label>
+						{/each}
+					</fieldset>
 				{/if}
 				<p class="mt-1.5 text-xs text-base-content-muted">
 					{m.admin_custom_submitted_meta({

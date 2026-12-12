@@ -19,6 +19,8 @@
 	import BrowseServicesDialog from '$lib/components/BrowseServicesDialog.svelte';
 	import ConfirmDialog from '$lib/components/admin/ConfirmDialog.svelte';
 	import TcModal from '$lib/components/TcModal.svelte';
+	import RespiteOfferDialog from '$lib/components/RespiteOfferDialog.svelte';
+	import { takeRespiteIntent } from '$lib/service-intent';
 	import { toast } from '$lib/toast.svelte';
 
 	const RETRY_MESSAGE = m.common_error_generic();
@@ -112,8 +114,46 @@
 		loading = false;
 	}
 
+	/** Respite care opens its own form: the helper's experience goes to our
+	 * team before families see it. `service` is set when editing an offer. */
+	let respiteOffer = $state<{ item: CatalogueItem; service: ServiceOffered | null } | null>(null);
+	let respiteBusy = $state(false);
+	const respiteItem = $derived(catalogue.find((item) => item.serviceType === 'respite') ?? null);
+
+	async function submitRespite(input: { experience: string; hourlyRateCents: number }) {
+		if (!respiteOffer || respiteBusy) return;
+		const { item, service } = respiteOffer;
+		respiteBusy = true;
+		const result = service
+			? await updateServiceOffered(service.id, {
+					description: input.experience,
+					hourlyRateCents: input.hourlyRateCents
+				})
+			: await createServiceOffered({
+					name: item.name,
+					description: input.experience,
+					hourlyRateCents: input.hourlyRateCents,
+					catalogueServiceId: item.id
+				});
+		respiteBusy = false;
+		if (result.ok) {
+			respiteOffer = null;
+			toast.success(m.respite_offer_sent());
+			await load();
+		} else {
+			toast.error(mutationErrorText(result.error, item.name), {
+				title: m.provider_services_add_failed_title({ name: item.name })
+			});
+		}
+	}
+
 	onMount(() => {
-		void load();
+		void load().then(() => {
+			// Came from poppynz.com's "Offer respite care".
+			if (takeRespiteIntent() && respiteItem && !linkedCatalogueIds.has(respiteItem.id)) {
+				respiteOffer = { item: respiteItem, service: null };
+			}
+		});
 	});
 
 	const linkedCatalogueIds = $derived(
@@ -123,7 +163,9 @@
 				.filter((id): id is string => id !== null)
 		)
 	);
-	const commonServices = $derived(catalogue.slice(0, COMMON_COUNT));
+	const commonServices = $derived(
+		catalogue.filter((item) => item.serviceType !== 'respite').slice(0, COMMON_COUNT)
+	);
 	const limitReached = $derived(services.length >= maxServices);
 	const limitMessage = $derived(m.provider_services_limit({ max: maxServices }));
 
@@ -134,6 +176,8 @@
 				return m.provider_services_limit({ max: error.max });
 			case 'SERVICE_CREDENTIAL_REQUIRED':
 				return m.provider_services_credential_required({ service: serviceName });
+			case 'RESPITE_EXPERIENCE_REQUIRED':
+				return m.respite_offer_experience_needed();
 			case 'SERVICE_RATE_BELOW_FLOOR':
 				return m.provider_services_rate_below_floor({ amount: formatMoney(error.floorCents) });
 			default:
@@ -150,6 +194,10 @@
 
 	async function addCatalogueService(item: CatalogueItem) {
 		if (linkedCatalogueIds.has(item.id) || busyIds.has(item.id) || limitReached) return;
+		if (item.serviceType === 'respite') {
+			respiteOffer = { item, service: null };
+			return;
+		}
 		busyIds.add(item.id);
 		const result = await createServiceOffered({
 			name: item.name,
@@ -240,6 +288,13 @@
 		if (ids.length === 0 || browseBusy) return;
 		browseBusy = true;
 		let added = 0;
+		const respite = catalogue.find(
+			(item) => item.serviceType === 'respite' && ids.includes(item.id)
+		);
+		if (respite) {
+			ids = ids.filter((id) => id !== respite.id);
+			respiteOffer = { item: respite, service: null };
+		}
 		for (const id of ids) {
 			const item = catalogue.find((entry) => entry.id === id);
 			if (!item) continue;
@@ -264,7 +319,7 @@
 		}
 		browseOpen = false;
 		browseBusy = false;
-		toast.success(m.provider_services_added_count({ count: added }));
+		if (added > 0) toast.success(m.provider_services_added_count({ count: added }));
 		await load();
 	}
 
@@ -318,6 +373,28 @@
 	{:else if errorMessage && services.length === 0 && catalogue.length === 0}
 		<p role="alert" class="text-sm font-medium text-error">{errorMessage}</p>
 	{:else}
+		{#if respiteItem && !linkedCatalogueIds.has(respiteItem.id) && !limitReached}
+			{@const item = respiteItem}
+			<div
+				class="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-card-border bg-base-100 p-5"
+				data-testid="respite-invite"
+			>
+				<div class="min-w-48 flex-1">
+					<div class="font-display text-base font-bold text-base-content">
+						{m.respite_invite_title()}
+					</div>
+					<p class="mt-0.5 text-sm text-base-content-muted">{m.respite_invite_body()}</p>
+				</div>
+				<button
+					type="button"
+					class="btn btn-primary btn-sm"
+					onclick={() => (respiteOffer = { item, service: null })}
+				>
+					{m.respite_invite_button()}
+				</button>
+			</div>
+		{/if}
+
 		<div class="mb-2.5 text-[11px] font-semibold tracking-[0.1em] text-neutral uppercase">
 			{m.provider_services_common()}
 		</div>
@@ -444,6 +521,16 @@
 										{/if}
 									{/if}
 								</div>
+								{#if respiteItem && service.catalogueServiceId === respiteItem.id}
+									{@const item = respiteItem}
+									<button
+										type="button"
+										class="link mt-0.5 text-xs font-semibold text-primary"
+										onclick={() => (respiteOffer = { item, service })}
+									>
+										{m.respite_offer_edit()}
+									</button>
+								{/if}
 								{#if service.reviewStatus === 'pending'}
 									<div class="mt-0.5 text-[11.5px] text-outline">
 										{m.provider_services_pending_note()}
@@ -532,6 +619,19 @@
 	onconfirm={() => void confirmDelete()}
 	oncancel={() => (deleting = null)}
 />
+
+{#if respiteOffer}
+	{#key respiteOffer}
+		<RespiteOfferDialog
+			item={respiteOffer.item}
+			experience={respiteOffer.service?.description ?? ''}
+			rateCents={respiteOffer.service?.hourlyRateCents}
+			busy={respiteBusy}
+			onsubmit={(input) => void submitRespite(input)}
+			oncancel={() => (respiteOffer = null)}
+		/>
+	{/key}
+{/if}
 
 {#if feeTerms}
 	<TcModal

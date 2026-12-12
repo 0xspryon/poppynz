@@ -19,6 +19,7 @@ import {
   sendContractHandler,
   withdrawContractHandler
 } from './contracts.handler';
+import { getCareNotesHandler, saveCareNotesHandler } from './care-notes';
 import { getAgreementToSignHandler, getSignedAgreementHandler } from './agreement.handler';
 import { createReplacementHandler, replacementContextHandler } from './replacement.handler';
 import {
@@ -44,6 +45,9 @@ export const contractsRoute = new Hono<HonoEnv>()
   .get('/me/badge-count', (c) => contractsBadgeCountHandler(c))
   .get('/me/landing', (c) => contractLandingHandler(c))
   .get('/:id', (c) => getContractHandler(c))
+  // Respite: private visit notes between this family and this helper.
+  .get('/:id/care-notes', (c) => getCareNotesHandler(c))
+  .put('/:id/care-notes', (c) => saveCareNotesHandler(c))
   // A billing cycle, with each session's resolution and the viewer's actions.
   .get('/:id/cycles/:cycleId', (c) => getContractCycleHandler(c))
   // Tier 3 session actions (cancel, day off, reports, disputes, answers).

@@ -49,6 +49,7 @@ export * from './repos/applicant-interview-repo';
 export * from './repos/onboarding-mail-repo';
 export * from './repos/admin-onboarding-repo';
 export * from './repos/rating-repo';
+export * from './repos/respite-repo';
 export * from './repos/majordomo-repo';
 export * from './repos/daycare-waitlist-repo';
 

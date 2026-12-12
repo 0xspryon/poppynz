@@ -1,5 +1,6 @@
 /** Admin review of helpers' custom services (UAT #34), backed by
  * /admin/services-offered. */
+import type { RespiteClaim } from '$lib/respite';
 import { apiClient, call, type ErrorsOf } from './client';
 
 const listEndpoint = apiClient.admin['services-offered'].review.$get;
@@ -11,6 +12,17 @@ export type ServicesForReview = Extract<
 >['data'];
 export type ServiceForReview = ServicesForReview['services'][number];
 export type ServiceReviewError = ErrorsOf<typeof reviewEndpoint>;
+
+const claimEndpoint = apiClient.admin['services-offered']['respite-claims'][':userId'].$post;
+
+/** Records or removes one thing Poppynz verified about a helper. */
+export async function setRespiteClaim(
+	userId: string,
+	input: { claim: RespiteClaim; verified: boolean }
+) {
+	const args = { param: { userId }, json: input } as unknown as Parameters<typeof claimEndpoint>[0];
+	return call(claimEndpoint(args));
+}
 
 export async function listServicesForReview() {
 	return call(listEndpoint());

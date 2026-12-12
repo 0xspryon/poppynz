@@ -15,7 +15,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { SqlError } from '@effect/sql/SqlError';
-import { providerCommissionBpsFor } from '@/api/lib/majordomo';
+import { contractFeeRatesFor } from '@/api/lib/majordomo';
 import {
   CYCLE_DAYS,
   END_NOTICE_DAYS,
@@ -24,11 +24,13 @@ import {
   loadTaxSnapshot
 } from '@repo/billing';
 import {
-  applyBps,
   computeSupplyTax,
   normaliseProvince,
   weeklyServiceCents,
-  type TaxSnapshot
+  type TaxSnapshot,
+  feesOver,
+  weeklyFeeParts,
+  type ContractFeeRates
 } from '@repo/billing/pricing';
 import { zoneLabel } from '@repo/calendar';
 import {
@@ -130,8 +132,7 @@ export type AgreementValuesInput = {
   family: AgreementParty;
   helper: AgreementParty;
   pricing: AgreementPricing;
-  familyFeeBps: number;
-  providerCommissionBps: number;
+  rates: ContractFeeRates;
   retryHours: number;
   holdLeadHours: number;
   /** Tier 3 step 3: the extra-session settings the agreement states
@@ -149,6 +150,24 @@ const minutesOf = (session: { startMinutes: number; endMinutes: number }) =>
 
 const location = (party: AgreementParty) =>
   [party.city, party.province].filter((part) => part && part.trim() !== '').join(', ');
+
+/** The fee percentage as the agreement states it: one rate, or both when the
+ * contract mixes respite care with other services. */
+const feePercentText = (
+  services: ReadonlyArray<{ serviceType?: string | null }>,
+  standardBps: number,
+  respiteBps: number,
+  locale: TcLocale
+) => {
+  const respite = services.filter((service) => service.serviceType === 'respite').length;
+  if (respite === 0) return formatAgreementPercent(standardBps, locale);
+  const reduced = formatAgreementPercent(respiteBps, locale);
+  if (respite === services.length) return reduced;
+  const standard = formatAgreementPercent(standardBps, locale);
+  return locale === 'fr'
+    ? `${reduced} pour les soins de répit, sinon ${standard}`
+    : `${reduced} of respite care, otherwise ${standard}`;
+};
 
 /** The placeholder values for one contract version, formatted in `locale`.
  * Pure: everything it needs is passed in, so the text is reproducible. */
@@ -222,13 +241,23 @@ export const agreementValues = (input: AgreementValuesInput): TemplateValues => 
     'schedule.weeklyHours': formatAgreementHours(weeklyMinutes, locale),
     'fees.weeklyCare': money(pricing.serviceCents),
     'fees.careTaxes': taxes(pricing.careTaxes),
-    'fees.familyFeePercent': formatAgreementPercent(input.familyFeeBps, locale),
+    'fees.familyFeePercent': feePercentText(
+      terms.services,
+      input.rates.familyFeeBps,
+      input.rates.respiteFamilyFeeBps,
+      locale
+    ),
     'fees.familyFee': money(pricing.feeCents),
     'fees.familyFeeTaxes': taxes(pricing.feeTaxes),
     'fees.familyWeeklyTotal': money(
       pricing.serviceCents + careTax + pricing.feeCents + sum(pricing.feeTaxes)
     ),
-    'fees.commissionPercent': formatAgreementPercent(input.providerCommissionBps, locale),
+    'fees.commissionPercent': feePercentText(
+      terms.services,
+      input.rates.providerCommissionBps,
+      input.rates.respiteProviderCommissionBps,
+      locale
+    ),
     'fees.commission': money(pricing.commissionCents),
     'fees.commissionTaxes': taxes(pricing.commissionTaxes),
     'fees.helperWeeklyShare': money(
@@ -257,7 +286,7 @@ export const agreementPricing = (
   snapshot: TaxSnapshot,
   terms: Pick<AgreementTerms, 'services' | 'startsOn'>,
   provinces: { family: string | null; helper: string | null },
-  rates: { familyFeeBps: number; providerCommissionBps: number },
+  rates: ContractFeeRates,
   today: string
 ): AgreementPricing | null => {
   const on = terms.startsOn && terms.startsOn > today ? terms.startsOn : today;
@@ -271,8 +300,9 @@ export const agreementPricing = (
     baseCents: number
   ) => computeSupplyTax({ snapshot, supplyType, baseCents, on, provinces: taxProvinces });
   const serviceCents = weeklyServiceCents(terms.services);
-  const feeCents = applyBps(serviceCents, rates.familyFeeBps);
-  const commissionCents = applyBps(serviceCents, rates.providerCommissionBps);
+  const { familyFeeCents: feeCents, providerCommissionCents: commissionCents } = feesOver(
+    weeklyFeeParts(terms.services, rates)
+  );
   const care = tax('care_service_value', serviceCents);
   const fee = tax('family_service_fee', feeCents);
   const commission = tax('provider_commission', commissionCents);
@@ -395,19 +425,16 @@ export const renderContractAgreement = (input: {
     ]);
     const policy = yield* contractBillingPolicy;
     // The helper's rate: 12% while they are an active Majordomo.
-    const providerCommissionBps = yield* providerCommissionBpsFor(
-      input.contract.providerUserId
-    ).pipe((errors) => mapAgreementRepoError(errors));
+    const rates = yield* contractFeeRatesFor(input.contract.providerUserId).pipe((errors) =>
+      mapAgreementRepoError(errors)
+    );
     const extra = yield* extraSessionPolicy;
     const snapshot = yield* loadTaxSnapshot.pipe((errors) => mapAgreementRepoError(errors));
     const pricing = agreementPricing(
       snapshot,
       input.terms,
       { family: family.province, helper: helper.province },
-      {
-        familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps
-      },
+      rates,
       input.today
     );
     if (!pricing) return yield* Effect.fail(new AgreementUnavailableError({ reason: 'pricing' }));
@@ -424,8 +451,7 @@ export const renderContractAgreement = (input: {
         family,
         helper,
         pricing,
-        familyFeeBps: policy.familyCommissionBps,
-        providerCommissionBps,
+        rates,
         retryHours: policy.retryHours,
         holdLeadHours: holdLeadHoursOf(policy),
         extraSessions: {

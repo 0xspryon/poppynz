@@ -1,4 +1,5 @@
-import { applyBps, sessionValueCents } from './rounding';
+import { sessionValueCents } from './rounding';
+import { feeRatesFor, feesOver, type ContractFeeRates, type FeePart } from './service-rates';
 import {
   computeSupplyTax,
   sumTax,
@@ -24,11 +25,12 @@ type IsoDate = string;
 export type ContractAmounts = {
   readonly serviceCents: number;
   readonly serviceTaxLines: ReadonlyArray<TaxLine>;
-  readonly familyFeeBps: number;
+  /** Null when the charge mixes service types with different rates. */
+  readonly familyFeeBps: number | null;
   readonly familyFeeCents: number;
   readonly familyFeeTaxLines: ReadonlyArray<TaxLine>;
   readonly familyTotalCents: number;
-  readonly providerCommissionBps: number;
+  readonly providerCommissionBps: number | null;
   readonly providerCommissionCents: number;
   readonly providerCommissionTaxLines: ReadonlyArray<TaxLine>;
   readonly providerShareCents: number;
@@ -55,6 +57,10 @@ export const quoteContractAmounts = (input: {
   helperProvince: ProvinceCode | null;
   /** Late-cancellation compensation charged on top (default 0). */
   compensationCents?: number;
+  /** The service amount by rate, when its visits have their own (respite).
+   * Must add up to `serviceCents`; without it, everything is charged at the
+   * two rates above. */
+  parts?: ReadonlyArray<FeePart>;
 }): ContractAmountsResult => {
   // The family pays; the contract's location is the family's; the helper
   // receives the commission's supply.
@@ -63,8 +69,22 @@ export const quoteContractAmounts = (input: {
     contract: input.familyProvince,
     helper: input.helperProvince
   };
-  const familyFeeCents = applyBps(input.serviceCents, input.familyFeeBps);
-  const providerCommissionCents = applyBps(input.serviceCents, input.providerCommissionBps);
+  const parts: ReadonlyArray<FeePart> =
+    input.parts && input.parts.length > 0
+      ? input.parts
+      : [
+          {
+            cents: input.serviceCents,
+            familyFeeBps: input.familyFeeBps,
+            providerCommissionBps: input.providerCommissionBps
+          }
+        ];
+  const partsTotal = parts.reduce((total, part) => total + part.cents, 0);
+  if (partsTotal !== input.serviceCents) {
+    throw new RangeError(`fee parts add up to ${partsTotal}, not ${input.serviceCents}`);
+  }
+  const fees = feesOver(parts);
+  const { familyFeeCents, providerCommissionCents } = fees;
   const tax = (
     supplyType:
       | 'care_service_value'
@@ -95,7 +115,7 @@ export const quoteContractAmounts = (input: {
     amounts: {
       serviceCents: input.serviceCents,
       serviceTaxLines: serviceTax.lines,
-      familyFeeBps: input.familyFeeBps,
+      familyFeeBps: fees.familyFeeBps,
       familyFeeCents,
       familyFeeTaxLines: feeTax.lines,
       familyTotalCents:
@@ -104,7 +124,7 @@ export const quoteContractAmounts = (input: {
         familyFeeCents +
         sumTax(feeTax.lines) +
         compensationTotal,
-      providerCommissionBps: input.providerCommissionBps,
+      providerCommissionBps: fees.providerCommissionBps,
       providerCommissionCents,
       providerCommissionTaxLines: commissionTax.lines,
       providerShareCents:
@@ -138,6 +158,20 @@ export const weeklyServiceCents = (
       ),
     0
   );
+
+/** One week of the pattern by fee rate (respite visits have their own). */
+export const weeklyFeeParts = (
+  services: ReadonlyArray<{
+    rateCents: number;
+    serviceType?: string | null;
+    sessions: ReadonlyArray<{ startMinutes: number; endMinutes: number }>;
+  }>,
+  rates: ContractFeeRates
+): Array<FeePart> =>
+  services.map((service) => ({
+    cents: weeklyServiceCents([service]),
+    ...feeRatesFor(rates, service.serviceType)
+  }));
 
 /** Below this a card charge is refused by the provider (CAD $0.50). */
 export const MINIMUM_CHARGE_CENTS = 50;

@@ -1,4 +1,5 @@
 import type { Localized } from "./types";
+import { withPolicy } from "../policy.ts";
 
 export type HelpersContent = {
   hero: {
@@ -102,22 +103,22 @@ const en: HelpersContent = {
   },
   earnings: {
     eyebrow: "Your Earnings",
-    title: "Keep 85% of Everything You Earn",
-    lead: "The 15% service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee and no monthly fee. Already have valid background checks? Upload them for free; you only pay for checks you still need, and see the full price first. Payouts in CAD after each tracked session.",
+    title: "Keep {{keeps:helper}} of Everything You Earn",
+    lead: "The {{rate:helper}} service fee covers payments, written agreements, session tracking, messaging and support. No sign-up fee and no monthly fee. Already have valid background checks? Upload them for free; you only pay for checks you still need, and see the full price first. Payouts in CAD after each tracked session.",
     link: "Full pricing for both sides",
     example: {
       label: "Example · 3 hours of childcare",
       rows: [
         { label: "Your rate · $28/hr × 3", amount: "$84.00" },
-        { label: "Poppynz service fee · 15%", amount: "− $12.60" },
+        { label: "Poppynz service fee · {{rate:helper}}", amount: "− {{fee:helper:8400}}" },
       ],
-      totalLabel: "You receive", total: "$71.40", currency: "CAD",
+      totalLabel: "You receive", total: "{{less:helper:8400}}", currency: "CAD",
     },
   },
   major: {
     eyebrow: "Grow With Poppynz",
     title: "Become a", titleAccent: "Majordomo",
-    lead: "Majordomo is our highest helper title, open to every helper. It shows on your profile and search card, tells families you have a proven record here, and lowers your Poppynz fee to 12% on new contracts. You also get 200 hugs.",
+    lead: "Majordomo is our highest helper title, open to every helper. It shows on your profile and search card, tells families you have a proven record here, and lowers your Poppynz fee to {{rate:majordomo}} on new contracts. You also get 200 hugs.",
     rows: [
       { n: "01", text: "100 paid hours across at least 3 agreements, with no no-shows in 6 months" },
       { n: "02", text: "90% or more thumbs up from families, over at least 10 ratings" },
@@ -135,7 +136,7 @@ const en: HelpersContent = {
       { q: "How long does approval take?", a: "Identity and credential review is usually quick, and the enhanced criminal record check through Credibled typically takes a few days. If you’re also getting a Vulnerable Sector Check (optional, shown as a badge), that depends on your local police service and can take from a few days to several weeks. You can build your profile while you wait." },
       { q: "Is Majordomo only for men?", a: "No. Majordomo is a title of rank for every helper who earns it, whatever their gender, just as “Mom Helper” is our brand name for every helper, not only mothers." },
       { q: "Can I decline a family?", a: "Yes, always. You choose who to reply to and which agreements to sign. Every family you hear from has completed a safety check." },
-      { q: "When and how do I get paid?", a: "After each tracked session, at your agreed rate minus the 15% service fee, in CAD to your linked account." },
+      { q: "When and how do I get paid?", a: "After each tracked session, at your agreed rate minus the {{rate:helper}} service fee, in CAD to your linked account." },
       { q: "Can I be referred by someone already on Poppynz?", a: "Yes. Members can vouch for you to join. A referral speeds up the introduction but the same checks and admin review still apply." },
     ],
   },
@@ -217,22 +218,22 @@ const fr: HelpersContent = {
   },
   earnings: {
     eyebrow: "Vos gains",
-    title: "Conservez 85 % de tout ce que vous gagnez",
-    lead: "Les frais de service de 15 % couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription ni de frais mensuels. Vous avez déjà des vérifications valides? Téléversez-les gratuitement; vous ne payez que celles qu’il vous manque, et vous voyez le prix complet d’abord. Versements en CAD après chaque séance suivie.",
+    title: "Conservez {{keeps:helper}} de tout ce que vous gagnez",
+    lead: "Les frais de service de {{rate:helper}} couvrent les paiements, les ententes écrites, le suivi des séances, la messagerie et le soutien. Pas de frais d’inscription ni de frais mensuels. Vous avez déjà des vérifications valides? Téléversez-les gratuitement; vous ne payez que celles qu’il vous manque, et vous voyez le prix complet d’abord. Versements en CAD après chaque séance suivie.",
     link: "La tarification complète, des deux côtés",
     example: {
       label: "Exemple · 3 heures de garde d’enfants",
       rows: [
         { label: "Votre tarif · 28 $/h × 3", amount: "84,00 $" },
-        { label: "Frais de service Poppynz · 15 %", amount: "− 12,60 $" },
+        { label: "Frais de service Poppynz · {{rate:helper}}", amount: "− {{fee:helper:8400}}" },
       ],
-      totalLabel: "Vous recevez", total: "71,40 $", currency: "CAD",
+      totalLabel: "Vous recevez", total: "{{less:helper:8400}}", currency: "CAD",
     },
   },
   major: {
     eyebrow: "Évoluez avec Poppynz",
     title: "Devenez", titleAccent: "Majordomo",
-    lead: "Majordomo est notre titre le plus élevé, ouvert à toutes nos aides. Il apparaît sur votre profil et dans les résultats de recherche, montre aux familles que vous avez fait vos preuves ici et réduit vos frais Poppynz à 12 % sur les nouveaux contrats. Vous recevez aussi 200 câlins.",
+    lead: "Majordomo est notre titre le plus élevé, ouvert à toutes nos aides. Il apparaît sur votre profil et dans les résultats de recherche, montre aux familles que vous avez fait vos preuves ici et réduit vos frais Poppynz à {{rate:majordomo}} sur les nouveaux contrats. Vous recevez aussi 200 câlins.",
     rows: [
       { n: "01", text: "100 heures payées sur au moins 3 ententes, sans absence au cours des 6 derniers mois" },
       { n: "02", text: "Au moins 90 % de 👍 des familles, sur au moins 10 évaluations" },
@@ -250,7 +251,7 @@ const fr: HelpersContent = {
       { q: "Combien de temps prend l’approbation?", a: "La révision de l’identité et des attestations est généralement rapide, et la vérification approfondie du casier judiciaire auprès de Credibled prend habituellement quelques jours. Si vous obtenez aussi une vérification du secteur vulnérable (facultative, affichée en badge), le délai dépend de votre service de police local et peut aller de quelques jours à plusieurs semaines. Vous pouvez bâtir votre profil pendant l’attente." },
       { q: "Le titre Majordomo est-il réservé aux hommes?", a: "Non. Majordomo est un titre de rang pour toute aide qui l’obtient, quel que soit son genre, tout comme « Mom Helper » est notre nom de marque pour toutes nos aides, pas seulement les mères." },
       { q: "Puis-je refuser une famille?", a: "Oui, toujours. Vous choisissez à qui répondre et quelles ententes signer. Chaque famille qui vous écrit a effectué une vérification de sécurité." },
-      { q: "Quand et comment suis-je payée?", a: "Après chaque séance suivie, au tarif convenu moins les frais de service de 15 %, en CAD dans votre compte lié." },
+      { q: "Quand et comment suis-je payée?", a: "Après chaque séance suivie, au tarif convenu moins les frais de service de {{rate:helper}}, en CAD dans votre compte lié." },
       { q: "Puis-je être recommandée par quelqu’un déjà sur Poppynz?", a: "Oui. Les membres peuvent vous recommander pour vous inviter à vous joindre. Une recommandation accélère la présentation, mais les mêmes vérifications et la même révision par l’équipe s’appliquent." },
     ],
   },
@@ -261,4 +262,4 @@ const fr: HelpersContent = {
   },
 };
 
-export const HELPERS: Localized<HelpersContent> = { en, fr };
+export const HELPERS: Localized<HelpersContent> = withPolicy({ en, fr });

@@ -56,6 +56,7 @@ import {
   byReviewPriority,
   credibledAudienceForRole,
   expiryFromCompletion,
+  orderPresentedStatus,
   toAdminSummary,
   toApplicantSummary,
   toDateOnly
@@ -360,7 +361,11 @@ export const getMySafetyVerificationRouteProgram = (headers: Headers) =>
         orderableCheckTypes.length > 0 && credibled.isConfigured(credibledAudienceForRole(role)),
       // A payment was started and the payer never finished confirming it
       // (tab closed, 3-D Secure abandoned): ordering again resumes it.
-      canResumePayment: openOrder?.status === 'payment_pending' && payment?.status === 'pending'
+      canResumePayment: openOrder?.status === 'payment_pending' && payment?.status === 'pending',
+      // The open order's own stage. With a live verdict beside it (an
+      // uploaded document, say) `verification.status` is the verdict's, so
+      // the check list reads this instead. Null without an open order.
+      orderStatus: openOrder ? orderPresentedStatus(openOrder) : null
     };
   });
 
@@ -411,10 +416,30 @@ export const addSafetyVerificationItemRouteProgram = (c: HonoContext<HonoEnv>, h
       [mapRepoError(repo.findLive(userId, role)), mapRepoError(orders.findOpen(userId, role))],
       { concurrency: 'unbounded' }
     );
-    // A live verdict (awaiting review or verified) or an order past the
-    // basket stage both mean the list is closed.
-    if (verification !== null || (openOrder !== null && openOrder.status !== 'draft')) {
+    // An order past the basket stage closes the list: there is one open
+    // order per person and role.
+    if (openOrder !== null && openOrder.status !== 'draft') {
       return yield* Effect.fail(alreadyInProgress());
+    }
+    // A live verdict doesn't close the list (a helper with an uploaded
+    // Vulnerable Sector Check still orders the criminal record check). Only
+    // a check the verdict already rests on is refused.
+    if (verification?.checkOrderId) {
+      const covered = yield* mapRepoError(orders.listItems(verification.checkOrderId));
+      if (
+        covered.some(
+          (item) =>
+            item.notApplicableAt == null &&
+            (item.documentTypeId === documentType.id ||
+              item.credibledCheckTypeValue === documentType.credibledCheckTypeValue)
+        )
+      ) {
+        return yield* Effect.fail(
+          new SafetyVerificationConflictError({
+            message: 'That check is already on file for this account.'
+          })
+        );
+      }
     }
 
     // The basket IS a draft order, created on first add.
@@ -503,7 +528,6 @@ export const orderSafetyCheckRouteProgram = (c: HonoContext<HonoEnv>, headers: H
     const role = yield* applicantRole(userAndSession);
     const userId = userAndSession.user.id;
 
-    const repo = yield* SafetyVerificationRepo;
     const orders = yield* CheckOrderRepo;
     const paymentRepo = yield* PaymentRepo;
     const payments = yield* Payments;
@@ -524,18 +548,13 @@ export const orderSafetyCheckRouteProgram = (c: HonoContext<HonoEnv>, headers: H
       );
     }
 
-    const [types, verification, openOrder] = yield* Effect.all(
-      [
-        mapRepoError(typeRepo.listActive()),
-        mapRepoError(repo.findLive(userId, role)),
-        mapRepoError(orders.findOpen(userId, role))
-      ],
+    // A live verdict doesn't stop an order: the items were checked against
+    // it when they were added, and the result attaches to it on completion.
+    const [types, openOrder] = yield* Effect.all(
+      [mapRepoError(typeRepo.listActive()), mapRepoError(orders.findOpen(userId, role))],
       { concurrency: 'unbounded' }
     );
 
-    if (verification !== null) {
-      return yield* Effect.fail(alreadyInProgress());
-    }
     // Ordering settles an existing basket — there is nothing to charge for
     // until the applicant has chosen at least one check.
     if (openOrder === null) {
@@ -944,53 +963,57 @@ export const submitSafetyDocumentRouteProgram = (c: HonoContext<HonoEnv>, header
     }
 
     const repo = yield* SafetyVerificationRepo;
-    const orders = yield* CheckOrderRepo;
-    const [verification, openOrder] = yield* Effect.all(
-      [mapRepoError(repo.findLive(userId, role)), mapRepoError(orders.findOpen(userId, role))],
-      { concurrency: 'unbounded' }
-    );
-    if (verification !== null) {
+    const verification = yield* mapRepoError(repo.findLive(userId, role));
+    // The same document again: one is already awaiting review or verified.
+    if (verification !== null && verification.route === 'uploaded_document') {
       return yield* Effect.fail(alreadyInProgress());
     }
-    if (openOrder !== null) {
-      if (openOrder.status !== 'draft') {
-        return yield* Effect.fail(alreadyInProgress());
-      }
-      // A draft with items is a LIVE Credibled basket, not an abandoned one.
-      // Proceeding would strand checks the applicant has queued, so refuse
-      // and let them decide — losing their selection without saying so is
-      // the one outcome that isn't recoverable. An EMPTY draft is inert and
-      // simply stays where it is.
-      const queued = yield* mapRepoError(orders.listItems(openOrder.id));
-      if (queued.length > 0) {
-        return yield* Effect.fail(
-          new SafetyVerificationConflictError({
-            message:
-              'You have checks waiting to be fetched by Credibled. Remove them from your check list first, or pay for them, then upload this document.'
-          })
-        );
-      }
+    // A verdict resting on another check (Credibled, or an attested criminal
+    // record check). There is one live verdict row per person and role (the
+    // unique index), so the document can only join that row, which puts it
+    // back in front of an admin. Fine while it is undecided anyway; a
+    // verified helper would drop out of search until the review, so that
+    // case is refused rather than done silently.
+    if (verification !== null && verification.status !== 'review_required') {
+      return yield* Effect.fail(
+        new SafetyVerificationConflictError({
+          message:
+            'Your safety verification is already approved. Contact Poppynz to add this document.'
+        })
+      );
     }
 
+    // An open Credibled order (basket or paid) is left alone: its result
+    // attaches to this verdict when it completes.
+    //
     // `review_required`, never `verified`. An uploaded document is an
     // assertion by the applicant; only an administrator turns it into a
     // verification, which is why every surface labels this "submitted for
     // review".
+    // Joining an undecided Credibled verdict keeps its consent record, and the
+    // earlier of the two expiries, so neither check is counted past its date.
+    const keptConsent = verification?.consentAt ? verification : null;
+    const document = {
+      status: 'review_required' as const,
+      route: 'uploaded_document' as const,
+      consentAt: keptConsent?.consentAt ?? new Date(),
+      consentPolicyVersion: keptConsent
+        ? keptConsent.consentPolicyVersion
+        : policy.consentPolicyVersion,
+      issuingAuthority: input.issuingAuthority,
+      documentNumber: input.documentNumber,
+      filename: input.filename,
+      fileKey: input.fileKey,
+      issuedOn: input.issuedOn,
+      expiresOn:
+        verification?.expiresOn && verification.expiresOn < expiresOn
+          ? verification.expiresOn
+          : expiresOn
+    };
     const record = yield* mapRepoError(
-      repo.create({
-        userId,
-        role,
-        status: 'review_required',
-        route: 'uploaded_document',
-        consentAt: new Date(),
-        consentPolicyVersion: policy.consentPolicyVersion,
-        issuingAuthority: input.issuingAuthority,
-        documentNumber: input.documentNumber,
-        filename: input.filename,
-        fileKey: input.fileKey,
-        issuedOn: input.issuedOn,
-        expiresOn
-      })
+      verification !== null
+        ? repo.update(verification.id, document)
+        : repo.create({ userId, role, ...document })
     );
 
     return {

@@ -3,6 +3,7 @@ import type { HonoEnv } from '@/api/app-env';
 import {
   adjustHandler,
   adminListHandler,
+  adminMemberHandler,
   redeemHandler,
   resolveHandler,
   summaryHandler
@@ -16,5 +17,6 @@ export const pointsRoute = new Hono<HonoEnv>()
 /** Admins (`points: manage`): reward requests and balance adjustments. */
 export const adminPointsRoute = new Hono<HonoEnv>()
   .get('/redemptions', (c) => adminListHandler(c))
+  .get('/users/:userId', (c) => adminMemberHandler(c))
   .post('/redemptions/:id', (c) => resolveHandler(c))
   .post('/adjustments', (c) => adjustHandler(c));

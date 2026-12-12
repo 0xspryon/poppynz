@@ -28,6 +28,13 @@ export const issueDateRequiredMessage = 'Enter the date the check was issued.';
 export const checkLapsedMessage = (months: number) =>
   `A criminal record check is valid for ${months} months from its issue date — this one has lapsed.`;
 
+/** A typed expiry later than the document type's validity allows. */
+export const expiryTooLateMessage = (months: number) =>
+  `This document is valid for ${months} months from its issue date — check the expiry date.`;
+/** No document we accept runs this long (a passport is 10 years). */
+export const MAX_EXPIRY_YEARS = 15;
+export const expiryTooFarMessage = 'Expiry date is too far in the future.';
+
 /** Already translated on the web (verify_err_document_expired). */
 export const documentExpiredMessage = 'The document has already expired — submit a current one.';
 
@@ -60,8 +67,19 @@ export const resolveDocumentValidity = (input: {
 }): DocumentValidity => {
   if (!isCriminalRecordCheck(input.type)) {
     const ownMonths = input.type.validityMonths;
-    if (ownMonths === null || input.expiryDate !== null || !input.issuedOn) {
+    if (ownMonths === null) {
       return { ok: true, expiryDate: input.expiryDate };
+    }
+    if (input.expiryDate !== null) {
+      // The card's own date wins, but it can't run past what the type allows:
+      // counted from the issue date when given, from today otherwise.
+      const latest = validUntilFrom(input.issuedOn ?? input.today, ownMonths);
+      return toDateOnly(input.expiryDate) > latest
+        ? { ok: false, message: expiryTooLateMessage(ownMonths) }
+        : { ok: true, expiryDate: input.expiryDate };
+    }
+    if (!input.issuedOn) {
+      return { ok: true, expiryDate: null };
     }
     const until = validUntilFrom(input.issuedOn, ownMonths);
     return until <= input.today

@@ -726,35 +726,103 @@ describe('submitting an existing document', () => {
     expect(recorded.orderUpdates).toHaveLength(0);
   });
 
-  it('refuses to strand a Credibled list the applicant is still building', async () => {
-    // Proceeding would leave queued checks behind. Losing somebody's
-    // selection without telling them is the one unrecoverable outcome.
-    const exit = await Effect.runPromiseExit(
+  it('leaves a Credibled list the applicant is still building alone', async () => {
+    // The list can still be paid for with a verdict beside it, so nothing is
+    // stranded any more.
+    const recorded = record();
+    await Effect.runPromise(
       submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
-        Effect.provide(makeLayer({ openOrder: order({ status: 'draft' }), items: [item()] }))
+        Effect.provide(
+          makeLayer({ openOrder: order({ status: 'draft' }), items: [item()], recorded })
+        )
       )
     );
-    expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
+    expect(recorded.verificationsCreated).toHaveLength(1);
+    expect(recorded.orderUpdates).toHaveLength(0);
   });
 
-  it('refuses while a verdict is already live', async () => {
-    const exit = await Effect.runPromiseExit(
-      submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
-        Effect.provide(makeLayer({ live: verification({ status: 'review_required' }) }))
-      )
-    );
-
-    expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
+  it('refuses the same document while one is awaiting review or verified', async () => {
+    for (const status of ['review_required', 'verified'] as const) {
+      const exit = await Effect.runPromiseExit(
+        submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
+          Effect.provide(makeLayer({ live: verification({ status, route: 'uploaded_document' }) }))
+        )
+      );
+      expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
+    }
   });
 
-  it('refuses while a Credibled order is in flight', async () => {
-    const exit = await Effect.runPromiseExit(
+  it('accepts the document while a Credibled order for another check is in flight', async () => {
+    // A helper needs both: the paid criminal record check and this upload.
+    const recorded = record();
+    await Effect.runPromise(
       submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
-        Effect.provide(makeLayer({ openOrder: order({ status: 'in_progress' }) }))
+        Effect.provide(makeLayer({ openOrder: order({ status: 'in_progress' }), recorded }))
       )
     );
+    expect(recorded.verificationsCreated[0]?.route).toBe('uploaded_document');
+    expect(recorded.orderUpdates).toHaveLength(0);
+  });
 
+  it('adds the document to an undecided Credibled verdict instead of a second row', async () => {
+    const recorded = record();
+    const live = verification({
+      status: 'review_required',
+      route: 'credibled',
+      checkOrderId: 'order-0',
+      filename: null,
+      fileKey: null
+    });
+    await Effect.runPromise(
+      submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
+        Effect.provide(makeLayer({ live, byId: live, recorded }))
+      )
+    );
+    expect(recorded.verificationsCreated).toHaveLength(0);
+    expect(recorded.verificationUpdates[0]).toMatchObject({
+      status: 'review_required',
+      route: 'uploaded_document'
+    });
+    // The Credibled order stays attached.
+    expect(recorded.verificationUpdates[0]).not.toHaveProperty('checkOrderId');
+  });
+
+  it("keeps the Credibled consent and the earlier expiry when the document joins", async () => {
+    const recorded = record();
+    const consentAt = new Date('2026-10-01T00:00:00.000Z');
+    const live = verification({
+      status: 'review_required',
+      route: 'credibled',
+      checkOrderId: 'order-0',
+      consentAt,
+      consentPolicyVersion: 'v-credibled',
+      expiresOn: '2026-12-31',
+      filename: null,
+      fileKey: null
+    });
+    await Effect.runPromise(
+      submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
+        Effect.provide(makeLayer({ live, byId: live, recorded }))
+      )
+    );
+    expect(recorded.verificationUpdates[0]).toMatchObject({
+      consentAt,
+      consentPolicyVersion: 'v-credibled',
+      expiresOn: '2026-12-31'
+    });
+  });
+
+  it('refuses rather than send a verified helper back to review', async () => {
+    const recorded = record();
+    const exit = await Effect.runPromiseExit(
+      submitSafetyDocumentRouteProgram(contextWithJson(documentBody()), new Headers()).pipe(
+        Effect.provide(
+          makeLayer({ live: verification({ status: 'verified', route: 'credibled' }), recorded })
+        )
+      )
+    );
     expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
+    expect(recorded.verificationUpdates).toHaveLength(0);
   });
 
   it('denies an applicant without the write permission', async () => {
@@ -920,15 +988,68 @@ describe('building the check list', () => {
     expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
   });
 
-  it('refuses to start a list while a verdict is live', async () => {
-    // A verified applicant has nothing to order; a submitted one must wait.
+  it('adds a check while a verdict from an uploaded document is live', async () => {
+    // A helper with a Vulnerable Sector Check on file still needs the
+    // criminal record check.
+    for (const status of ['review_required', 'verified'] as const) {
+      const recorded = record();
+      await Effect.runPromise(
+        addSafetyVerificationItemRouteProgram(
+          contextWithJson({ documentTypeId: 'type-1' }),
+          new Headers()
+        ).pipe(
+          Effect.provide(
+            makeLayer({ live: verification({ status, route: 'uploaded_document' }), recorded })
+          )
+        )
+      );
+      expect(recorded.itemsAdded[0]?.documentTypeId).toBe('type-1');
+    }
+  });
+
+  it('adds a different check than the one the verdict rests on', async () => {
+    const recorded = record();
+    await Effect.runPromise(
+      addSafetyVerificationItemRouteProgram(
+        contextWithJson({ documentTypeId: 'type-1' }),
+        new Headers()
+      ).pipe(
+        Effect.provide(
+          makeLayer({
+            live: verification({ status: 'verified', route: 'credibled', checkOrderId: 'order-0' }),
+            items: [
+              item({
+                orderId: 'order-0',
+                documentTypeId: 'type-2',
+                credibledCheckTypeValue: 'request_motor_vehicle_records'
+              })
+            ],
+            recorded
+          })
+        )
+      )
+    );
+    expect(recorded.itemsAdded[0]?.documentTypeId).toBe('type-1');
+  });
+
+  it('refuses the check the live verdict already rests on', async () => {
+    const recorded = record();
     const exit = await Effect.runPromiseExit(
       addSafetyVerificationItemRouteProgram(
         contextWithJson({ documentTypeId: 'type-1' }),
         new Headers()
-      ).pipe(Effect.provide(makeLayer({ live: verification({ status: 'verified' }) })))
+      ).pipe(
+        Effect.provide(
+          makeLayer({
+            live: verification({ status: 'verified', route: 'credibled', checkOrderId: 'order-0' }),
+            items: [item({ orderId: 'order-0' })],
+            recorded
+          })
+        )
+      )
     );
     expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
+    expect(recorded.itemsAdded).toHaveLength(0);
   });
 });
 
@@ -1486,17 +1607,17 @@ describe('ordering a check', () => {
     expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
   });
 
-  it('refuses to order while a verdict is live', async () => {
+  it('orders while a verdict is live', async () => {
+    // The uploaded document's verdict doesn't stop paying for another check.
     const recorded = record();
-    const exit = await Effect.runPromiseExit(
+    await Effect.runPromise(
       orderSafetyCheckRouteProgram(contextWithJson({ consentAccepted: true }), new Headers()).pipe(
         Effect.provide(
           makeLayer({ ...basketReady, live: verification({ status: 'review_required' }), recorded })
         )
       )
     );
-    expect(failureTag(exit)).toBe('SafetyVerificationConflictError');
-    expect(recorded.paymentsCreated).toHaveLength(0);
+    expect(recorded.paymentsCreated).toHaveLength(1);
   });
 
   it('requires consent', async () => {

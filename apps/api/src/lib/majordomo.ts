@@ -10,7 +10,11 @@ import { RATING_WINDOW, summariseRatings } from '@repo/onboarding/majordomo';
 import { Effect, Option } from 'effect';
 
 export * from '@repo/onboarding/majordomo';
-export { loadMajordomoFacts, loadRatingSummary } from '@repo/onboarding/majordomo-facts';
+export {
+  loadMajordomoFacts,
+  loadRatingSummary,
+  majordomoRules
+} from '@repo/onboarding/majordomo-facts';
 
 /** Whether the helper is an active Majordomo right now. Read as "no" where
  * no Majordomo store is provided (programs and tests that predate it). */
@@ -35,11 +39,13 @@ export const providerCommissionBpsFor = (helperUserId: string) =>
   });
 
 /** Every rate a contract accepted now with this helper would be frozen at:
- * standard and respite care, for the family and the helper. */
-export const contractFeeRatesFor = (helperUserId: string) =>
+ * standard and respite care, for the family and the helper. `signedBps` is
+ * the helper's commission the family's signed agreement states: once there
+ * is one it stands, whatever the helper's Majordomo title is today. */
+export const contractFeeRatesFor = (helperUserId: string, signedBps: number | null = null) =>
   Effect.gen(function* () {
     const policy = yield* contractBillingPolicy;
-    const providerCommissionBps = yield* providerCommissionBpsFor(helperUserId);
+    const providerCommissionBps = signedBps ?? (yield* providerCommissionBpsFor(helperUserId));
     return {
       familyFeeBps: policy.familyCommissionBps,
       providerCommissionBps,

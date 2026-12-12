@@ -24,8 +24,10 @@ export type OnboardingApplicantRow = {
   lastActiveAt: Date | null;
   /** Their first application sent for review. */
   submittedAt: Date | null;
-  /** Their first approval. */
+  /** Their first approval, kept when it is later revoked. */
   approvedAt: Date | null;
+  /** When their latest approval was revoked; null while it stands. */
+  revokedAt: Date | null;
   /** The end of their first completed session, as a family or a helper. */
   firstCareAt: Date | null;
   remindersSent: number;
@@ -53,7 +55,8 @@ export type OnboardingReminderTarget = {
   firstName: string | null;
   role: 'family' | 'service-provider';
   language: string;
-  unsubscribeToken: string;
+  /** Null when they have no reminder row (see `ensureUnsubscribeToken`). */
+  unsubscribeToken: string | null;
   unsubscribedAt: Date | null;
   bouncedAt: Date | null;
 };
@@ -63,11 +66,17 @@ export class AdminOnboardingRepo extends Context.Tag('@repo/db/AdminOnboardingRe
   {
     /** Every family and helper, newest sign-up first. */
     listApplicants: () => Effect.Effect<Array<OnboardingApplicantRow>, SqlError>;
-    /** Null for an unknown user or one who is not a family or helper. Makes
-     * sure they have a reminder row, which holds their unsubscribe link. */
+    /** One family or helper, as listed; null for anyone else. */
+    findApplicant: (userId: string) => Effect.Effect<OnboardingApplicantRow | null, SqlError>;
+    /** Null for an unknown user or one who is not a family or helper. Only
+     * reads: looking someone up must not put them on the automatic reminders. */
     findReminderTarget: (
       userId: string
     ) => Effect.Effect<OnboardingReminderTarget | null, SqlError>;
+    /** The unsubscribe token a mail to them needs. Someone with no reminder
+     * row (a family from before reminders who never came back) gets one with
+     * the automatic reminders off, so an admin's mail doesn't start them. */
+    ensureUnsubscribeToken: (userId: string) => Effect.Effect<string, SqlError>;
     listOutreach: (userId: string) => Effect.Effect<Array<OnboardingOutreachEntry>, SqlError>;
     recordOutreach: (input: {
       userId: string;
@@ -79,7 +88,8 @@ export class AdminOnboardingRepo extends Context.Tag('@repo/db/AdminOnboardingRe
   }
 >() {}
 
-export const listOnboardingApplicantsSql = `
+/** `filter` narrows the list (it is the one-person lookup's `and u.id = $1`). */
+const onboardingApplicantsSql = (filter = '') => `
   select u.id as user_id,
          u.name,
          u.email,
@@ -91,8 +101,14 @@ export const listOnboardingApplicantsSql = `
          u.created_at as signed_up_at,
          r.last_active_at,
          (select min(ar.created_at) from app_db.approval_requests ar where ar.user_id = u.id) as submitted_at,
-         (select min(a.created_at) from app_db.approvals a
-           where a.user_id = u.id and a.status = 'approved') as approved_at,
+         -- A row is only ever inserted as an approval; revoking flips its
+         -- status, so the first approval is the oldest row whatever it says now.
+         (select min(a.created_at) from app_db.approvals a where a.user_id = u.id) as approved_at,
+         (select case when a.status = 'rejected' then a.updated_at end
+            from app_db.approvals a
+           where a.user_id = u.id
+           order by a.created_at desc
+           limit 1) as revoked_at,
          (select min(cs.ends_at)
             from app_db.contract_sessions cs
             join app_db.contracts c on c.id = cs.contract_id
@@ -109,7 +125,11 @@ export const listOnboardingApplicantsSql = `
     left join app_db.onboarding_reminders r on r.user_id = u.id
    where u.role in ('family', 'service-provider')
      and coalesce(u.is_anonymous, false) = false
+     ${filter}
    order by u.created_at desc`;
+
+export const listOnboardingApplicantsSql = onboardingApplicantsSql();
+export const findOnboardingApplicantSql = onboardingApplicantsSql('and u.id = $1');
 
 type ApplicantSqlRow = {
   user_id: string;
@@ -124,6 +144,7 @@ type ApplicantSqlRow = {
   last_active_at: Date | string | null;
   submitted_at: Date | string | null;
   approved_at: Date | string | null;
+  revoked_at: Date | string | null;
   first_care_at: Date | string | null;
   reminders_sent: number;
   last_reminder_at: Date | string | null;
@@ -153,6 +174,7 @@ export const toApplicantRow = (row: ApplicantSqlRow): OnboardingApplicantRow => 
   lastActiveAt: toDate(row.last_active_at),
   submittedAt: toDate(row.submitted_at),
   approvedAt: toDate(row.approved_at),
+  revokedAt: toDate(row.revoked_at),
   firstCareAt: toDate(row.first_care_at),
   remindersSent: Number(row.reminders_sent),
   lastReminderAt: toDate(row.last_reminder_at),
@@ -186,6 +208,11 @@ export const AdminOnboardingRepoLive = Layer.effect(
           .unsafe<ApplicantSqlRow>(listOnboardingApplicantsSql)
           .pipe(Effect.map((rows) => rows.map(toApplicantRow))),
 
+      findApplicant: (userId) =>
+        sqlClient
+          .unsafe<ApplicantSqlRow>(findOnboardingApplicantSql, [userId])
+          .pipe(Effect.map(([row]) => (row ? toApplicantRow(row) : null))),
+
       findReminderTarget: (userId) =>
         Effect.gen(function* () {
           const [person] = yield* db
@@ -193,8 +220,7 @@ export const AdminOnboardingRepoLive = Layer.effect(
               id: user.id,
               email: user.email,
               name: user.name,
-              role: user.role,
-              createdAt: user.createdAt
+              role: user.role
             })
             .from(user)
             .where(eq(user.id, userId))
@@ -202,12 +228,6 @@ export const AdminOnboardingRepoLive = Layer.effect(
           if (!person || (person.role !== 'family' && person.role !== 'service-provider')) {
             return null;
           }
-          // Everyone who signed up has one; this covers accounts made before
-          // reminders existed.
-          yield* db
-            .insert(onboardingReminder)
-            .values({ userId, lastActiveAt: person.createdAt })
-            .onConflictDoNothing();
           const [rows, profileRows] = yield* Effect.all([
             db
               .select()
@@ -222,7 +242,7 @@ export const AdminOnboardingRepoLive = Layer.effect(
               [userId]
             )
           ]);
-          const reminder = rows[0]!;
+          const reminder = rows[0] ?? null;
           return {
             userId,
             email: person.email,
@@ -230,10 +250,34 @@ export const AdminOnboardingRepoLive = Layer.effect(
             firstName: profileRows[0]?.first_name ?? null,
             role: person.role,
             language: profileRows[0]?.language ?? 'en',
-            unsubscribeToken: reminder.unsubscribeToken,
-            unsubscribedAt: reminder.unsubscribedAt,
-            bouncedAt: reminder.bouncedAt
+            unsubscribeToken: reminder?.unsubscribeToken ?? null,
+            unsubscribedAt: reminder?.unsubscribedAt ?? null,
+            bouncedAt: reminder?.bouncedAt ?? null
           } satisfies OnboardingReminderTarget;
+        }),
+
+      ensureUnsubscribeToken: (userId) =>
+        Effect.gen(function* () {
+          const [person] = yield* db
+            .select({ createdAt: user.createdAt })
+            .from(user)
+            .where(eq(user.id, userId))
+            .limit(1);
+          // They haven't used the app since they signed up.
+          yield* db
+            .insert(onboardingReminder)
+            .values({
+              userId,
+              lastActiveAt: person?.createdAt ?? new Date(),
+              automaticOffAt: new Date()
+            })
+            .onConflictDoNothing();
+          const [row] = yield* db
+            .select({ token: onboardingReminder.unsubscribeToken })
+            .from(onboardingReminder)
+            .where(eq(onboardingReminder.userId, userId))
+            .limit(1);
+          return row!.token;
         }),
 
       listOutreach: (userId) =>
@@ -269,7 +313,9 @@ export const makeAdminOnboardingRepoTest = (
 ) =>
   Layer.succeed(AdminOnboardingRepo, {
     listApplicants: () => Effect.succeed([]),
+    findApplicant: () => Effect.succeed(null),
     findReminderTarget: () => Effect.succeed(null),
+    ensureUnsubscribeToken: () => Effect.die('ensureUnsubscribeToken not stubbed'),
     listOutreach: () => Effect.succeed([]),
     recordOutreach: () => Effect.die('recordOutreach not stubbed'),
     ...implementation

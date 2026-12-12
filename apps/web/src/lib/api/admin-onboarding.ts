@@ -2,6 +2,7 @@
 import { apiClient, call, type ErrorsOf } from './client';
 
 const listEndpoint = apiClient.admin.onboarding.$get;
+const applicantEndpoint = apiClient.admin.onboarding[':userId'].$get;
 const outreachEndpoint = apiClient.admin.onboarding[':userId'].outreach.$get;
 const reminderEndpoint = apiClient.admin.onboarding[':userId'].reminders.$post;
 const contactEndpoint = apiClient.admin.onboarding[':userId'].contacts.$post;
@@ -19,6 +20,7 @@ export type OutreachEntry = Extract<
 export type ContactMethod = 'phone' | 'text' | 'email' | 'other';
 
 export type AdminOnboardingError =
+	| ErrorsOf<typeof applicantEndpoint>
 	| ErrorsOf<typeof listEndpoint>
 	| ErrorsOf<typeof outreachEndpoint>
 	| ErrorsOf<typeof reminderEndpoint>
@@ -26,6 +28,11 @@ export type AdminOnboardingError =
 
 export async function listAdminOnboarding() {
 	return call(listEndpoint());
+}
+
+/** One family or helper with their contact history (the Users page's details). */
+export async function getOnboardingApplicant(userId: string) {
+	return call(applicantEndpoint({ param: { userId } }));
 }
 
 export async function listOnboardingOutreach(userId: string) {

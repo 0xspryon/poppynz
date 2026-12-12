@@ -190,4 +190,69 @@ describe('admin onboarding page', () => {
 		unmount(app);
 		expect(toastError).toHaveBeenCalledWith('They have nothing to do right now.');
 	});
+
+	it('shows a retry state when the list cannot be loaded, and loads on retry', async () => {
+		listAdminOnboarding.mockResolvedValueOnce({
+			ok: false,
+			error: { code: 'ONBOARDING_UNAVAILABLE', message: 'x' }
+		});
+		listAdminOnboarding.mockResolvedValue({ ok: true, data });
+		const app = mount(OnboardingPage, { target: document.body });
+		await settle();
+		const failed = document.querySelector('[data-testid="onboarding-load-failed"]');
+		expect(failed?.textContent).toContain('could not be loaded');
+		failed?.querySelector('button')?.click();
+		await settle();
+		const shown = text();
+		unmount(app);
+		expect(shown).toContain('Ana B');
+		expect(document.querySelector('[data-testid="onboarding-load-failed"]')).toBeNull();
+	});
+
+	it('marks an approved helper who owes a newly required document, and a revoked approval', async () => {
+		listAdminOnboarding.mockResolvedValue({
+			ok: true,
+			data: {
+				...data,
+				applicants: [
+					applicant({
+						role: 'service-provider',
+						stage: {
+							steps: [
+								{ key: 'documents', status: 'todo' },
+								{ key: 'submit', status: 'done' },
+								{ key: 'approval', status: 'done' }
+							],
+							nextStep: 'documents',
+							completed: 2,
+							total: 3,
+							complete: false
+						}
+					}),
+					applicant({
+						userId: 'u2',
+						name: 'Rae Revoked',
+						dates: {
+							signedUp: '2026-12-01T12:00:00.000Z',
+							lastActive: null,
+							submitted: '2026-12-02T12:00:00.000Z',
+							approved: '2026-12-03T12:00:00.000Z',
+							revoked: '2026-12-09T12:00:00.000Z',
+							firstCare: null
+						}
+					})
+				]
+			}
+		});
+		const app = mount(OnboardingPage, { target: document.body });
+		await settle();
+		const shown = text();
+		const [owesRemind] = buttons('send-reminder');
+		const revoked = document.querySelector('[data-testid="approval-revoked"]')?.textContent;
+		unmount(app);
+		expect(shown).toContain('Approved, owes: Documents');
+		// The reminder is the new-applicant mail.
+		expect(owesRemind?.disabled).toBe(true);
+		expect(revoked).toContain('revoked');
+	});
 });

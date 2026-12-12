@@ -1,11 +1,13 @@
 <script lang="ts">
 	/** The member's points, always in view at the top right; opens the Points
-	 * page. Re-reads after every navigation, so spending or earning shows up
-	 * without a reload. Hidden until the balance has loaded. */
+	 * page. Re-reads after every navigation, and takes the balance the Points
+	 * page reads (after a reward is requested), so spending or earning shows
+	 * up without a reload. Hidden until the balance has loaded. */
+	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { getPoints } from '$lib/api/points';
 	import { m } from '$lib/paraglide/messages';
-	import { formatPoints } from '$lib/points';
+	import { formatPoints, onBalanceRead } from '$lib/points';
 
 	interface Props {
 		href: string;
@@ -24,6 +26,8 @@
 	afterNavigate(() => {
 		void load();
 	});
+
+	onMount(() => onBalanceRead((latest) => (balance = latest)));
 </script>
 
 {#if balance !== null}

@@ -11,9 +11,10 @@ import {
 
 /**
  * Gift pledges (Kay, 2026-12-11). Every mail says plainly that a pledge is a
- * promise and that nothing has been paid. The confirmation mail carries none
- * of the giver's own message: until the link is used, anybody could have
- * typed that address.
+ * promise and that nothing has been paid. No mail carries the giver's own
+ * message: the form is public, so anyone could have us email their words (and
+ * links) to any address. The mails say who sent a gift and link to the
+ * certificate page, which shows the message.
  */
 const giftAmount = (cents: number, locale: MailLocale) =>
   new Intl.NumberFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
@@ -103,7 +104,6 @@ const certificateCopy = {
     subject: (from: string) => `${from} sent you a gift of help`,
     body: (from: string, amount: string) =>
       `${from} would like to give you ${amount} towards help at home with Poppynz: childcare, housekeeping, meals, errands or whatever would lighten your week.`,
-    message: (from: string) => `A note from ${from}:`,
     pledge: (from: string) =>
       `This is a pledge, not a prepaid card: ${from} pays once a suitable helper is available. It has no cash value.`,
     next: 'Open your certificate to tell us where you are and what would help. We’ll look for helpers near you.',
@@ -113,7 +113,6 @@ const certificateCopy = {
     subject: (from: string) => `${from} vous offre un coup de main`,
     body: (from: string, amount: string) =>
       `${from} souhaite vous offrir ${amount} pour de l’aide à la maison avec Poppynz : garde d’enfants, ménage, repas, courses ou tout ce qui allégerait votre semaine.`,
-    message: (from: string) => `Un mot de ${from} :`,
     pledge: (from: string) =>
       `Il s’agit d’une promesse, et non d’une carte prépayée : ${from} paiera lorsqu’une aide convenable sera disponible. Elle n’a aucune valeur en argent.`,
     next: 'Ouvrez votre certificat pour nous dire où vous êtes et ce qui vous aiderait. Nous chercherons des aides près de chez vous.',
@@ -126,7 +125,6 @@ export type GiftCertificateMail = {
   giverName: string;
   recipientName: string;
   amountCents: number;
-  message: string | null;
   link: string;
   /** Same key, same mail: Resend delivers it once however often it is sent. */
   idempotencyKey: string;
@@ -140,17 +138,11 @@ export const giftCertificateMail = (
   const copy = certificateCopy[locale];
   const greeting = greetings[locale](mail.recipientName);
   const body = copy.body(mail.giverName, giftAmount(mail.amountCents, locale));
-  const note = mail.message
-    ? `<div style="margin:0 0 16px;padding:16px;border-radius:12px;background:#fce3f4;"><strong>${escapeHtml(
-        copy.message(mail.giverName)
-      )}</strong><br />${escapeHtml(mail.message).replaceAll('\n', '<br />')}</div>`
-    : '';
   return {
     subject: copy.subject(mail.giverName),
     html: layout(
       paragraph(escapeHtml(greeting)) +
         paragraph(escapeHtml(body)) +
-        note +
         paragraph(escapeHtml(copy.next)) +
         button(mail.link, copy.button) +
         paragraph(escapeHtml(copy.pledge(mail.giverName))),
@@ -161,7 +153,6 @@ export const giftCertificateMail = (
       greeting,
       '',
       body,
-      ...(mail.message ? ['', copy.message(mail.giverName), mail.message] : []),
       '',
       copy.next,
       labelled[locale](copy.button, mail.link),

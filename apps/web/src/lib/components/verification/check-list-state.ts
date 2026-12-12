@@ -12,7 +12,8 @@ export type CheckListState = 'unpaid' | 'paying' | 'ordered' | 'closed';
 
 export const checkListStateOf = (summary: SafetyVerificationState): CheckListState => {
 	if (summary.basket.length === 0) return 'closed';
-	switch (summary.verification.status) {
+	// An open order's own stage wins over a verdict that sits beside it.
+	switch (summary.orderStatus ?? summary.verification.status) {
 		case 'not_started':
 			return 'unpaid';
 		case 'payment_pending':

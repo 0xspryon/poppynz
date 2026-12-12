@@ -20,7 +20,9 @@
 
 	const id = $derived(page.params.id ?? '');
 	let data = $state<CareReceiptData | null>(null);
-	let failed = $state(false);
+	// A receipt that does not exist reads differently from one we could not
+	// load just now (network, server): the second is worth trying again.
+	let failure = $state<'not_found' | 'error' | null>(null);
 	let childName = $state('');
 	let downloading = $state(false);
 	let program = $state('');
@@ -30,11 +32,16 @@
 	$effect(() => {
 		const paymentId = id;
 		data = null;
-		failed = false;
+		failure = null;
 		void getCareReceipt(paymentId).then((result) => {
 			if (paymentId !== id) return;
 			if (result.ok) data = result.data;
-			else failed = true;
+			else
+				failure =
+					result.error.code === 'CARE_RECEIPT_NOT_FOUND' ||
+					result.error.code === 'INVALID_CARE_RECEIPT_INPUT'
+						? 'not_found'
+						: 'error';
 		});
 	});
 
@@ -75,6 +82,10 @@
 		if (result.ok) {
 			requested = true;
 			toast.success(m.care_receipt_form_sent());
+		} else if (result.error.code === 'WORKER_FORM_LIMIT_REACHED') {
+			// Already asked a few times: our team has it.
+			requested = true;
+			toast.info(m.care_receipt_form_limit());
 		} else toast.error(m.care_receipt_form_error());
 	}
 </script>
@@ -89,8 +100,10 @@
 		<i class="las la-angle-left" aria-hidden="true"></i>
 		{m.refunds_receipt_back()}
 	</a>
-	{#if failed}
-		<p role="alert" class="text-sm font-medium text-error">{m.care_receipt_not_found()}</p>
+	{#if failure}
+		<p role="alert" class="text-sm font-medium text-error" data-testid="care-receipt-{failure}">
+			{failure === 'not_found' ? m.care_receipt_not_found() : m.refunds_receipt_load_error()}
+		</p>
 	{:else if data === null}
 		<div class="flex justify-center py-24">
 			<span class="loading loading-lg loading-spinner text-primary"></span>
@@ -112,7 +125,7 @@
 				<dt class="text-base-content-muted">{m.care_receipt_number()}</dt>
 				<dd>{receipt.number}</dd>
 				<dt class="text-base-content-muted">{m.care_receipt_paid()}</dt>
-				<dd>{formatDate(receipt.paidAt)}</dd>
+				<dd>{formatDate(receipt.paidOn)}</dd>
 				<dt class="text-base-content-muted">{m.care_receipt_payer()}</dt>
 				<dd>{receipt.payerName}</dd>
 				<dt class="text-base-content-muted">{m.care_receipt_helper()}</dt>

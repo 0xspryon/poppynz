@@ -9,6 +9,7 @@ vi.mock('$app/navigation', () => ({
 const getPoints = vi.fn();
 vi.mock('$lib/api/points', () => ({ getPoints: () => getPoints() }));
 
+import { announceBalance } from '$lib/points';
 import PointsBadge from './PointsBadge.svelte';
 
 const settle = async () => {
@@ -41,6 +42,21 @@ describe('PointsBadge', () => {
 		await settle();
 		expect(badge.textContent).toMatch(/950/);
 		unmount(app);
+	});
+
+	it('takes a balance read elsewhere (after redeeming) without a navigation', async () => {
+		getPoints.mockResolvedValueOnce({ ok: true, data: { balance: 620 } });
+		const app = mount(PointsBadge, { target: document.body, props: { href: '/family/points' } });
+		navigated.forEach((callback) => callback());
+		await settle();
+		announceBalance(120);
+		flushSync();
+		const badge = document.querySelector('[data-testid="points-badge"]')!;
+		expect(badge.textContent).toMatch(/120/);
+		expect(getPoints).toHaveBeenCalledTimes(1);
+		unmount(app);
+		// Unmounted: nothing listens any more.
+		expect(() => announceBalance(5)).not.toThrow();
 	});
 
 	it('stays hidden when the balance cannot be loaded', async () => {

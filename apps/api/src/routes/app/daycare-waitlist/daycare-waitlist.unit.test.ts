@@ -3,24 +3,22 @@ import {
   makeDaycareWaitlistRepoTest,
   makeSessionRepoTest,
   makeUserRepoTest,
+  type DaycareWaitlistAddResult,
   type DaycareWaitlistEntry,
   type DaycareWaitlistInput,
   type Session,
+  type SubmissionLimits,
   type User
 } from '@repo/db';
-import { Cause, Effect, Exit, Layer, Option } from 'effect';
+import { Cause, Effect, Exit, Layer, ManagedRuntime, Option } from 'effect';
+import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
+import type { HonoEnv } from '@/api/app-env';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
 import { FormsSheetError, makeFormsSheetTest, type FormsSheetRow } from '@/api/lib/forms-sheet';
 import { MailerError, makeMailerTest, type FormSubmissionMail } from '@/api/lib/mailer';
-import { landingOriginFor } from './daycare-waitlist';
-import {
-  listProgram,
-  signUpProgram,
-  toCsv,
-  WAITLIST_CAP,
-  WAITLIST_WINDOW_MS
-} from './daycare-waitlist.handler';
+import { daycareWaitlistRoute, landingOriginFor } from './daycare-waitlist';
+import { listProgram, signUpProgram, toCsv } from './daycare-waitlist.handler';
 
 const NOW = new Date('2026-12-10T15:00:00Z');
 
@@ -54,28 +52,27 @@ const daycare = {
 const failureTag = <A, E extends { _tag: string }>(exit: Exit.Exit<A, E>) =>
   Exit.isFailure(exit) ? Option.getOrUndefined(Cause.failureOption(exit.cause))?._tag : undefined;
 
+const taken: DaycareWaitlistAddResult = { limited: null, added: true };
+
+/** `stored` is what the repo was handed; `add` is what it answers. */
 const signUp = (
   body: unknown,
-  upsert = Effect.void as Effect.Effect<void, SqlError>,
-  mailFails = false,
-  recent = 0
+  add = Effect.succeed(taken) as Effect.Effect<DaycareWaitlistAddResult, SqlError>,
+  mailFails = false
 ) => {
   const stored: Array<DaycareWaitlistInput> = [];
   const mailed: Array<FormSubmissionMail> = [];
-  const windows: Array<Date> = [];
+  const limits: Array<SubmissionLimits> = [];
   const rows: Array<FormsSheetRow> = [];
   const result = Effect.runPromiseExit(
     signUpProgram(body, NOW).pipe(
       Effect.provide(
         Layer.mergeAll(
           makeDaycareWaitlistRepoTest({
-            upsert: (input) => {
+            add: (input, _at, given) => {
               stored.push(input);
-              return upsert;
-            },
-            countSince: (since) => {
-              windows.push(since);
-              return Effect.succeed(recent);
+              limits.push(given);
+              return add;
             }
           }),
           makeMailerTest({
@@ -94,7 +91,7 @@ const signUp = (
       )
     )
   );
-  return { result, stored, mailed, windows, rows };
+  return { result, stored, mailed, limits, rows };
 };
 
 describe('signUpProgram', () => {
@@ -154,7 +151,7 @@ describe('signUpProgram', () => {
   });
 
   it('still saves the sign-up when the email and the Sheet fail', async () => {
-    const { result, stored } = signUp(family, Effect.void, true);
+    const { result, stored } = signUp(family, Effect.succeed(taken), true);
     expect(Exit.isSuccess(await result)).toBe(true);
     expect(stored).toHaveLength(1);
   });
@@ -199,18 +196,40 @@ describe('signUpProgram', () => {
     expect(mailed).toEqual([]);
   });
 
-  it('refuses sign-ups once the site-wide cap is reached, without saving or mailing', async () => {
-    const { result, stored, mailed, windows } = signUp(family, Effect.void, false, WAITLIST_CAP);
-    expect(failureTag(await result)).toBe('DaycareWaitlistBusyError');
-    expect(stored).toEqual([]);
-    expect(mailed).toEqual([]);
-    expect(windows).toEqual([new Date(NOW.getTime() - WAITLIST_WINDOW_MS)]);
+  it('allows 2 sign-ups per email in 2 minutes and 15 a minute site-wide', async () => {
+    const { result, limits } = signUp(family);
+    await result;
+    expect(limits).toEqual([
+      {
+        email: { max: 2, since: new Date(NOW.getTime() - 120_000) },
+        site: { max: 15, since: new Date(NOW.getTime() - 60_000) }
+      }
+    ]);
   });
 
-  it('accepts the last sign-up under the cap', async () => {
-    const { result, stored } = signUp(family, Effect.void, false, WAITLIST_CAP - 1);
-    expect(Exit.isSuccess(await result)).toBe(true);
-    expect(stored).toHaveLength(1);
+  it.each([
+    ['email', 120],
+    ['site', 60]
+  ] as const)(
+    'refuses a sign-up over the %s limit, saying when to retry, without mailing',
+    async (limited, seconds) => {
+      const { result, mailed, rows } = signUp(family, Effect.succeed({ limited, added: false }));
+      const exit = await result;
+      expect(
+        Exit.isFailure(exit) && Option.getOrUndefined(Cause.failureOption(exit.cause))
+      ).toMatchObject({ _tag: 'DaycareWaitlistRateLimitedError', retryAfterSeconds: seconds });
+      expect([mailed, rows]).toEqual([[], []]);
+    }
+  );
+
+  it('answers a repeat sign-up the same way, but tells the team nothing new', async () => {
+    // Same role and email as an earlier sign-up: the repo kept the first one.
+    const { result, mailed, rows } = signUp(
+      { ...family, phone: '555 0100', name: 'Someone Else' },
+      Effect.succeed({ limited: null, added: false })
+    );
+    expect(await result).toEqual(Exit.succeed({ joined: true }));
+    expect([mailed, rows]).toEqual([[], []]);
   });
 
   it('reports a database failure as one', async () => {
@@ -307,5 +326,52 @@ describe('landingOriginFor', () => {
     expect(landingOriginFor('http://poppynz.com', 'app.poppynz.com')).toBeNull();
     expect(landingOriginFor('not a url', 'app.poppynz.com')).toBeNull();
     expect(landingOriginFor('https://poppynz.com', undefined)).toBeNull();
+  });
+
+  it('allows the landing site on www. too', () => {
+    expect(landingOriginFor('https://www.poppynz.com', 'app.poppynz.com')).toBe(
+      'https://www.poppynz.com'
+    );
+    expect(landingOriginFor('https://www.staging.poppynz.com', 'app.staging.poppynz.com')).toBe(
+      'https://www.staging.poppynz.com'
+    );
+    expect(landingOriginFor('https://www.evil.test', 'app.poppynz.com')).toBeNull();
+    expect(landingOriginFor('https://wwwx.poppynz.com', 'app.poppynz.com')).toBeNull();
+  });
+});
+
+describe('the sign-up response', () => {
+  it.each([
+    ['email', '120'],
+    ['site', '60']
+  ] as const)('is 429 with Retry-After for the %s limit', async (limited, seconds) => {
+    const runtime = ManagedRuntime.make(
+      Layer.mergeAll(
+        makeDaycareWaitlistRepoTest({ add: () => Effect.succeed({ limited, added: false }) }),
+        makeMailerTest({}),
+        makeFormsSheetTest({})
+      )
+    );
+    const response = await new Hono<HonoEnv>()
+      .use('*', async (c, next) => {
+        c.set('runtime', runtime as never);
+        await next();
+      })
+      .route('/', daycareWaitlistRoute)
+      .request('/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://www.poppynz.com',
+          Host: 'app.poppynz.com'
+        },
+        body: JSON.stringify(family)
+      });
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe(seconds);
+    // The landing page on www. may read the answer, and the header.
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://www.poppynz.com');
+    expect(response.headers.get('Access-Control-Expose-Headers')).toBe('Retry-After');
+    expect(await response.json()).toMatchObject({ error: { code: 'DAYCARE_WAITLIST_BUSY' } });
   });
 });

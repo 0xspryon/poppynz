@@ -68,7 +68,10 @@ export const appAc = createAccessControl({
   onboarding: ['list', 'contact'],
   // Ratings after each session (families rate) and Majordomo (Kay, 2026-12-11).
   rating: ['create'],
-  majordomo: ['read', 'fast-track', 'manage'],
+  // Helpers `read` their own progress, spend hugs on the `fast-track` and
+  // `apply`; admins `manage` the board (approve, decline, revoke, and read
+  // the thumbs-down reasons). Admins hold no `read`: the card is a helper's.
+  majordomo: ['read', 'fast-track', 'apply', 'manage'],
   // Gift pledges (Kay, 2026-12-11): admins see them and mark where they stand.
   giftPledge: ['list', 'manage'],
   // Tier 3 step 5: the reimbursements and obligations ledger and its
@@ -141,7 +144,7 @@ export const spRole = appAc.newRole({
   payouts: ['read', 'write'],
   referral: ['read', 'write'],
   points: ['read', 'redeem'],
-  majordomo: ['read', 'fast-track'],
+  majordomo: ['read', 'fast-track', 'apply'],
   safetyVerification: ['read', 'write'],
   serviceCatalogue: ['read'],
   serviceOffered: ['read', 'write'],
@@ -171,7 +174,7 @@ export const adminRole = appAc.newRole({
   referral: ['read', 'write'],
   points: ['read', 'redeem', 'manage'],
   onboarding: ['list', 'contact'],
-  majordomo: ['read', 'manage'],
+  majordomo: ['manage'],
   giftPledge: ['list', 'manage'],
   reimbursements: ['read', 'note', 'reconcile'],
   refundQueue: ['read', 'write'],

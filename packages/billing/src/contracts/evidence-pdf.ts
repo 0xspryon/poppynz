@@ -135,7 +135,9 @@ export const layoutPages = (
 export const renderTextPdf = (
   title: string,
   sections: ReadonlyArray<PdfSection>,
-  maxPages = EVIDENCE_PDF_MAX_PAGES
+  maxPages = EVIDENCE_PDF_MAX_PAGES,
+  // The footer, for a document in another language (the French receipt).
+  pageLabel = (page: number, of: number) => `Page ${page} of ${of}`
 ): Uint8Array => {
   const pages = layoutPages(title, sections, maxPages);
   // Objects: 1 catalog, 2 pages, 3 regular font, 4 bold font, then a page
@@ -156,7 +158,7 @@ export const renderTextPdf = (
       ...lines.map(
         (line) => `/${line.bold ? 'F2' : 'F1'} ${FONT_SIZE} Tf ${pdfString(line.text)} Tj T*`
       ),
-      `/F1 8 Tf ${pdfString(`Page ${index + 1} of ${pages.length}`)} Tj`,
+      `/F1 8 Tf ${pdfString(pageLabel(index + 1, pages.length))} Tj`,
       'ET'
     ].join('\n');
     objects[pageId] =

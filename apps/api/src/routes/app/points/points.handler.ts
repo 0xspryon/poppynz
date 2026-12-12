@@ -15,7 +15,6 @@ import {
 import {
   MAX_ADJUSTMENT_POINTS,
   POINTS_PER_PAID_HOUR,
-  POINTS_SETTLE_DAYS,
   REFERRAL_BONUS_POINTS,
   REFERRAL_QUALIFYING_MINUTES,
   WAITLIST_SIGNUP_POINTS,
@@ -28,6 +27,7 @@ import {
   rewardsFor,
   type PointsRole
 } from '@repo/points';
+import { programRules } from '@repo/env';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
 import {
@@ -64,6 +64,7 @@ export class PointsWouldGoNegativeError extends Data.TaggedError('PointsWouldGoN
 const mapRepoError = <A, R>(effect: Effect.Effect<A, SqlError, R>) =>
   effect.pipe(Effect.mapError((cause) => new PointsRepoError({ cause })));
 
+/** The newest entries shown; `entriesTruncated` says when there are more. */
 const HISTORY_LIMIT = 100;
 
 const pointsRoleOf = (role: string | null | undefined): PointsRole | null =>
@@ -99,13 +100,20 @@ export const summaryProgram = (userId: string, role: string | null | undefined) 
   Effect.gen(function* () {
     const repo = yield* PointsRepo;
     const [balance, entries, redemptions] = yield* Effect.all(
-      [repo.balance(userId), repo.listEntries(userId, HISTORY_LIMIT), repo.listRedemptions(userId)],
+      // One more than is shown, to know whether the history was cut.
+      [
+        repo.balance(userId),
+        repo.listEntries(userId, HISTORY_LIMIT + 1),
+        repo.listRedemptions(userId)
+      ],
       { concurrency: 'unbounded' }
     ).pipe((errors) => mapRepoError(errors));
     const pointsRole = pointsRoleOf(role);
+    const { pointsSettleDays: settleDays } = yield* programRules;
     return {
       balance,
-      entries: entries.map(toEntry),
+      entries: entries.slice(0, HISTORY_LIMIT).map(toEntry),
+      entriesTruncated: entries.length > HISTORY_LIMIT,
       redemptions: redemptions.map(toRedemption),
       rewards: (pointsRole ? rewardsFor(pointsRole) : []).map((reward) => ({
         key: reward.key,
@@ -113,7 +121,7 @@ export const summaryProgram = (userId: string, role: string | null | undefined) 
       })),
       rules: {
         pointsPerPaidHour: POINTS_PER_PAID_HOUR,
-        settleDays: POINTS_SETTLE_DAYS,
+        settleDays,
         referralBonusPoints: REFERRAL_BONUS_POINTS,
         referralQualifyingHours: REFERRAL_QUALIFYING_MINUTES / 60,
         waitlistSignupPoints: WAITLIST_SIGNUP_POINTS,
@@ -182,6 +190,31 @@ export const adminListProgram = (status: string | undefined) =>
     return { status: wanted, redemptions: redemptions.map(toAdminRedemption) };
   });
 
+/* ---------- admin: one member's club (the Users page's details) ---------- */
+
+const USER_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** A member's balance, history and reward requests, as they see them. */
+export const adminMemberProgram = (userId: string) =>
+  Effect.gen(function* () {
+    if (!USER_ID.test(userId)) return yield* new PointsUserNotFoundError();
+    const users = yield* UserRepo;
+    const member = yield* users.findById(userId).pipe(
+      Effect.catchTags({
+        DBNotFoundError: () => Effect.fail(new PointsUserNotFoundError()),
+        SqlError: (cause) => Effect.fail(new PointsRepoError({ cause }))
+      })
+    );
+    return yield* summaryProgram(member.id, member.role);
+  });
+
+export const adminMemberRouteProgram = (headers: Headers, userId: string) =>
+  Effect.gen(function* () {
+    const authenticated = yield* authenticate(headers);
+    yield* requirePermissions(headers, { points: ['manage'] })(authenticated);
+    return yield* adminMemberProgram(userId);
+  });
+
 export const adminListRouteProgram = (headers: Headers, status: string | undefined) =>
   Effect.gen(function* () {
     const authenticated = yield* authenticate(headers);
@@ -235,7 +268,7 @@ export const resolveRouteProgram = (c: HonoContext<HonoEnv>, headers: Headers, i
 
 export const adjustValidationError = {
   code: 'INVALID_POINTS_ADJUSTMENT',
-  message: 'Enter an email, a whole number of points (not 0) and a reason.'
+  message: `Enter an email, a whole number of points (not 0, at most ${MAX_ADJUSTMENT_POINTS} either way) and a reason.`
 } as const;
 
 export const adjustSchema = Schema.Struct({
@@ -285,6 +318,7 @@ type PointsRouteError =
   | Effect.Effect.Error<ReturnType<typeof summaryRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof redeemRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof adminListRouteProgram>>
+  | Effect.Effect.Error<ReturnType<typeof adminMemberRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof resolveRouteProgram>>
   | Effect.Effect.Error<ReturnType<typeof adjustRouteProgram>>;
 
@@ -346,7 +380,7 @@ const pointsErrorToResponse = (c: HonoContext<HonoEnv>, error: PointsRouteError)
       );
     case 'PointsUserNotFoundError':
       return c.json(
-        { error: { code: 'POINTS_USER_NOT_FOUND' as const, message: 'No account with that email.' } },
+        { error: { code: 'POINTS_USER_NOT_FOUND' as const, message: 'No account found.' } },
         404
       );
     case 'PointsWouldGoNegativeError':
@@ -397,6 +431,13 @@ export async function adminListHandler(c: HonoContext<HonoEnv>) {
   const exit = await c
     .get('runtime')
     .runPromiseExit(adminListRouteProgram(c.req.raw.headers, c.req.query('status')));
+  return exitToResponse(c, exit);
+}
+
+export async function adminMemberHandler(c: HonoContext<HonoEnv>) {
+  const exit = await c
+    .get('runtime')
+    .runPromiseExit(adminMemberRouteProgram(c.req.raw.headers, c.req.param('userId') ?? ''));
   return exitToResponse(c, exit);
 }
 

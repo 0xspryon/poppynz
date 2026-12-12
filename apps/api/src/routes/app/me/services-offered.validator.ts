@@ -52,6 +52,11 @@ export const validateRespiteClaimInput = validateInput(
   respiteClaimValidationError
 );
 export const respiteClaimJsonError = respiteClaimValidationError;
+/** A user id from the path: our ids are short and have no spaces or slashes. */
+export const validateRespiteClaimUserId = validateInput(
+  Schema.String.pipe(Schema.pattern(/^[A-Za-z0-9_-]{1,64}$/)),
+  respiteClaimValidationError
+);
 
 export type ServiceOfferedCreateInput = Schema.Schema.Type<typeof serviceOfferedCreateSchema>;
 export type ServiceOfferedUpdateInput = Schema.Schema.Type<typeof serviceOfferedUpdateSchema>;

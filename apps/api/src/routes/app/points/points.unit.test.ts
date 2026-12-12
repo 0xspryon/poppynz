@@ -13,8 +13,11 @@ import { describe, expect, it } from 'vitest';
 import { makeAuthServiceTest } from '@/api/lib/effect-auth';
 import {
   adjustProgram,
+  adjustValidationError,
   adminListProgram,
   adminListRouteProgram,
+  adminMemberProgram,
+  adminMemberRouteProgram,
   redeemProgram,
   resolveProgram,
   summaryProgram,
@@ -51,7 +54,7 @@ describe('summaryProgram', () => {
       makePointsRepoTest({
         balance: () => Effect.succeed(620),
         listEntries: (_userId, limit) => {
-          expect(limit).toBe(100);
+          expect(limit).toBe(101);
           return Effect.succeed([
             {
               id: 'e1',
@@ -72,6 +75,7 @@ describe('summaryProgram', () => {
       entries: [
         { id: 'e1', points: 20, kind: 'paid_hours', note: null, createdAt: NOW.toISOString() }
       ],
+      entriesTruncated: false,
       redemptions: [
         {
           id: redemption().id,
@@ -97,6 +101,33 @@ describe('summaryProgram', () => {
         profileFastDays: 3
       }
     });
+  });
+
+  it('shows the newest 100 entries and says when the history was cut', async () => {
+    const entry = (n: number) => ({
+      id: `e${n}`,
+      userId: 'fam-1',
+      points: 1,
+      kind: 'adjustment',
+      sourceKey: `adjustment:${n}`,
+      note: null,
+      createdAt: NOW
+    });
+    const withEntries = (count: number) =>
+      run(
+        summaryProgram('fam-1', 'family'),
+        makePointsRepoTest({
+          listEntries: (_userId, limit) =>
+            Effect.succeed(Array.from({ length: Math.min(count, limit) }, (_, n) => entry(n)))
+        })
+      );
+    const cut = await withEntries(250);
+    expect(Exit.isSuccess(cut) && cut.value.entries.length).toBe(100);
+    expect(Exit.isSuccess(cut) && cut.value.entries[99]!.id).toBe('e99');
+    expect(Exit.isSuccess(cut) && cut.value.entriesTruncated).toBe(true);
+    const whole = await withEntries(100);
+    expect(Exit.isSuccess(whole) && whole.value.entries.length).toBe(100);
+    expect(Exit.isSuccess(whole) && whole.value.entriesTruncated).toBe(false);
   });
 
   it('offers helpers the check fee credit and admins no rewards', async () => {
@@ -276,11 +307,23 @@ describe('adjustProgram', () => {
       { email: 'a@b.c', points: 0, note: 'reason' },
       { email: 'a@b.c', points: 1.5, note: 'reason' },
       { email: 'a@b.c', points: 10_001, note: 'reason' },
+      { email: 'a@b.c', points: -10_001, note: 'reason' },
       { email: 'a@b.c', points: 5, note: ' ' }
     ]) {
       const exit = await run(adjustProgram('admin-1', body), adjustLayer());
       expect(failureTag(exit)).toBe('RequestValidationError');
     }
+  });
+
+  it('allows the largest amount either way and names the limit when refusing', async () => {
+    for (const points of [10_000, -10_000]) {
+      const exit = await run(
+        adjustProgram('admin-1', { email: 'a@b.c', points, note: 'reason' }),
+        adjustLayer()
+      );
+      expect(Exit.isSuccess(exit)).toBe(true);
+    }
+    expect(adjustValidationError.message).toContain('10000');
   });
 
   it('reports an unknown email and a balance that would go below 0', async () => {
@@ -290,6 +333,46 @@ describe('adjustProgram', () => {
     );
     expect(failureTag(await run(adjustProgram('a', body), adjustLayer({ result: 'negative' })))).toBe(
       'PointsWouldGoNegativeError'
+    );
+  });
+});
+
+describe('adminMemberProgram', () => {
+  const memberLayer = (find: 'found' | 'missing' | 'down') =>
+    Layer.mergeAll(
+      makePointsRepoTest({
+        balance: (userId) => Effect.succeed(userId === 'helper-1' ? 240 : 0),
+        listRedemptions: () => Effect.succeed([redemption({ userId: 'helper-1' })])
+      }),
+      makeUserRepoTest({
+        findById: (id) =>
+          find === 'found'
+            ? Effect.succeed({ id, role: 'service-provider' } as User)
+            : find === 'missing'
+              ? Effect.fail(new DBNotFoundError({ entity: 'user', value: id }))
+              : down(),
+        findByEmail: () => Effect.die('unused')
+      })
+    );
+
+  it("returns the member's own summary, with the rewards for their role", async () => {
+    const exit = await run(adminMemberProgram('helper-1'), memberLayer('found'));
+    expect(Exit.isSuccess(exit) && exit.value).toMatchObject({
+      balance: 240,
+      entries: [],
+      redemptions: [{ rewardKey: 'care-hour', status: 'requested' }]
+    });
+  });
+
+  it('reports an unknown or malformed id as not found, a database failure as unavailable', async () => {
+    expect(failureTag(await run(adminMemberProgram('gone'), memberLayer('missing')))).toBe(
+      'PointsUserNotFoundError'
+    );
+    expect(failureTag(await run(adminMemberProgram('a b/../c'), memberLayer('found')))).toBe(
+      'PointsUserNotFoundError'
+    );
+    expect(failureTag(await run(adminMemberProgram('helper-1'), memberLayer('down')))).toBe(
+      'PointsRepoError'
     );
   });
 });
@@ -319,6 +402,17 @@ describe('permissions', () => {
   it('needs points:read for the summary', async () => {
     expect(Exit.isSuccess(await run(summaryRouteProgram(new Headers()), asUser(['points:read'])))).toBe(true);
     expect(failureTag(await run(summaryRouteProgram(new Headers()), asUser([])))).toBe('ForbiddenError');
+  });
+
+  it("needs points:manage to read another member's club", async () => {
+    expect(
+      failureTag(
+        await run(adminMemberRouteProgram(new Headers(), 'u-2'), asUser(['points:read', 'points:redeem']))
+      )
+    ).toBe('ForbiddenError');
+    expect(
+      Exit.isSuccess(await run(adminMemberRouteProgram(new Headers(), 'u-2'), asUser(['points:manage'])))
+    ).toBe(true);
   });
 
   it('needs points:manage for the admin list, which members do not have', async () => {

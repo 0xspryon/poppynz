@@ -1,5 +1,5 @@
 import type { SqlError } from '@effect/sql/SqlError';
-import { contractFeeRatesFor, providerCommissionBpsFor } from '@/api/lib/majordomo';
+import { contractFeeRatesFor } from '@/api/lib/majordomo';
 import {
   cardOnFile,
   contractBillingPolicy,
@@ -20,7 +20,8 @@ import {
   normaliseProvince,
   weeklyServiceCents,
   type ProvinceCode,
-  type TaxSnapshot,
+  type TaxSnapshot
+,
   feesOver,
   weeklyFeeParts,
   type ContractFeeRates
@@ -1260,7 +1261,8 @@ export const acceptContractProgram = (
       terms: { ...pending, timeZone: pending.timeZone },
       assent: agreement,
       revision: familySigned?.templateVersion ?? null,
-      today: todayIn(pending.timeZone)
+      today: todayIn(pending.timeZone),
+      providerCommissionBps: familySigned?.providerCommissionBps ?? null
     });
     // --- end agreement ---
 
@@ -1294,10 +1296,9 @@ export const acceptContractProgram = (
       helperProvince,
       helperReady,
       now: acceptedAt,
-      // Frozen at acceptance: 12% while the helper is an active Majordomo.
-      providerCommissionBps: yield* providerCommissionBpsFor(contract.providerUserId).pipe(
-        (errors) => mapContractRepoError(errors)
-      )
+      // Frozen at the figure both signed copies state: 12% if the helper was
+      // an active Majordomo when the family signed.
+      providerCommissionBps: helperSignature.providerCommissionBps
     });
 
     // Supersede + accept + activate + the billing schedule run in one
@@ -1540,6 +1541,22 @@ export const contractsBadgeCountProgram = (userAndSession: UserAndSession) =>
     return { total };
   });
 
+/** The commission a live family signature of this version recorded, if any. */
+const signedCommissionBps = (contractId: string, versionId: string) =>
+  ContractAgreementRepo.pipe(
+    Effect.flatMap((repo) => repo.listForContract(contractId)),
+    (errors) => mapContractRepoError(errors),
+    Effect.map(
+      (signatures) =>
+        signatures.find(
+          (signature) =>
+            signature.contractVersionId === versionId &&
+            signature.signerSide === 'family' &&
+            signature.voidedAt === null
+        )?.providerCommissionBps ?? null
+    )
+  );
+
 export const getContractProgram = (userAndSession: UserAndSession, contractId: string) =>
   Effect.gen(function* () {
     const contractRepo = yield* ContractRepo;
@@ -1647,12 +1664,15 @@ export const getContractProgram = (userAndSession: UserAndSession, contractId: s
     const snapshot = yield* loadTaxSnapshot.pipe((errors) => mapContractRepoError(errors));
     const pricingInputs: PricingInputs = {
       snapshot,
-      // Before acceptance, the rates the helper would get now (12% for a Majordomo).
+      // Before acceptance: the commission the family's signature recorded
+      // (what the agreement and billing will use), else the helper's rate now
+      // (12% for a Majordomo).
       rates:
         billingRow ??
-        (yield* contractFeeRatesFor(row.providerUserId).pipe((errors) =>
-          mapContractRepoError(errors)
-        )),
+        (yield* contractFeeRatesFor(
+          row.providerUserId,
+          pending === null ? null : yield* signedCommissionBps(contractId, pending.id)
+        ).pipe((errors) => mapContractRepoError(errors))),
       familyProvince: billingRow
         ? (billingRow.familyProvince as ProvinceCode)
         : yield* profileProvince(row.familyUserId),

@@ -17,7 +17,9 @@
 
 	const token = $derived(page.params.token ?? '');
 	let gift = $state<Gift | null>(null);
-	let failed = $state(false);
+	/** Why there is no certificate to show: the link is unknown, the gift was
+	 * closed (or the link ran out), or loading failed and can be tried again. */
+	let problem = $state<'invalid' | 'closed' | 'failed' | null>(null);
 	let postalCode = $state('');
 	let needs = $state<Array<GiftNeed>>([]);
 	let note = $state('');
@@ -29,13 +31,19 @@
 		sunshine: 'border-[#f5c542] bg-[#fff6d9]'
 	};
 
+	async function load(current: string) {
+		problem = null;
+		const result = await getGift(current);
+		if (current !== token) return;
+		if (result.ok) gift = result.data;
+		else if (result.error.code === 'GIFT_PLEDGE_NOT_FOUND') problem = 'invalid';
+		else if (result.error.code === 'GIFT_PLEDGE_CLOSED') problem = 'closed';
+		// A network or server failure says nothing about the link.
+		else problem = 'failed';
+	}
+
 	$effect(() => {
-		const current = token;
-		void getGift(current).then((result) => {
-			if (current !== token) return;
-			if (result.ok) gift = result.data;
-			else failed = true;
-		});
+		void load(token);
 	});
 
 	async function share(event: SubmitEvent) {
@@ -53,7 +61,10 @@
 		});
 		busy = false;
 		if (result.ok) gift = result.data;
-		else {
+		else if (result.error.code === 'GIFT_PLEDGE_CLOSED') {
+			gift = null;
+			problem = 'closed';
+		} else {
 			toast.error(
 				result.error.code === 'INVALID_GIFT_PLEDGE'
 					? m.gift_needs_invalid()
@@ -64,8 +75,17 @@
 </script>
 
 <GiftShell title={m.gift_page_title()}>
-	{#if failed}
-		<p role="alert" class="my-auto text-base text-base-content">{m.gift_link_invalid()}</p>
+	{#if problem === 'failed'}
+		<div role="alert" class="my-auto" data-testid="gift-load-failed">
+			<p class="text-base text-base-content">{m.gift_load_failed()}</p>
+			<button type="button" class="btn mt-4 btn-primary" onclick={() => void load(token)}>
+				{m.common_retry()}
+			</button>
+		</div>
+	{:else if problem !== null}
+		<p role="alert" class="my-auto text-base text-base-content" data-testid="gift-{problem}">
+			{problem === 'closed' ? m.gift_link_closed() : m.gift_link_invalid()}
+		</p>
 	{:else if gift === null}
 		<div class="my-auto flex justify-center">
 			<span class="loading loading-lg loading-spinner text-primary"></span>

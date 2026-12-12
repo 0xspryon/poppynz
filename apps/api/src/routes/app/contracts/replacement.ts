@@ -534,6 +534,9 @@ export const createReplacementProgram = (
     const item: ContractServiceItem = {
       serviceId: service.id,
       name: service.name,
+      // Marked like any other snapshot (contracts.handler), so the
+      // replacement's respite visits get the respite fee rates too.
+      ...(service.serviceType === 'respite' ? { serviceType: 'respite' as const } : {}),
       listedRateCents: service.hourlyRateCents,
       rateCents: replacementRateCents(service),
       currency: service.currency,

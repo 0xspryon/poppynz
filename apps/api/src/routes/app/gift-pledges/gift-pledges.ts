@@ -19,6 +19,7 @@ export const giftPledgesRoute = new Hono<HonoEnv>()
       origin: (origin, c) => landingOriginFor(origin, c.req.header('host')),
       allowMethods: ['POST'],
       allowHeaders: ['Content-Type'],
+      exposeHeaders: ['Retry-After'],
       maxAge: 86400
     })
   )

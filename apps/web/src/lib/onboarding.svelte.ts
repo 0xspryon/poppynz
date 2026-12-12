@@ -35,6 +35,11 @@ class OnboardingStore {
 	/** `show()` arrived before `start()` (a fresh page load of the landing
 	 * page with ?getting-started): honour it once the account is known. */
 	private showOnStart = false;
+	/** Whose journey this is, for anything that remembers what it last saw. */
+	get owner(): string | null {
+		return this.account;
+	}
+
 	/** Ignores a response that a later refresh has already superseded. */
 	private latestRequest = 0;
 

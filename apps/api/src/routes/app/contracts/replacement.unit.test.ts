@@ -20,6 +20,7 @@ import {
   type ReplacementDraftInput,
   type ServiceOffered
 } from '@repo/db';
+import { feeRatesFor } from '@repo/billing/pricing';
 import { Context, Effect, Exit, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { UserAndSession } from '@/api/lib/effect-auth';
@@ -550,6 +551,30 @@ describe('createReplacementProgram (POST /contracts/:id/replacement)', () => {
     const world = makeWorld({ listed: [offered({ hourlyRateCents: 2100 })] });
     valueOf(await create(world, { providerUserId: 'helper-2', sessionIds: [S1] }));
     expect(world.drafts[0]?.services[0]).toMatchObject({ listedRateCents: 2100, rateCents: 2100 });
+  });
+
+  it('marks a respite replacement so it is charged the respite fee rates', async () => {
+    const respite = { ...offered(), serviceType: 'respite' as const };
+    const world = makeWorld({ listed: [respite] });
+    valueOf(await create(world, { providerUserId: 'helper-2', sessionIds: [S1] }));
+    const item = world.drafts[0]!.services[0]!;
+    expect(item.serviceType).toBe('respite');
+    const rates = {
+      familyFeeBps: 500,
+      providerCommissionBps: 1500,
+      respiteFamilyFeeBps: 250,
+      respiteProviderCommissionBps: 1000
+    };
+    expect(feeRatesFor(rates, item.serviceType)).toEqual({
+      familyFeeBps: 250,
+      providerCommissionBps: 1000
+    });
+  });
+
+  it('leaves a standard replacement unmarked (standard fee rates)', async () => {
+    const world = makeWorld({ listed: [{ ...offered(), serviceType: 'standard' as const }] });
+    valueOf(await create(world, { providerUserId: 'helper-2', sessionIds: [S1] }));
+    expect(world.drafts[0]!.services[0]).not.toHaveProperty('serviceType');
   });
 
   it('returns the same draft when asked twice (double click)', async () => {

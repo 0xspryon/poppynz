@@ -11,6 +11,7 @@ import {
   makeContractAgreementRepoTest,
   makeContractRepoTest,
   makeInMemoryBillingCustomerRepo,
+  makeMajordomoRepoTest,
   makeServiceOfferedRepoTest,
   makeSessionRepoTest,
   makeTcDocumentRepoTest,
@@ -19,6 +20,7 @@ import {
   type Contract,
   type ContractAgreementSignature,
   type ContractVersion,
+  type MajordomoRow,
   type SafeUserProfile,
   type Session,
   type TcDocument,
@@ -562,9 +564,49 @@ describe('signing the agreement with Sign & send and Accept & sign', () => {
         content: assent.content,
         contentSha256: sha256Hex(assent.content),
         cancellationPolicyVersionId: 'tos-v3',
-        cancellationPolicyVersion: 3
+        cancellationPolicyVersion: 3,
+        providerCommissionBps: 1500
       }
     ]);
+  });
+
+  it("gives the helper's copy the commission the family signed, whatever their title is now", async () => {
+    // The family signed at 15%; the helper became a Majordomo (12%) since.
+    const recorded: Recorded = { sent: [], accepted: [] };
+    const options = {
+      viewer: helper,
+      contract: contract({ status: 'proposed' as const }),
+      versions: [proposed()],
+      templates: [templateRow({ content: 'Commission {{fees.commissionPercent}}.' })],
+      recorded
+    };
+    const nowMajordomo = (signedBps: number | null) =>
+      Layer.merge(
+        makeLayer({
+          ...options,
+          signatures: [
+            dummyContractAgreementSignature({
+              contractId: CONTRACT_ID,
+              contractVersionId: 'version-1',
+              providerCommissionBps: signedBps
+            })
+          ]
+        }),
+        makeMajordomoRepoTest({
+          find: () => Effect.succeed({ status: 'active' } as MajordomoRow)
+        })
+      ) as ReturnType<typeof makeLayer>;
+    const layer = nowMajordomo(1500);
+    const assent = await assentFrom(layer, helper);
+    expect(assent.content).toBe('Commission 15%.');
+    await Effect.runPromise(
+      acceptContractProgram(signedIn(helper), CONTRACT_ID, assent).pipe(Effect.provide(layer))
+    );
+    expect(recorded.accepted).toEqual([
+      expect.objectContaining({ signerSide: 'helper', providerCommissionBps: 1500 })
+    ]);
+    // A signature from before the figure was recorded: today's rate.
+    expect((await assentFrom(nowMajordomo(null), helper)).content).toBe('Commission 12%.');
   });
 
   it('refuses a stale text, or a template revision published while reading, and sends nothing', async () => {

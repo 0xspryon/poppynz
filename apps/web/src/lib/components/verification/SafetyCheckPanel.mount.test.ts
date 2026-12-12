@@ -118,6 +118,22 @@ describe('SafetyCheckPanel payment', () => {
 		document.body.innerHTML = '';
 	});
 
+	it('lets a basket be paid for while an uploaded document is in review', async () => {
+		// The verdict (the Vulnerable Sector Check upload) reads review_required;
+		// the criminal record check beside it is still an unpaid list.
+		orderSafetyCheck.mockResolvedValue(paymentRequired());
+		const { app } = await openPanel({
+			summary: summary({
+				verification: { ...verification, status: 'review_required', route: 'uploaded_document' },
+				orderStatus: 'not_started'
+			})
+		});
+		const dialog = document.querySelector('[role="dialog"]');
+		unmount(app);
+		expect(orderSafetyCheck).toHaveBeenCalledTimes(1);
+		expect(dialog).not.toBeNull();
+	});
+
 	it('opens the plain card form for a helper', async () => {
 		orderSafetyCheck.mockResolvedValue(paymentRequired());
 		const { app } = await openPanel();

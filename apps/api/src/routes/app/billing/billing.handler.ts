@@ -1,6 +1,7 @@
 import type { SqlError } from '@effect/sql/SqlError';
 import {
   applyCardSetup,
+  careReceiptPaymentIds,
   ensureBillingCustomer,
   previewCardResumes,
   retryExtraSessionCharges,
@@ -107,10 +108,17 @@ export const getBillingRouteProgram = (headers: Headers) =>
         .map((row) => row.id)
     ).pipe((errors) => mapRepoError(errors));
 
-    // Payments that covered respite care have a detailed receipt of ours.
+    // Payments that covered respite care have a detailed receipt of ours,
+    // unless none can ever be issued (refunded in full, failed, dispute lost):
+    // the receipt endpoint's own rule decides, so the link never 404s.
     const respite = yield* (yield* ContractBillingRepo)
       .respitePaymentIds(history.map((row) => row.id))
       .pipe((errors) => mapRepoError(errors));
+    const receipted = yield* careReceiptPaymentIds(
+      history.filter((row) => respite.has(row.id)),
+      userId,
+      new Date()
+    ).pipe((errors) => mapRepoError(errors));
 
     return {
       card: toCardResponse(toCard(customer, payments.provider)),
@@ -126,7 +134,7 @@ export const getBillingRouteProgram = (headers: Headers) =>
         status: historyStatus(row),
         receiptUrl: row.receiptUrl,
         refunds: refunds.get(row.id) ?? [],
-        hasCareReceipt: respite.has(row.id)
+        hasCareReceipt: receipted.has(row.id)
       })),
       provider: payments.provider,
       resumeCharges

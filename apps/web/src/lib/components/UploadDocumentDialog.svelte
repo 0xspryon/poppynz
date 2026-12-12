@@ -96,6 +96,13 @@
 	const autoExpiryType = $derived(
 		target?.requiresExpiryDate === true && expiresAfterMonths !== null
 	);
+	/** The latest expiry the API accepts when one is typed: the type's own
+	 * validity from the issue date (from today without one), else 15 years. */
+	const latestExpiry = $derived(
+		autoExpiryType && expiresAfterMonths !== null
+			? addMonthsToDateOnly(issuedOn || todayInputValue(), expiresAfterMonths)
+			: addMonthsToDateOnly(todayInputValue(), 15 * 12)
+	);
 
 	const canSubmit = $derived(
 		file !== null &&
@@ -246,14 +253,26 @@
 			{#if autoExpiryType && !needsIssuingDetails && expiryOverride}
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">{m.verify_upload_expiry_on_card()}</legend>
-					<input type="date" class="input w-full" min={todayInputValue()} bind:value={expiry} />
+					<input
+						type="date"
+						class="input w-full"
+						min={todayInputValue()}
+						max={latestExpiry}
+						bind:value={expiry}
+					/>
 				</fieldset>
 			{:else if target.requiresExpiryDate && !autoExpiryType}
 				<fieldset class="fieldset mt-2">
 					<legend class="fieldset-legend">
 						{needsIssuingDetails ? m.verify_upload_valid_until() : m.verify_upload_expiry_date()}
 					</legend>
-					<input type="date" class="input w-full" bind:value={expiry} />
+					<input
+						type="date"
+						class="input w-full"
+						min={todayInputValue()}
+						max={latestExpiry}
+						bind:value={expiry}
+					/>
 					<p class="label text-xs whitespace-normal">
 						{needsIssuingDetails ? m.verify_upload_review_hint() : m.verify_upload_expiry_hint()}
 					</p>

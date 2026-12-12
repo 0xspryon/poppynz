@@ -25,11 +25,11 @@ describe('reconcileExpiredKycDocuments (R9)', () => {
         }
       }),
       makeProviderSearchOutboxRepoTest({
-        createPending: (userId) =>
+        createPending: (userId: string) =>
           Effect.succeed({ id: `outbox-${userId}`, userId } as unknown as ProviderSearchOutbox)
       } as never),
       makeProviderSearchQueueTest({
-        enqueueReconcile: (job) => {
+        enqueueReconcile: (job: { userId: string }) => {
           enqueued.push(job.userId);
           return Effect.void;
         }

@@ -442,6 +442,34 @@
       "when": 1797700000000,
       "tag": "0065_gift_pledges",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797800000000,
+      "tag": "0066_gift_waitlist_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0067_points_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0068_majordomo_ratings_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798100000000,
+      "tag": "0069_onboarding_safety_fixes",
+      "breakpoints": true
     }
   ]
 }

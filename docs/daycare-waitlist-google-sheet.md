@@ -83,9 +83,11 @@ Submit one family and one daycare on the daycare waitlist page. Each should appe
 
 ## Notes
 
-- Re-sign-ups (same email and type) update the database entry but add a **new** row in the
-  Sheet, so the Sheet is a log. The admin CSV
-  (`/api/v1/admin/daycare-waitlist?format=csv`) is the de-duplicated list.
+- A re-sign-up (same email and type) changes nothing: the first sign-up stays as it is in
+  the database, and no new Sheet row or email is sent. Nobody has proved the address is
+  theirs, so a second form cannot overwrite the first. Someone who wants their details
+  changed writes to support. The admin CSV
+  (`/api/v1/admin/daycare-waitlist?format=csv`) is the list.
 - If the script is edited, use **Deploy → Manage deployments → Edit → New version** so the
   URL stays the same.
 - The Sheet holds personal information (names, emails, phone numbers, postal codes). Share it

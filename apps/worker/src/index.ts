@@ -2,10 +2,15 @@
 import './instrument';
 import express from 'express';
 import { createQueueDashExpressMiddleware } from '@queuedash/api';
-import { Queue, Worker } from 'bullmq';
+import { Queue, Worker, type Job } from 'bullmq';
 import { Effect, Layer, ManagedRuntime } from 'effect';
-import { flushErrorTracking, LeveledConsoleLogger, reportError } from '@repo/observability';
-import { onboardingReminderConfig, trustedOriginsConfig } from '@repo/env';
+import {
+  flushErrorTracking,
+  LeveledConsoleLogger,
+  reportError,
+  reportProblem
+} from '@repo/observability';
+import { onboardingReminderConfig, programRulesConfig, trustedOriginsConfig } from '@repo/env';
 import { CredibledDefault } from '@repo/credibled';
 import { MailerLive } from '@repo/mail';
 import { NotificationHubLive } from '@repo/notify';
@@ -16,6 +21,7 @@ import { monitorScheduledRuns } from './cron-monitors';
 import { processReconciliationTick } from './reconciliation-processor';
 import { FamilySearchIndexDefault, ProviderSearchIndexDefault } from '@repo/typesense';
 import {
+  ApplicantInterviewRepoDefault,
   ApprovalRepoDefault,
   ApprovalRequestRepoDefault,
   BillingCustomerRepoDefault,
@@ -35,7 +41,9 @@ import {
   SafetyVerificationRepoDefault,
   ServiceNeededRepoDefault,
   ServiceOfferedRepoDefault,
-  UserRepoDefault
+  UserRepoDefault,
+  TcDocumentRepoDefault,
+  VouchRepoDefault
 } from '@repo/db';
 import {
   FamilySearchQueueLive,
@@ -78,6 +86,7 @@ import { processApprovalExpiryNotifications } from './approval-expiry-processor'
 import { processPointsAward } from './points-processor';
 import { processMajordomoStanding } from './majordomo-processor';
 import { processGiftPledges } from './gift-pledge-processor';
+import { checkTermsDrift, reportTermsDrift } from './terms-drift';
 import { processFamilySearchJob } from './family-search-processor';
 import {
   processDocumentAcceptances,
@@ -123,10 +132,16 @@ const WorkerBaseLive = Layer.mergeAll(
   RatingRepoDefault,
   MajordomoRepoDefault,
   GiftPledgeRepoDefault,
+  // Terms drift: the published Terms, compared with the fee settings.
+  TcDocumentRepoDefault,
   ApprovalRequestRepoDefault,
   KycDocumentTypeRepoDefault,
   ServiceOfferedRepoDefault,
   ServiceNeededRepoDefault,
+  // Onboarding mails read where vetting stands (vouches or a call) to name
+  // the applicant's next step.
+  VouchRepoDefault,
+  ApplicantInterviewRepoDefault,
   // Check-order transitions publish to the same Redis channels the API's SSE
   // stream subscribes to, so the applicant's page learns without a refresh.
   NotificationHubLive
@@ -142,6 +157,10 @@ const uiOrigin = Effect.runSync(trustedOriginsConfig)
   .trustedOrigins.split(';')[0]!
   .trim()
   .replace(/\/$/, '');
+
+// The rules staging may shorten (settle days, gift delivery hour). Read once:
+// a malformed value stops the worker at boot instead of at the first sweep.
+const programRules = Effect.runSync(programRulesConfig);
 
 // A boot step that failed: logged, and reported to error tracking.
 const bootStepFailed = (step: string) => (cause: unknown) => {
@@ -175,7 +194,7 @@ const familySearchWorker = new Worker(
 // checks each such run in to its Rustrak cron monitor (./cron-monitors).
 const safetyVerificationWorker = new Worker(
   safetyVerificationQueueDefinition.name,
-  monitorScheduledRuns(async (job) => {
+  monitorScheduledRuns(async (job: Job) => {
     if (job.name === safetyVerificationJobNames.placeOrder) {
       const data = job.data as PlaceCheckOrderJob;
       const outcome = await runtime.runPromise(placeCheckOrder(data.orderId));
@@ -237,27 +256,44 @@ const approvalExpiryWorker = new Worker(
   { connection, concurrency: 1 }
 );
 
+// Terms drift (terms-drift.ts): do the published Terms still say what the fee
+// and cancellation settings charge? Checked at boot, so a deploy that changed
+// a setting reports at once, and with the daily sweep. A disagreement is a
+// warning issue in Rustrak; the check failing to run is reported as an error
+// and never fails the job it rides on.
+const runTermsDriftCheck = () =>
+  runtime
+    .runPromise(checkTermsDrift)
+    .then((result) => console.log(reportTermsDrift(result, reportProblem)))
+    .catch(bootStepFailed('terms-drift'));
+void runTermsDriftCheck();
+
 const pointsWorker = new Worker(
   pointsQueueDefinition.name,
-  monitorScheduledRuns(async (job) => {
+  monitorScheduledRuns(async (job: Job) => {
     if (job.name !== pointsJobNames.award) {
       console.warn(`points: unknown job ${job.name}`);
       return;
     }
-    const summary = await runtime.runPromise(processPointsAward(new Date()));
+    const summary = await runtime.runPromise(
+      processPointsAward(new Date(), programRules.pointsSettleDays)
+    );
     console.log(
       `points sweep: ${summary.paidHours} paid-hours award(s), ${summary.referralBonuses} referral bonus(es)`
     );
     // Majordomo standing runs after the hugs and ratings of the day.
     const standing = await runtime.runPromise(processMajordomoStanding(new Date()));
-    console.log(`majordomo standing: ${standing.paused} paused, ${standing.resumed} resumed`);
+    console.log(
+      `majordomo standing: ${standing.paused} paused, ${standing.resumed} resumed, ${standing.failed} failed`
+    );
+    await runTermsDriftCheck();
   }),
   { connection, concurrency: 1 }
 );
 
 const contractBillingWorker = new Worker(
   contractBillingQueueDefinition.name,
-  monitorScheduledRuns(async (job) => {
+  monitorScheduledRuns(async (job: Job) => {
     if (job.name !== contractBillingJobNames.tick) {
       console.warn(`contract-billing: unknown job ${job.name}`);
       return;
@@ -278,7 +314,9 @@ const onboardingMailWorker = new Worker(
   monitorScheduledRuns(async () => {
     const accepted = await runtime.runPromise(processDocumentAcceptances(new Date(), uiOrigin));
     console.log(`documents accepted: ${accepted.sent} mailed, ${accepted.failed} failed`);
-    const gifts = await runtime.runPromise(processGiftPledges(new Date(), uiOrigin));
+    const gifts = await runtime.runPromise(
+      processGiftPledges(new Date(), uiOrigin, programRules.giftDeliveryHour)
+    );
     console.log(`gift certificates: ${gifts.delivered} sent, ${gifts.failed} failed`);
     if (Effect.runSync(onboardingReminderConfig) === 'disabled') return;
     const reminders = await runtime.runPromise(processOnboardingReminders(new Date(), uiOrigin));

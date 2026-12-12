@@ -121,8 +121,20 @@ export const authenticate = (headers: Headers) =>
       ],
       { concurrency: 'unbounded' }
     );
+    // Banning already deletes the account's sessions and refuses new
+    // sign-ins (better-auth's admin plugin). This covers what gets past that:
+    // a session opened in the same moment, or a ban set straight in the
+    // database. An admin looking at the account (impersonation) still can.
+    if (isBanned(user, new Date()) && !session.impersonatedBy) {
+      return yield* Effect.fail(new ForbiddenError());
+    }
     return { user, session };
   });
+
+/** Banned right now: a ban with an expiry date that has passed is over (the
+ * plugin clears the flag at their next sign-in). */
+export const isBanned = (user: Pick<User, 'banned' | 'banExpires'>, now: Date) =>
+  user.banned === true && (!user.banExpires || user.banExpires.getTime() > now.getTime());
 
 export const requirePermissions =
   (headers: Headers, permissions: Permissions) =>

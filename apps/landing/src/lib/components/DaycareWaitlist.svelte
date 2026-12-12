@@ -28,7 +28,7 @@
 		toastTimer = setTimeout(() => (toast = null), 6000);
 	};
 
-	/** The api lives on app.<this host>; on www. or localhost there is no matching api. */
+	/** The api lives on app.<this host> (without a leading www.); on localhost there is no matching api. */
 	const endpoint = () => {
 		const host = location.host.replace(/^www\./, '');
 		return `https://app.${host}/api/v1/daycare-waitlist`;

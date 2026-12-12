@@ -63,6 +63,7 @@ export const ContractAgreementRepoLive = Layer.effect(
             contentSha256: contractAgreementSignature.contentSha256,
             cancellationPolicyVersionId: contractAgreementSignature.cancellationPolicyVersionId,
             cancellationPolicyVersion: contractAgreementSignature.cancellationPolicyVersion,
+            providerCommissionBps: contractAgreementSignature.providerCommissionBps,
             signedAt: contractAgreementSignature.signedAt,
             voidedAt: contractAgreementSignature.voidedAt,
             signerName: user.name,
@@ -106,6 +107,7 @@ export const dummyContractAgreementSignature = (
   contentSha256: '0'.repeat(64),
   cancellationPolicyVersionId: null,
   cancellationPolicyVersion: null,
+  providerCommissionBps: null,
   signedAt: new Date('2026-10-26T00:00:00.000Z'),
   voidedAt: null,
   ...overrides

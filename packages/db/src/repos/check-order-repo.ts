@@ -148,7 +148,11 @@ export const attachToLiveVerdict = (
       domesticCriminalRecordCheckValues.has(item.credibledCheckTypeValue)
   );
   const { issuedOn, expiresOn } = input.verification;
+  // An uploaded document's expiry is its own (a Vulnerable Sector Check
+  // lapses on its date whatever a later criminal record check says), so a
+  // clean Credibled result never moves it.
   const fresher =
+    live.route !== 'uploaded_document' &&
     clean &&
     coversDomesticRecord &&
     !!issuedOn &&

@@ -16,6 +16,16 @@
 #   ORIGIN, TRUSTED_ORIGINS, BETTER_AUTH_URL
 #                         https://$APP_HOST — adapter-node CSRF / absolute URLs
 #                         and the UI origins emailed sign-in links point at
+#   CONTRACT_*_COMMISSION_BPS
+#                         the fees (packages/env). The api charges them and the
+#                         landing build prints them, so after changing one,
+#                         redeploy: the landing copy is fixed at build time.
+#   FORMS_INBOX           where public form sign-ups are copied; defaults to
+#                         forms@poppynz.com, so staging must set its own
+#   FORMS_SHEET_URL, FORMS_SHEET_SECRET
+#                         the Google Sheet sign-ups are appended to
+#                         (docs/daycare-waitlist-google-sheet.md); staging gets
+#                         its own Sheet or none (unset: no row is written)
 # Staging UAT only (docs/staging-uat.md; never set them on production —
 # they are refused there anyway, and need ENVIRONMENT set explicitly to
 # staging):
@@ -25,6 +35,12 @@
 #   UAT_HELPER_PAYOUT_ACCOUNT  Stripe TEST acct_… linked to Hana
 #   BILLING_TIME_TRAVEL   enabled: Admin › Billing clock (needs sk_test_ keys)
 #   BILLING_TIME_TRAVEL_MAX_DAYS  how far ahead an admin may run (default 60)
+# Staging may also shorten the program rules a tester would otherwise wait
+# on (packages/env programRulesConfig; production leaves them unset):
+#   MAJORDOMO_MIN_PAID_HOURS (100), MAJORDOMO_MIN_TENURE_DAYS (90),
+#   RATING_OPEN_DAYS (30), POINTS_SETTLE_DAYS (7), GIFT_DELIVERY_HOUR (8,
+#   Toronto time), DAYCARE_WAITLIST_CAP (15) and GIFT_PLEDGE_CAP (15) per
+#   minute
 # Postgres, redis and typesense are separate dokploy services (database
 # services and the typesense template), so dokploy can back them up; object
 # storage is S3. DATABASE_URL, REDIS_URL, TYPESENSE_* and S3_* point at them.
@@ -202,6 +218,14 @@ services:
     build:
       context: .
       dockerfile: ./apps/landing/Dockerfile
+      # The site is prerendered: the fees its copy quotes are fixed when the image
+      # is built, from the same variables the api reads (unset: the defaults).
+      args:
+        CONTRACT_FAMILY_COMMISSION_BPS: ${CONTRACT_FAMILY_COMMISSION_BPS:-}
+        CONTRACT_PROVIDER_COMMISSION_BPS: ${CONTRACT_PROVIDER_COMMISSION_BPS:-}
+        CONTRACT_MAJORDOMO_COMMISSION_BPS: ${CONTRACT_MAJORDOMO_COMMISSION_BPS:-}
+        CONTRACT_RESPITE_FAMILY_COMMISSION_BPS: ${CONTRACT_RESPITE_FAMILY_COMMISSION_BPS:-}
+        SITE_ORIGIN: https://${LANDING_HOST}
     restart: unless-stopped
     expose:
       - "80"

@@ -1,10 +1,17 @@
 import {
   AdminOnboardingRepo,
+  KycDocumentTypeRepo,
   type OnboardingApplicantRow,
   type OnboardingOutreachEntry
 } from '@repo/db';
 import { toMailLocale } from '@repo/mail';
-import { loadFamilyJourney, loadHelperJourney, loadOnboardingProgress } from '@repo/onboarding';
+import {
+  loadFamilyJourney,
+  loadHelperJourney,
+  loadHelperVetting,
+  loadOnboardingProgress,
+  type JourneyPreload
+} from '@repo/onboarding';
 import { Cause, Data, Effect, Exit, Option, Schema } from 'effect';
 import type { HonoContext, HonoEnv } from '../../../app-env';
 import {
@@ -31,6 +38,9 @@ export class OnboardingBouncedError extends Data.TaggedError('OnboardingBouncedE
 }> {}
 export class OnboardingNothingToRemindError extends Data.TaggedError(
   'OnboardingNothingToRemindError'
+)<{ userId: string }> {}
+export class OnboardingAlreadyApprovedError extends Data.TaggedError(
+  'OnboardingAlreadyApprovedError'
 )<{ userId: string }> {}
 export class OnboardingReminderSendError extends Data.TaggedError('OnboardingReminderSendError')<{
   cause: unknown;
@@ -140,12 +150,12 @@ export type ApplicantStage = {
   complete: boolean;
 } | null;
 
-export const stageOf = (row: OnboardingApplicantRow) =>
+export const stageOf = (row: OnboardingApplicantRow, preload: JourneyPreload = {}) =>
   Effect.gen(function* () {
     const { journey } =
       row.role === 'family'
-        ? yield* loadFamilyJourney(row.userId)
-        : yield* loadHelperJourney(row.userId);
+        ? yield* loadFamilyJourney(row.userId, preload)
+        : yield* loadHelperJourney(row.userId, preload);
     const stage: ApplicantStage = {
       steps: journey.steps as Array<StageStep>,
       nextStep: journey.nextStep as string | null,
@@ -156,40 +166,72 @@ export const stageOf = (row: OnboardingApplicantRow) =>
     return stage;
   }).pipe(Effect.catchAll(() => Effect.succeed(null as ApplicantStage)));
 
+/**
+ * Everyone's stage. What can be read once is: the document types (the same
+ * for everyone) and every helper's vetting (two queries for all of them),
+ * instead of once per person. The rest of a journey is still read per person.
+ * If the shared read fails, each journey reads its own.
+ */
+export const stagesOf = (rows: ReadonlyArray<OnboardingApplicantRow>) =>
+  Effect.gen(function* () {
+    const helperIds = rows.filter((row) => row.role === 'service-provider').map((row) => row.userId);
+    const shared = yield* Effect.all({
+      types: KycDocumentTypeRepo.pipe(Effect.flatMap((repo) => repo.listActive())),
+      vetting: loadHelperVetting(helperIds)
+    }).pipe(Effect.catchAll(() => Effect.succeed(null)));
+    return yield* Effect.forEach(
+      rows,
+      (row) =>
+        stageOf(
+          row,
+          shared === null ? {} : { types: shared.types, vetting: shared.vetting.get(row.userId) }
+        ),
+      { concurrency: 4 }
+    );
+  });
+
 const iso = (date: Date | null) => (date === null ? null : date.toISOString());
+
+/** One person as the admin screens show them: who, where they are in getting
+ * started, their milestone dates, reminders and outreach. */
+const toApplicant = (row: OnboardingApplicantRow, stage: ApplicantStage) => ({
+  userId: row.userId,
+  name: [row.firstName, row.lastName].filter(Boolean).join(' ') || row.name || row.email,
+  email: row.email,
+  phoneNumber: row.phoneNumber,
+  role: row.role,
+  banned: row.banned,
+  stage,
+  dates: {
+    signedUp: row.signedUpAt.toISOString(),
+    lastActive: iso(row.lastActiveAt),
+    submitted: iso(row.submittedAt),
+    // The first approval; kept when it was later revoked.
+    approved: iso(row.approvedAt),
+    revoked: iso(row.revokedAt),
+    firstCare: iso(row.firstCareAt)
+  },
+  reminders: {
+    sent: row.remindersSent,
+    last: iso(row.lastReminderAt),
+    unsubscribed: row.unsubscribedAt !== null,
+    bounced: row.bouncedAt !== null
+  },
+  outreach: { count: row.outreachCount, last: iso(row.lastOutreachAt) }
+});
 
 export const listOnboardingProgram = <R = never>(
   now: Date,
-  loadStage: (row: OnboardingApplicantRow) => Effect.Effect<ApplicantStage, never, R>
+  loadStages: (
+    rows: ReadonlyArray<OnboardingApplicantRow>
+  ) => Effect.Effect<ReadonlyArray<ApplicantStage>, never, R>
 ) =>
   Effect.gen(function* () {
     const repo = yield* AdminOnboardingRepo;
     const rows = yield* repo.listApplicants().pipe((errors) => mapRepoError(errors));
-    const stages = yield* Effect.forEach(rows, loadStage, { concurrency: 4 });
+    const stages = yield* loadStages(rows);
     return {
-      applicants: rows.map((row, index) => ({
-        userId: row.userId,
-        name: [row.firstName, row.lastName].filter(Boolean).join(' ') || row.name || row.email,
-        email: row.email,
-        phoneNumber: row.phoneNumber,
-        role: row.role,
-        banned: row.banned,
-        stage: stages[index] ?? null,
-        dates: {
-          signedUp: row.signedUpAt.toISOString(),
-          lastActive: iso(row.lastActiveAt),
-          submitted: iso(row.submittedAt),
-          approved: iso(row.approvedAt),
-          firstCare: iso(row.firstCareAt)
-        },
-        reminders: {
-          sent: row.remindersSent,
-          last: iso(row.lastReminderAt),
-          unsubscribed: row.unsubscribedAt !== null,
-          bounced: row.bouncedAt !== null
-        },
-        outreach: { count: row.outreachCount, last: iso(row.lastOutreachAt) }
-      })),
+      applicants: rows.map((row, index) => toApplicant(row, stages[index] ?? null)),
       leadTimes: leadTimeReport(rows, now)
     };
   });
@@ -198,7 +240,7 @@ export const listOnboardingRouteProgram = (headers: Headers, now: Date) =>
   Effect.gen(function* () {
     const authenticated = yield* authenticate(headers);
     yield* requirePermissions(headers, { onboarding: ['list'] })(authenticated);
-    return yield* listOnboardingProgram(now, stageOf);
+    return yield* listOnboardingProgram(now, stagesOf);
   });
 
 // --- one person's outreach history -----------------------------------------------
@@ -229,6 +271,34 @@ export const listOutreachRouteProgram = (headers: Headers, userId: string) =>
     return yield* listOutreachProgram(userId);
   });
 
+// --- one person (the Users page's details) -----------------------------------------
+
+/** One family or helper with their outreach history: what the onboarding page
+ * shows for them, for the admin Users page. */
+export const applicantProgram = <R = never>(
+  userId: string,
+  loadStage: (row: OnboardingApplicantRow) => Effect.Effect<ApplicantStage, never, R>
+) =>
+  Effect.gen(function* () {
+    if (!USER_ID.test(userId)) {
+      return yield* new OnboardingApplicantNotFoundError({ userId });
+    }
+    const repo = yield* AdminOnboardingRepo;
+    const row = yield* repo.findApplicant(userId).pipe((errors) => mapRepoError(errors));
+    // Admins and accountants have no getting-started journey.
+    if (row === null) return yield* new OnboardingApplicantNotFoundError({ userId });
+    const stage = yield* loadStage(row);
+    const entries = yield* repo.listOutreach(userId).pipe((errors) => mapRepoError(errors));
+    return { applicant: toApplicant(row, stage), outreach: entries.map(toOutreachResponse) };
+  });
+
+export const applicantRouteProgram = (headers: Headers, userId: string) =>
+  Effect.gen(function* () {
+    const authenticated = yield* authenticate(headers);
+    yield* requirePermissions(headers, { onboarding: ['list'] })(authenticated);
+    return yield* applicantProgram(userId, stageOf);
+  });
+
 // --- send a reminder now ---------------------------------------------------------
 
 /**
@@ -246,7 +316,11 @@ export const sendReminderProgram = <E, R>(input: {
   loadProgress: (
     userId: string,
     role: 'family' | 'service-provider'
-  ) => Effect.Effect<Pick<Progress, 'next' | 'done' | 'total' | 'remainingToSubmit' | 'readyToSubmit'>, E, R>;
+  ) => Effect.Effect<
+    Pick<Progress, 'next' | 'done' | 'total' | 'remainingToSubmit' | 'readyToSubmit' | 'approved'>,
+    E,
+    R
+  >;
 }) =>
   Effect.gen(function* () {
     const { adminUserId, userId, uiOrigin } = input;
@@ -268,10 +342,13 @@ export const sendReminderProgram = <E, R>(input: {
     );
     // Nothing on them (waiting on our team, or finished): nothing to remind.
     if (progress.next === null) return yield* new OnboardingNothingToRemindError({ userId });
+    // This mail is written for someone still applying. An approved person
+    // who owes something (a newly required check) sees it in the app instead.
+    if (progress.approved) return yield* new OnboardingAlreadyApprovedError({ userId });
 
-    const entry = yield* repo
-      .recordOutreach({ userId, adminUserId, kind: 'reminder_email', method: 'email', note: null })
-      .pipe((errors) => mapRepoError(errors));
+    const unsubscribeToken =
+      target.unsubscribeToken ??
+      (yield* repo.ensureUnsubscribeToken(userId).pipe((errors) => mapRepoError(errors)));
 
     const mailer = yield* Mailer;
     yield* mailer
@@ -285,12 +362,17 @@ export const sendReminderProgram = <E, R>(input: {
         total: progress.total,
         remaining: progress.remainingToSubmit,
         uiOrigin,
-        unsubscribeLink: `${uiOrigin}/unsubscribe/${target.unsubscribeToken}`,
-        unsubscribePostUrl: `${uiOrigin}/api/v1/unsubscribe/${target.unsubscribeToken}`,
+        unsubscribeLink: `${uiOrigin}/unsubscribe/${unsubscribeToken}`,
+        unsubscribePostUrl: `${uiOrigin}/api/v1/unsubscribe/${unsubscribeToken}`,
         locale: toMailLocale(target.language),
-        idempotencyKey: `onboarding-admin-reminder-${entry.id}`
+        idempotencyKey: `onboarding-admin-reminder-${crypto.randomUUID()}`
       })
       .pipe(Effect.mapError((cause) => new OnboardingReminderSendError({ cause })));
+
+    // Logged only once the mail went out: a failed send is not a contact.
+    const entry = yield* repo
+      .recordOutreach({ userId, adminUserId, kind: 'reminder_email', method: 'email', note: null })
+      .pipe((errors) => mapRepoError(errors));
 
     return { outreach: toOutreachResponse(entry) };
   });
@@ -349,9 +431,15 @@ export const logContactRouteProgram = (headers: Headers, userId: string, body: u
 
 type ListError = Effect.Effect.Error<ReturnType<typeof listOnboardingRouteProgram>>;
 type OutreachError = Effect.Effect.Error<ReturnType<typeof listOutreachRouteProgram>>;
+type ApplicantError = Effect.Effect.Error<ReturnType<typeof applicantRouteProgram>>;
 type SendError = Effect.Effect.Error<ReturnType<typeof sendReminderRouteProgram>>;
 type ContactError = Effect.Effect.Error<ReturnType<typeof logContactRouteProgram>>;
-export type AdminOnboardingError = ListError | OutreachError | SendError | ContactError;
+export type AdminOnboardingError =
+  | ListError
+  | OutreachError
+  | ApplicantError
+  | SendError
+  | ContactError;
 
 const errorBody = <C extends string>(code: C, message: string) => ({ error: { code, message } });
 
@@ -381,6 +469,14 @@ const errorToResponse = (c: HonoContext<HonoEnv>, error: AdminOnboardingError) =
         errorBody('ONBOARDING_NOTHING_TO_REMIND', 'They have nothing to do right now.'),
         409
       );
+    case 'OnboardingAlreadyApprovedError':
+      return c.json(
+        errorBody(
+          'ONBOARDING_ALREADY_APPROVED',
+          'They are already approved; this email is for people still applying.'
+        ),
+        409
+      );
     case 'OnboardingReminderSendError':
       return c.json(errorBody('ONBOARDING_REMINDER_SEND_FAILED', 'The email could not be sent.'), 502);
     case 'InvalidOnboardingContactError':
@@ -401,6 +497,16 @@ export async function listOnboardingHandler(c: HonoContext<HonoEnv>) {
   const exit = await c
     .get('runtime')
     .runPromiseExit(listOnboardingRouteProgram(c.req.raw.headers, new Date()));
+  return Exit.match(exit, {
+    onSuccess: (data) => c.json(data),
+    onFailure: (cause) => failureResponse(c, cause)
+  });
+}
+
+export async function applicantHandler(c: HonoContext<HonoEnv>, userId: string) {
+  const exit = await c
+    .get('runtime')
+    .runPromiseExit(applicantRouteProgram(c.req.raw.headers, userId));
   return Exit.match(exit, {
     onSuccess: (data) => c.json(data),
     onFailure: (cause) => failureResponse(c, cause)

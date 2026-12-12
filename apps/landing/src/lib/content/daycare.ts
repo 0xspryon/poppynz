@@ -102,7 +102,7 @@ const en: DaycareContent = {
     submit: "Join the waitlist",
     sending: "Sending…",
     thanks: { title: "You’re on the list!", text: "Thank you. We’ll be in touch when daycare matching opens in your area.", again: "Add another" },
-    errors: { invalid: "Please check your email and postal code, and tick the box.", failed: "Something went wrong. Please try again, or email support@poppynz.com.", busy: "Lots of people are signing up right now. Please try again in a few minutes." },
+    errors: { invalid: "Please check your email and postal code, and tick the box.", failed: "Something went wrong. Please try again, or email support@poppynz.com.", busy: "Lots of people are signing up right now. Please try again in a couple of minutes." },
   },
 };
 
@@ -180,7 +180,7 @@ const fr: DaycareContent = {
     submit: "M’inscrire sur la liste",
     sending: "Envoi…",
     thanks: { title: "Vous êtes sur la liste!", text: "Merci. Nous vous écrirons dès l’ouverture du jumelage garderie dans votre secteur.", again: "Ajouter une autre inscription" },
-    errors: { invalid: "Vérifiez votre courriel et votre code postal, et cochez la case.", failed: "Une erreur s’est produite. Réessayez, ou écrivez à support@poppynz.com.", busy: "Beaucoup de gens s’inscrivent en ce moment. Réessayez dans quelques minutes." },
+    errors: { invalid: "Vérifiez votre courriel et votre code postal, et cochez la case.", failed: "Une erreur s’est produite. Réessayez, ou écrivez à support@poppynz.com.", busy: "Beaucoup de gens s’inscrivent en ce moment. Réessayez dans deux ou trois minutes." },
   },
 };
 

@@ -1,4 +1,5 @@
 import type { Localized } from "./types";
+import { withPolicy } from "../policy.ts";
 
 /**
  * The respite care page (Kay, 2026-12-11). Non-clinical care for a child with ADHD or autism.
@@ -17,7 +18,7 @@ export type RespiteContent = {
   card: { title: string; text: string; link: string };
 };
 
-export const RESPITE: Localized<RespiteContent> = {
+export const RESPITE: Localized<RespiteContent> = withPolicy({
   en: {
     hero: {
       eyebrow: "Respite care",
@@ -29,9 +30,9 @@ export const RESPITE: Localized<RespiteContent> = {
     },
     price: {
       title: "A respite visit",
-      rows: [{ label: "4 hours at $20 an hour", value: "$80.00" }, { label: "Family booking fee (2.5%)", value: "$2.00" }],
+      rows: [{ label: "4 hours at $20 an hour", value: "$80.00" }, { label: "Family booking fee ({{rate:respiteFamily}})", value: "{{fee:respiteFamily:8000}}" }],
       total: "You pay",
-      totalValue: "$82.00",
+      totalValue: "{{with:respiteFamily:8000}}",
       note: "Example, before any tax. Each helper sets their own rate."
     },
     visit: {
@@ -62,8 +63,8 @@ export const RESPITE: Localized<RespiteContent> = {
     pricing: {
       eyebrow: "Reduced pricing",
       title: "A Lower Fee for Respite Visits",
-      example: "On $80 of respite care, the family booking fee is $2.",
-      text: "That’s 2.5% instead of our usual 5%. You see the full total, with any tax, before you confirm. The price is the same whether you pay privately or plan to claim it.",
+      example: "On $80 of respite care, the family booking fee is {{fee:respiteFamily:8000:short}}.",
+      text: "That’s {{rate:respiteFamily}} instead of our usual {{rate:family}}. You see the full total, with any tax, before you confirm. The price is the same whether you pay privately or plan to claim it.",
       eligibility: "The reduced fee is for respite care for a child with ADHD or autism. We don’t ask for a diagnosis, medical documents or proof of funding."
     },
     funding: {
@@ -108,9 +109,9 @@ export const RESPITE: Localized<RespiteContent> = {
     },
     price: {
       title: "Une visite de répit",
-      rows: [{ label: "4 heures à 20 $ l’heure", value: "80,00 $" }, { label: "Frais de réservation (2,5 %)", value: "2,00 $" }],
+      rows: [{ label: "4 heures à 20 $ l’heure", value: "80,00 $" }, { label: "Frais de réservation ({{rate:respiteFamily}})", value: "{{fee:respiteFamily:8000}}" }],
       total: "Vous payez",
-      totalValue: "82,00 $",
+      totalValue: "{{with:respiteFamily:8000}}",
       note: "Exemple, avant toute taxe. Chaque aide fixe son propre tarif."
     },
     visit: {
@@ -141,8 +142,8 @@ export const RESPITE: Localized<RespiteContent> = {
     pricing: {
       eyebrow: "Tarif réduit",
       title: "Des frais moins élevés pour les visites de répit",
-      example: "Pour 80 $ de soins de répit, les frais de réservation de la famille sont de 2 $.",
-      text: "C’est 2,5 % au lieu de nos 5 % habituels. Vous voyez le total complet, avec les taxes applicables, avant de confirmer. Le prix est le même que vous payiez de votre poche ou que vous prévoyiez faire une demande de remboursement.",
+      example: "Pour 80 $ de soins de répit, les frais de réservation de la famille sont de {{fee:respiteFamily:8000:short}}.",
+      text: "C’est {{rate:respiteFamily}} au lieu de nos {{rate:family}} habituels. Vous voyez le total complet, avec les taxes applicables, avant de confirmer. Le prix est le même que vous payiez de votre poche ou que vous prévoyiez faire une demande de remboursement.",
       eligibility: "Les frais réduits s’appliquent aux soins de répit pour un enfant ayant un TDAH ou autiste. Nous ne demandons ni diagnostic, ni document médical, ni preuve de financement."
     },
     funding: {
@@ -176,4 +177,4 @@ export const RESPITE: Localized<RespiteContent> = {
     cta: { title: "Prêts à souffler un peu?", text: "Inscrivez-vous gratuitement et cherchez une personne que votre enfant aura hâte de revoir." },
     card: { title: "Soins de répit", text: "Une pause pour vous et un soutien familier pour un enfant ayant un TDAH ou autiste, avec des frais de réservation réduits.", link: "Voir comment ça marche" }
   }
-};
+});

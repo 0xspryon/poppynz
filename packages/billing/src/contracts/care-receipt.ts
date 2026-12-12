@@ -11,6 +11,7 @@ import {
   type SessionRecord,
   type SessionRefund
 } from '@repo/db';
+import { dateIn } from '@repo/calendar';
 import { Effect } from 'effect';
 import { renderTextPdf } from './evidence-pdf';
 import { cardDisputeLost, cardDisputeOpen, currentResolution, moneyPolicyFor } from './money';
@@ -56,6 +57,9 @@ export type CareReceipt = {
   /** The reference support and a funder can quote. */
   bookingReference: string;
   paidAt: string;
+  /** The payment's calendar day in the contract's billing time zone: the one
+   * date the page and the PDF both print, wherever they are read. */
+  paidOn: string;
   payerName: string;
   helperName: string;
   currency: string;
@@ -215,8 +219,12 @@ export const loadCareReceipt = (payment: Payment, viewerUserId: string, now: Dat
     if (!charged.some((row) => row.session.serviceType === 'respite')) return none;
     const pending = (reason: 'not_paid' | 'not_delivered' | 'under_review') =>
       ({ state: 'pending', reason }) as CareReceiptState;
+    // Money that failed, went back whole, or was returned by the bank after a
+    // lost dispute is never receipted: no receipt, rather than one forever pending.
+    if (payment.status === 'failed' || payment.status === 'refunded') return none;
+    if (cardDisputeLost(payment)) return none;
     if (payment.status !== 'captured' || payment.capturedAt === null) return pending('not_paid');
-    if (cardDisputeOpen(payment) || cardDisputeLost(payment)) return pending('under_review');
+    if (cardDisputeOpen(payment)) return pending('under_review');
 
     const billing = yield* billingRepo.findBilling(contractId);
     const contract = yield* (yield* ContractRepo).findById(contractId);
@@ -254,6 +262,7 @@ export const loadCareReceipt = (payment: Payment, viewerUserId: string, now: Dat
         paymentId: payment.id,
         bookingReference: contractId,
         paidAt: payment.capturedAt.toISOString(),
+        paidOn: dateIn(payment.capturedAt, billing.timeZone),
         payerName: yield* fullName(contract.familyUserId),
         helperName: yield* fullName(contract.providerUserId),
         currency: payment.currency,
@@ -287,6 +296,25 @@ export const findCareReceipt = (paymentId: string, viewerUserId: string, now: Da
     )
   );
 
+/**
+ * Which of these payments have a receipt to open: one that is ready, or still
+ * to come (the page then says why not yet). Decided by `loadCareReceipt`, the
+ * rule the receipt endpoint applies, so a link never leads to "not found".
+ */
+export const careReceiptPaymentIds = (
+  payments: ReadonlyArray<Payment>,
+  viewerUserId: string,
+  now: Date
+) =>
+  Effect.forEach(
+    payments,
+    (payment) =>
+      loadCareReceipt(payment, viewerUserId, now).pipe(
+        Effect.map((result) => (result.state === 'none' ? [] : [payment.id]))
+      ),
+    { concurrency: 4 }
+  ).pipe(Effect.map((ids) => new Set(ids.flat())));
+
 const TEXT = {
   en: {
     title: 'Paid receipt',
@@ -309,6 +337,15 @@ const TEXT = {
     total: 'Amount paid',
     charged: 'Originally charged',
     refund: 'Refund, credit note',
+    refundStatus: {
+      pending: 'pending',
+      succeeded: 'issued',
+      failed: 'failed',
+      cancelled: 'settled by our team'
+    },
+    taxes: { GST: 'GST', HST: 'HST', QST: 'QST', PST: 'PST', RST: 'RST' },
+    percent: '%',
+    page: (page: number, of: number) => `Page ${page} of ${of}`,
     issuer: 'Issued by',
     role: 'Poppynz is the booking platform. It arranged this booking and collected the payment; the care was provided by the person named above, an independent helper.',
     funding:
@@ -335,6 +372,15 @@ const TEXT = {
     total: 'Montant payé',
     charged: 'Montant facturé au départ',
     refund: 'Remboursement, note de crédit',
+    refundStatus: {
+      pending: 'en cours',
+      succeeded: 'effectué',
+      failed: 'échoué',
+      cancelled: 'réglé par notre équipe'
+    },
+    taxes: { GST: 'TPS', HST: 'TVH', QST: 'TVQ', PST: 'TVP', RST: 'TVD' },
+    percent: ' %',
+    page: (page: number, of: number) => `Page ${page} de ${of}`,
     issuer: 'Émis par',
     role: 'Poppynz est la plateforme de réservation. Elle a organisé cette réservation et perçu le paiement; les soins ont été fournis par la personne nommée ci-dessus, une aide indépendante.',
     funding:
@@ -358,10 +404,14 @@ export const careReceiptPdf = (
     new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' }).format(
       new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)
     );
-  const paidDay = new Intl.DateTimeFormat(tag, {
-    dateStyle: 'long',
-    timeZone: 'America/Toronto'
-  }).format(new Date(receipt.paidAt));
+  // Tax lines are stored as "GST (ON) 5%"; French has its own abbreviations
+  // and number format ("TPS (ON) 5 %"). Anything else prints as stored.
+  const taxLabel = (label: string) => {
+    const match = /^(GST|HST|QST|PST|RST)\s+\(([A-Z]{2})\)\s+(\d+(?:\.\d+)?)%$/.exec(label.trim());
+    if (!match) return label;
+    const rate = new Intl.NumberFormat(tag, { maximumFractionDigits: 3 }).format(Number(match[3]));
+    return `${t.taxes[match[1] as keyof typeof t.taxes]} (${match[2]}) ${rate}${t.percent}`;
+  };
   const clock = (minutes: number) =>
     `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   const hours = (minutes: number) =>
@@ -371,7 +421,7 @@ export const careReceiptPdf = (
       heading: t.title,
       lines: [
         `${t.number}: ${receipt.number}`,
-        `${t.paid}: ${paidDay}`,
+        `${t.paid}: ${day(receipt.paidOn)}`,
         `${t.payer}: ${receipt.payerName}`,
         ...(options.childName ? [`${t.child}: ${options.childName}`] : []),
         `${t.helper}: ${receipt.helperName}`,
@@ -399,13 +449,13 @@ export const careReceiptPdf = (
         `${t.fee}: ${money(receipt.feeCents)}`,
         ...receipt.taxLines.map(
           (line) =>
-            `${line.label}: ${money(line.taxCents)}${line.registrationNumber ? ` (${line.registrationNumber})` : ''}`
+            `${taxLabel(line.label)}: ${money(line.taxCents)}${line.registrationNumber ? ` (${line.registrationNumber})` : ''}`
         ),
         ...(receipt.carriedInCents > 0 ? [`${t.carried}: ${money(receipt.carriedInCents)}`] : []),
         `${t.total}: ${money(receipt.totalCents)}`,
         ...(receipt.refunds.length > 0 ? [`${t.charged}: ${money(receipt.chargedCents)}`] : []),
         ...receipt.refunds.map(
-          (refund) => `${t.refund} ${refund.number}: -${money(refund.totalCents)} (${refund.status})`
+          (refund) => `${t.refund} ${refund.number}: -${money(refund.totalCents)} (${t.refundStatus[refund.status]})`
         )
       ]
     },
@@ -413,5 +463,5 @@ export const careReceiptPdf = (
       heading: t.issuer,
       lines: [ISSUER.name, ISSUER.address, ISSUER.contact, '', t.role, t.funding]
     }
-  ]);
+  ], undefined, t.page);
 };

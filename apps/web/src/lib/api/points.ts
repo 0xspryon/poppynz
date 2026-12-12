@@ -4,6 +4,7 @@ import { apiClient, call, type ErrorsOf } from './client';
 const summaryEndpoint = apiClient.points.$get;
 const redeemEndpoint = apiClient.points.redemptions.$post;
 const adminListEndpoint = apiClient.admin.points.redemptions.$get;
+const adminMemberEndpoint = apiClient.admin.points.users[':userId'].$get;
 const resolveEndpoint = apiClient.admin.points.redemptions[':id'].$post;
 const adjustEndpoint = apiClient.admin.points.adjustments.$post;
 
@@ -21,6 +22,7 @@ export type PointsError =
 	| ErrorsOf<typeof summaryEndpoint>
 	| ErrorsOf<typeof redeemEndpoint>
 	| ErrorsOf<typeof adminListEndpoint>
+	| ErrorsOf<typeof adminMemberEndpoint>
 	| ErrorsOf<typeof resolveEndpoint>
 	| ErrorsOf<typeof adjustEndpoint>;
 
@@ -38,6 +40,11 @@ export async function redeemPoints(reward: string) {
 export async function listPointsRedemptions(status: PointsRedemptionStatus) {
 	const args = { query: { status } } as unknown as Parameters<typeof adminListEndpoint>[0];
 	return call(adminListEndpoint(args));
+}
+
+/** One member's balance, history and reward requests (the Users page's details). */
+export async function getMemberPoints(userId: string) {
+	return call(adminMemberEndpoint({ param: { userId } }));
 }
 
 export async function resolvePointsRedemption(

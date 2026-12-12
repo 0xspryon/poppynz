@@ -8,6 +8,7 @@ import {
   DBNotFoundError,
   offerFloorCents,
   ProviderSearchRepo,
+  RespiteRepo,
   SafetyVerificationRepo,
   UserProfileRepo
 } from '@repo/db';
@@ -99,7 +100,8 @@ const publicProviderDetail = (
         hourlyRateCents: service.hourlyRateCents,
         // The lowest offer a family may make (UAT #39): the base rate.
         floorRateCents: offerFloorCents(service),
-        currency: service.currency
+        currency: service.currency,
+        serviceType: service.serviceType ?? ('standard' as const)
       }))
   };
 };
@@ -291,13 +293,23 @@ export const getProviderRouteProgram = (headers: Headers, userId: string) =>
       Effect.flatMap((verdicts) => verdicts.findLive(userId, 'service-provider'))
     );
     const standing = yield* loadPublicStanding(userId);
+    // Exactly what Poppynz verified for respite care, apart from what the
+    // helper says about themselves (the service's own description).
+    const respiteClaims = provider.services.some((row) => row.serviceType === 'respite')
+      ? yield* Effect.serviceOption(RespiteRepo).pipe(
+          Effect.flatMap((repo) =>
+            Option.isNone(repo) ? Effect.succeed([]) : repo.value.listCredentials([userId])
+          )
+        )
+      : [];
     return {
       ...provider,
       vetting: familyFacingVetting(
         vetting,
         hasVerifiedVulnerableSectorCheck(verdict, toDateOnly(new Date()))
       ),
-      ...standing
+      ...standing,
+      respiteVerifiedClaims: respiteClaims.map((row) => row.claim)
     };
   });
 

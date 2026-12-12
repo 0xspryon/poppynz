@@ -1,3 +1,4 @@
+import { respiteVerifiedClaims } from '@repo/db/schema';
 import { Schema } from 'effect';
 import { validateInput } from '@/api/lib/schema-validator';
 
@@ -36,6 +37,21 @@ export const validateServiceOfferedReviewInput = validateInput(
   serviceReviewValidationError
 );
 export const serviceOfferedReviewJsonError = serviceReviewValidationError;
+
+const respiteClaimValidationError = {
+  code: 'INVALID_RESPITE_CLAIM_INPUT',
+  message: 'Choose one of the listed claims.'
+} as const;
+
+export const validateRespiteClaimInput = validateInput(
+  Schema.Struct({
+    claim: Schema.Literal(...respiteVerifiedClaims),
+    verified: Schema.Boolean,
+    note: Schema.optional(Schema.NullOr(Schema.Trim.pipe(Schema.maxLength(500))))
+  }),
+  respiteClaimValidationError
+);
+export const respiteClaimJsonError = respiteClaimValidationError;
 
 export type ServiceOfferedCreateInput = Schema.Schema.Type<typeof serviceOfferedCreateSchema>;
 export type ServiceOfferedUpdateInput = Schema.Schema.Type<typeof serviceOfferedUpdateSchema>;

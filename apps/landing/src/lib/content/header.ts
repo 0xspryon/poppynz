@@ -16,6 +16,7 @@ export const HEADER: Localized<HeaderContent> = {
     nav: [
       { page: "families", label: "For families" },
       { page: "helpers", label: "For helpers" },
+      { page: "respite", label: "Respite care" },
       { page: "safety", label: "Safety & trust" },
       { page: "daycare", label: "Daycare waitlist", badge: "Coming soon" },
       { page: "blog", label: "Blog" },
@@ -30,6 +31,7 @@ export const HEADER: Localized<HeaderContent> = {
     nav: [
       { page: "families", label: "Pour les familles" },
       { page: "helpers", label: "Pour les aides" },
+      { page: "respite", label: "Soins de répit" },
       { page: "safety", label: "Sécurité et confiance" },
       { page: "daycare", label: "Liste d'attente garderie", badge: "Bientôt" },
       { page: "blog", label: "Blogue" },

@@ -50,8 +50,11 @@ import { Effect, Either, Layer } from 'effect';
 import { toCard } from '../cards';
 import { paymentReadiness } from '../payouts';
 import {
+  carryRates,
+  feeRatesFor,
   MINIMUM_CHARGE_CENTS,
   quoteContractAmounts,
+  respiteCommissionBps,
   splitCycleCharge,
   type ContractAmounts,
   type ProvinceCode,
@@ -192,6 +195,7 @@ const loadContext = (billing: ContractBilling) =>
       services: accepted.services.map((service) => ({
         serviceId: service.serviceId,
         name: service.name,
+        serviceType: service.serviceType,
         rateCents: service.rateCents,
         sessions: service.sessions
       })),
@@ -229,7 +233,20 @@ const quoteFor = (
       (total, session) => total + session.compensationCents,
       0
     );
+    // Each visit at its own service type's frozen rates (respite's are lower).
+    const rated = sessions.map((session) => ({
+      session,
+      rates: feeRatesFor(billing, session.serviceType)
+    }));
+    const carry = carryRates(
+      rated.map((row) => row.rates),
+      feeRatesFor(billing, 'standard')
+    );
     const quoted = quoteContractAmounts({
+      parts: [
+        ...rated.map((row) => ({ cents: row.session.valueCents, ...row.rates })),
+        ...(cycle.carriedInCents > 0 ? [{ cents: cycle.carriedInCents, ...carry }] : [])
+      ],
       serviceCents: valueOf(sessions) + cycle.carriedInCents,
       compensationCents,
       familyFeeBps: billing.familyFeeBps,
@@ -240,10 +257,12 @@ const quoteFor = (
       helperProvince: billing.helperProvince as ProvinceCode
     });
     const charged: Array<ChargedSession> = [
-      ...sessions.map((session) => ({
+      ...rated.map(({ session, rates }) => ({
         sessionId: session.id,
         valueCents: session.valueCents,
-        compensationCents: 0
+        compensationCents: 0,
+        familyFeeBps: rates.familyFeeBps,
+        providerCommissionBps: rates.providerCommissionBps
       })),
       ...compensated.map((session) => ({
         sessionId: session.id,
@@ -1526,13 +1545,13 @@ const recover = (ctx: BillingContext, cycle: ContractCycle, now: Date): Step<voi
       serviceTaxLines: cycle.taxLines.filter(
         (line) => line.supplyType === 'care_service_value'
       ) as Array<TaxLine>,
-      familyFeeBps: cycle.familyFeeBps ?? 0,
+      familyFeeBps: cycle.familyFeeBps,
       familyFeeCents: cycle.familyFeeCents ?? 0,
       familyFeeTaxLines: cycle.taxLines.filter(
         (line) => line.supplyType === 'family_service_fee'
       ) as Array<TaxLine>,
       familyTotalCents: cycle.familyTotalCents,
-      providerCommissionBps: cycle.providerCommissionBps ?? 0,
+      providerCommissionBps: cycle.providerCommissionBps,
       providerCommissionCents: cycle.providerCommissionCents ?? 0,
       providerCommissionTaxLines: cycle.taxLines.filter(
         (line) => line.supplyType === 'provider_commission'
@@ -1860,7 +1879,10 @@ export const cycleSplitCharges = (
       startsAt: byId.get(row.sessionId)!.startsAt,
       slot: byId.get(row.sessionId)!.slot,
       valueCents: row.valueCents,
-      compensationCents: row.compensationCents
+      compensationCents: row.compensationCents,
+      ...(row.familyFeeBps !== undefined && row.providerCommissionBps !== undefined
+        ? { familyFeeBps: row.familyFeeBps, providerCommissionBps: row.providerCommissionBps }
+        : {})
     })),
     carriedInCents: cycle.carriedInCents,
     serviceTaxLines: lines('care_service_value'),
@@ -2390,6 +2412,11 @@ export const newContractBilling = (input: {
         status: input.helperReady ? 'scheduled' : 'awaiting_payment_readiness',
         familyFeeBps: policy.familyCommissionBps,
         providerCommissionBps: input.providerCommissionBps ?? policy.providerCommissionBps,
+        respiteFamilyFeeBps: policy.respiteFamilyCommissionBps,
+        respiteProviderCommissionBps: respiteCommissionBps(
+          policy.respiteProviderCommissionBps,
+          input.providerCommissionBps ?? policy.providerCommissionBps
+        ),
         familyProvince: input.familyProvince,
         helperProvince: input.helperProvince,
         timeZone: input.timeZone,

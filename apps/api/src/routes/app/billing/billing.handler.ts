@@ -7,7 +7,7 @@ import {
   retryFamilyBilling,
   toCard
 } from '@repo/billing';
-import { BillingCustomerRepo, PaymentRepo, type BillingCard } from '@repo/db';
+import { BillingCustomerRepo, ContractBillingRepo, PaymentRepo, type BillingCard } from '@repo/db';
 import { Payments, type PaymentProviderError } from '@repo/payments';
 import { Cause, Data, Effect, Exit, Option } from 'effect';
 import type { HonoContext, HonoEnv } from '@/api/app-env';
@@ -107,6 +107,11 @@ export const getBillingRouteProgram = (headers: Headers) =>
         .map((row) => row.id)
     ).pipe((errors) => mapRepoError(errors));
 
+    // Payments that covered respite care have a detailed receipt of ours.
+    const respite = yield* (yield* ContractBillingRepo)
+      .respitePaymentIds(history.map((row) => row.id))
+      .pipe((errors) => mapRepoError(errors));
+
     return {
       card: toCardResponse(toCard(customer, payments.provider)),
       payments: history.map((row) => ({
@@ -120,7 +125,8 @@ export const getBillingRouteProgram = (headers: Headers) =>
         taxLines: row.taxLines.map((line) => ({ label: line.label, taxCents: line.taxCents })),
         status: historyStatus(row),
         receiptUrl: row.receiptUrl,
-        refunds: refunds.get(row.id) ?? []
+        refunds: refunds.get(row.id) ?? [],
+        hasCareReceipt: respite.has(row.id)
       })),
       provider: payments.provider,
       resumeCharges

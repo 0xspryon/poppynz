@@ -15,6 +15,7 @@ export type PageKey =
 	| 'helpers'
 	| 'safety'
 	| 'daycare'
+	| 'respite'
 	| 'blog'
 	| 'privacy'
 	| 'terms'
@@ -38,6 +39,10 @@ export const PAGES: Record<PageKey, { slug: Localized<string>; title: Localized<
 		slug: { en: 'daycare-matching', fr: 'jumelage-garderie' },
 		title: { en: 'Daycare waitlist', fr: 'Liste d\'attente garderie' }
 	},
+	respite: {
+		slug: { en: 'respite-care', fr: 'soins-de-repit' },
+		title: { en: 'Respite care', fr: 'Soins de répit' }
+	},
 	blog: { slug: { en: 'blog', fr: 'blogue' }, title: { en: 'Blog', fr: 'Blogue' } },
 	privacy: {
 		slug: { en: 'privacy-policy', fr: 'politique-de-confidentialite' },
@@ -58,6 +63,13 @@ export const PAGES: Record<PageKey, { slug: Localized<string>; title: Localized<
  * environment (staging.poppynz.com/app/... -> app.staging.poppynz.com/...).
  */
 export const APP = { signUp: '/app/auth/sign-up', signIn: '/app/auth/sign-in' };
+
+/** Sign-up from the respite page: the app keeps the choice and opens the respite search (families)
+ * or the respite offer (helpers) afterwards. */
+export const RESPITE_SIGN_UP = {
+	family: `${APP.signUp}?role=family&service=respite`,
+	helper: `${APP.signUp}?role=service-provider&service=respite`
+};
 
 export const SUPPORT_EMAIL = 'support@poppynz.com';
 

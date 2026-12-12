@@ -316,6 +316,9 @@ export const contractBillingConfig = Config.all({
   // A Majordomo's commission (Kay, 2026-12-11): frozen like the others, so
   // it applies to contracts accepted while the helper is an active Majordomo.
   majordomoCommissionBps: basisPoints('CONTRACT_MAJORDOMO_COMMISSION_BPS', 1200),
+  // Respite care's reduced fees (Kay, 2026-12-11), frozen at acceptance too.
+  respiteFamilyCommissionBps: basisPoints('CONTRACT_RESPITE_FAMILY_COMMISSION_BPS', 250),
+  respiteProviderCommissionBps: basisPoints('CONTRACT_RESPITE_PROVIDER_COMMISSION_BPS', 1000),
   // How often a declined hold is retried during its grace period (it is also
   // retried at once whenever the family replaces the card).
   retryHours: Config.integer('CONTRACT_BILLING_RETRY_HOURS').pipe(

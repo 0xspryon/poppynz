@@ -5,6 +5,7 @@
 	import { browser } from '$app/environment';
 	import { requestSignUpCode, type Role } from '$lib/api/auth';
 	import { matchError } from '$lib/api/client';
+	import { rememberServiceIntent } from '$lib/service-intent';
 	import { m } from '$lib/paraglide/messages';
 	import { listPublishedTcs, tcCheckboxLabel, type PublishedTc } from '$lib/api/tcs';
 	import RoleChooser from '$lib/components/RoleChooser.svelte';
@@ -14,6 +15,10 @@
 	// Static fallback while the published terms load (or if the fetch fails);
 	// matches the seeded terms_of_service checkbox label.
 	const TERMS_CHECKBOX_FALLBACK = m.auth_signup_terms_fallback();
+
+	// poppynz.com's respite page links here with ?service=respite: kept for
+	// the search (families) or the services page (helpers) after sign-up.
+	rememberServiceIntent(page.url.searchParams);
 
 	// Referral invite links land here with ?email=…&role=… prefilled.
 	const invitedRole = page.url.searchParams.get('role');

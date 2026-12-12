@@ -38,6 +38,7 @@
 	} from '$lib/components/contracts/ContractTermsEditor.svelte';
 	import ContractTermsView from '$lib/components/contracts/ContractTermsView.svelte';
 	import ContractBillingPanel from '$lib/components/contracts/ContractBillingPanel.svelte';
+	import CareNotesCard from '$lib/components/contracts/CareNotesCard.svelte';
 	import WeekAtAGlance from '$lib/components/contracts/WeekAtAGlance.svelte';
 	// Written service agreement (UAT round 2, item 4).
 	import AgreementSignDialog from '$lib/components/contracts/AgreementSignDialog.svelte';
@@ -621,6 +622,11 @@
 		return contract.acceptedVersion ?? contract.pendingVersion ?? contract.latestVersion;
 	});
 
+	/** Respite care has private visit notes between this family and helper. */
+	const hasRespite = $derived(
+		displayTerms?.services.some((service) => service.serviceType === 'respite') ?? false
+	);
+
 	const showEditor = $derived(contract !== null && contract.actions.canEditTerms);
 
 	/** F5's clash-checking tool: the combined week strip renders wherever the
@@ -951,6 +957,10 @@
 							</p>
 						</div>
 					{/if}
+				{/if}
+
+				{#if hasRespite}
+					<CareNotesCard {contractId} />
 				{/if}
 
 				{#if contract.billing}

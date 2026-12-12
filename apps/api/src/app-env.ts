@@ -24,6 +24,7 @@ import type {
   PointsRepo,
   AdminOnboardingRepo,
   RatingRepo,
+  RespiteRepo,
   MajordomoRepo,
   PaymentRepo,
   PayoutAccountRepo,
@@ -80,6 +81,7 @@ export type AppServices =
   | PointsRepo
   | AdminOnboardingRepo
   | RatingRepo
+  | RespiteRepo
   | MajordomoRepo
   | ApprovalRepo
   | ApprovalRequestRepo

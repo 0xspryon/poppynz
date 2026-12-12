@@ -161,7 +161,8 @@ describe('GET /billing', () => {
           taxLines: [],
           status: 'paid',
           receiptUrl: 'https://pay.stripe.com/receipts/r1',
-          refunds: []
+          refunds: [],
+          hasCareReceipt: false
         },
         {
           id: 'payment-0',
@@ -172,7 +173,8 @@ describe('GET /billing', () => {
           taxLines: [],
           status: 'failed',
           receiptUrl: null,
-          refunds: []
+          refunds: [],
+          hasCareReceipt: false
         }
       ],
       provider: 'mock',

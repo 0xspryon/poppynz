@@ -15,6 +15,7 @@
 		'/for-helpers': 'helpers',
 		'/safety-and-trust': 'safety',
 		'/daycare-matching': 'daycare',
+		'/respite-care': 'respite',
 		'/blog': 'blog',
 		'/blog/[slug]': 'blog'
 	};

@@ -9,17 +9,29 @@
 	let { active }: { active?: PageKey } = $props();
 
 	const c = $derived(pick(HEADER));
+
+	/** Phones only: the links sit behind a menu button, so the sticky header stays one row. */
+	let open = $state(false);
 </script>
 
 <header class="hdr">
 	<a href={pageUrl('home', lang())} class="brand" aria-label={m.home_label()}
 		><img src="/assets/logo-mark.svg" alt="" />{c.brand}</a
 	>
-	<nav>
+	<button
+		type="button"
+		class="menu-btn"
+		aria-label={m.menu_label()}
+		aria-expanded={open}
+		aria-controls="site-nav"
+		onclick={() => (open = !open)}><i class={['las', open ? 'la-times' : 'la-bars']} aria-hidden="true"></i></button
+	>
+	<nav id="site-nav" class={{ open }}>
 		{#each c.nav as item (item.page + (item.hash ?? ''))}
 			<a
 				href={item.hash ? `${pageUrl(item.page, lang())}#${item.hash}` : pageUrl(item.page, lang())}
 				class={{ active: !item.hash && active === item.page, club: item.hash === 'eight-arms-club' }}
+				onclick={() => (open = false)}
 				aria-current={!item.hash && active === item.page ? 'page' : undefined}
 				>{item.label}{#if item.badge}<span class="badge-new">{item.badge}</span>{/if}</a
 			>

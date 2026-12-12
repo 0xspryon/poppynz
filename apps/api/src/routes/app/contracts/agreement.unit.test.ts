@@ -338,12 +338,34 @@ describe('agreementValues', () => {
       commissionCents: 1560,
       commissionTaxes: [{ label: 'GST', taxCents: 78 }]
     },
-    familyFeeBps: 500,
-    providerCommissionBps: 1500,
+    rates: {
+      familyFeeBps: 500,
+      providerCommissionBps: 1500,
+      respiteFamilyFeeBps: 250,
+      respiteProviderCommissionBps: 1000
+    },
     retryHours: 12,
     holdLeadHours: 48,
     cancellationPolicy: { title: 'Terms of Service', version: 3, publishedAt: at }
   };
+
+  it('states the reduced respite fees, beside the standard ones when services are mixed', () => {
+    const [first] = input.terms.services;
+    const respite = { ...first!, name: 'Respite care', serviceType: 'respite' as const };
+    const fees = (services: Array<typeof respite | NonNullable<typeof first>>, locale: 'en' | 'fr') => {
+      const values = agreementValues({ ...input, locale, terms: { ...input.terms, services } });
+      return [values['fees.familyFeePercent'], values['fees.commissionPercent']].map((value) =>
+        String(value).replace(/[\u00a0\u202f]/g, ' ')
+      );
+    };
+    expect(fees([first!], 'en')).toEqual(['5%', '15%']);
+    expect(fees([respite], 'en')).toEqual(['2.5%', '10%']);
+    expect(fees([respite, first!], 'en')).toEqual([
+      '2.5% of respite care, otherwise 5%',
+      '10% of respite care, otherwise 15%'
+    ]);
+    expect(fees([respite, first!], 'fr')[0]).toBe('2,5 % pour les soins de répit, sinon 5 %');
+  });
 
   it('fills parties, services, the sorted weekly schedule and both sides of the money', () => {
     const values = agreementValues(input);

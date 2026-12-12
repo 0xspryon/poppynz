@@ -365,7 +365,9 @@
 							{#if cycle.amounts.side === 'family'}
 								<div class="flex justify-between gap-3">
 									<dt class="text-base-content-muted">
-										{m.contracts_price_service_fee({ percent: percent(cycle.amounts.feeBps) })}
+										{cycle.amounts.feeBps === null
+											? m.contracts_price_service_fee_mixed()
+											: m.contracts_price_service_fee({ percent: percent(cycle.amounts.feeBps) })}
 									</dt>
 									<dd class="tabular-nums">+{formatMoney(cycle.amounts.feeCents)}</dd>
 								</div>
@@ -394,9 +396,11 @@
 							{:else}
 								<div class="flex justify-between gap-3">
 									<dt class="text-base-content-muted">
-										{m.contracts_price_commission({
-											percent: percent(cycle.amounts.commissionBps)
-										})}
+										{cycle.amounts.commissionBps === null
+											? m.contracts_price_commission_mixed()
+											: m.contracts_price_commission({
+													percent: percent(cycle.amounts.commissionBps)
+												})}
 									</dt>
 									<dd class="tabular-nums">−{formatMoney(cycle.amounts.commissionCents)}</dd>
 								</div>

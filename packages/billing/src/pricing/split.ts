@@ -24,7 +24,13 @@
  * session. A session cancelled late BEFORE the capture is charged its
  * compensation only (`compensationCents`): no fee, no commission, all of it
  * the helper's — its own `compensation` basis.
+ *
+ * Visits charged at different rates (respite care beside standard care, Kay
+ * 2026-12-11): the fee and the commission are divided in proportion to each
+ * visit's value × its own rate, so each visit carries its own fee. With one
+ * rate the proportions are the values themselves, as before.
  */
+import { carryRates } from './service-rates';
 
 export type SplitTaxLine = {
   readonly supplyType: string;
@@ -46,6 +52,25 @@ export type SplitSessionInput = {
   /** > 0: cancelled late before the capture — charged this compensation
    * only, outside the proportions. */
   readonly compensationCents?: number;
+  /** The rates this visit was charged at; absent on charges frozen before
+   * visits had their own (one rate for all of them). */
+  readonly familyFeeBps?: number;
+  readonly providerCommissionBps?: number;
+};
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** Values weighted by their rate, reduced so a single rate weighs exactly
+ * the values. */
+const rateWeights = (
+  values: ReadonlyArray<number>,
+  rates: ReadonlyArray<number> | null
+): Array<number> => {
+  if (rates === null) return [...values];
+  const divisor = rates.reduce((a, b) => gcd(a, b), 0);
+  return divisor === 0
+    ? [...values]
+    : values.map((value, index) => value * (rates[index]! / divisor));
 };
 
 /** What the cycle actually charged, component by component. */
@@ -175,11 +200,30 @@ export const splitCycleCharge = (input: SplitInput): CycleSplit => {
     ...charged.map((session) => session.valueCents),
     ...(input.carriedInCents > 0 ? [input.carriedInCents] : [])
   ];
-  const fee = allocateLargestRemainder(input.familyFeeCents, weights);
-  const commission = allocateLargestRemainder(input.providerCommissionCents, weights);
-  const feeTax = allocateLines(input.familyFeeTaxLines, weights);
+  const rates = charged.flatMap((session) =>
+    session.familyFeeBps !== undefined && session.providerCommissionBps !== undefined
+      ? [
+          {
+            familyFeeBps: session.familyFeeBps,
+            providerCommissionBps: session.providerCommissionBps
+          }
+        ]
+      : []
+  );
+  const ownRates =
+    charged.length > 0 && rates.length === charged.length
+      ? [...rates, ...(input.carriedInCents > 0 ? [carryRates(rates, rates[0]!)] : [])]
+      : null;
+  const feeWeights = rateWeights(weights, ownRates?.map((r) => r.familyFeeBps) ?? null);
+  const commissionWeights = rateWeights(
+    weights,
+    ownRates?.map((r) => r.providerCommissionBps) ?? null
+  );
+  const fee = allocateLargestRemainder(input.familyFeeCents, feeWeights);
+  const commission = allocateLargestRemainder(input.providerCommissionCents, commissionWeights);
+  const feeTax = allocateLines(input.familyFeeTaxLines, feeWeights);
   const careTax = allocateLines(input.serviceTaxLines, weights);
-  const commissionTax = allocateLines(input.providerCommissionTaxLines, weights);
+  const commissionTax = allocateLines(input.providerCommissionTaxLines, commissionWeights);
   const compensationTax = allocateLines(
     input.compensationTaxLines,
     compensated.map((session) => session.compensationCents ?? 0)

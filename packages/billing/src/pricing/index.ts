@@ -4,3 +4,4 @@ export * from './rounding';
 export * from './tax';
 export * from './amounts';
 export * from './split';
+export * from './service-rates';

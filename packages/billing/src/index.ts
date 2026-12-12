@@ -19,6 +19,7 @@ export * from './contracts/money';
 export * from './contracts/money-notices';
 export * from './contracts/extra-sessions';
 export * from './contracts/extra-session-notices';
+export * from './contracts/care-receipt';
 // The tick's steps in the worker's order (worker, dev clock, admin
 // fast-forward) and the staging-UAT billing fast-forward.
 export * from './contracts/tick-steps';
